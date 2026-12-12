@@ -842,6 +842,14 @@ func (s *treeShapeListener) parseConstSenderLiteral(
 			return src.Const{}, err
 		}
 		parsedConst.TypeExpr = *parsedUnionType
+	default:
+		// The type of a list, dict or struct literal cannot be derived from the
+		// literal alone; a constant declares it explicitly.
+		return src.Const{}, &compiler.Error{
+			Message: "List, dict and struct literals cannot be used as network senders; " +
+				"declare a constant and send it with $<name>",
+			Meta: &meta,
+		}
 	}
 
 	return parsedConst, nil

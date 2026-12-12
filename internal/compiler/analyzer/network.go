@@ -6,7 +6,6 @@
 package analyzer
 
 import (
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -16,8 +15,6 @@ import (
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
 )
-
-var ErrComplexLiteralSender = errors.New("literal network sender must have primitive type")
 
 // analyzeNetwork must be called after analyzeNodes so we sure nodes are resolved.
 func (a Analyzer) analyzeNetwork(
@@ -872,13 +869,6 @@ func (a Analyzer) getConstSenderType(
 		}
 	}
 
-	if err := a.validateLiteralSender(resolvedExpr); err != nil {
-		return src.Const{}, ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &constSender.Value.Message.Meta,
-		}
-	}
-
 	if constSender.Value.Message.Union != nil {
 		unionSenderType, err := a.inferUnionLiteralSenderType(
 			constSender.Value.Message.Union,
@@ -907,27 +897,6 @@ func (a Analyzer) getConstSenderType(
 		},
 		Meta: constSender.Meta,
 	}, resolvedExpr, nil
-}
-
-// validateLiteralSender allows only primitive literals and union literals for now.
-// Complex literals (list/dict/struct) are rejected for simplicity; use const refs instead.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a Analyzer) validateLiteralSender(resolvedExpr ts.Expr) error {
-	if resolvedExpr.Inst != nil {
-		switch resolvedExpr.Inst.Ref.String() {
-		case "bool", "int", "float", "string":
-			return nil
-		}
-		return ErrComplexLiteralSender
-	}
-
-	if resolvedExpr.Lit == nil ||
-		resolvedExpr.Lit.Union == nil {
-		return ErrComplexLiteralSender
-	}
-
-	return nil
 }
 
 // getNodeOutportType returns resolved port-addr, type expr and isArray bool.

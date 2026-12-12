@@ -233,6 +233,23 @@ Only primitive data-types (`bool`, `int`, `float`, `string` and tagged union lit
 - float: `42.0 -> ...`
 - tagged union: `Day::Friday ->` or `Day::Friday(value) ->`
 
+A complex literal has no type of its own: `[]` does not say what its elements are, and `{ name: 'Bob' }` may be a dict or any struct with a `name` field. Declare a constant with an explicit type and send it by reference instead:
+
+```neva
+const bob User = { name: 'Bob', age: 42 }
+
+def Main(start any) (stop any) {
+    println fmt.Println<User>
+    panic runtime.Panic
+    ---
+    :start -> $bob -> println:data
+    println:res -> :stop
+    println:err -> panic
+}
+```
+
+Square brackets in a sender position always denote [fan-in](#fan-in), so `[a, b] -> ...` sends two messages, not a list.
+
 #### Struct Selector
 
 In Nevalang, a struct selector sender allows you to access specific fields within a structured data type directly within the network. This feature is particularly useful when you need to extract and send specific data fields from a struct to other nodes in the network.

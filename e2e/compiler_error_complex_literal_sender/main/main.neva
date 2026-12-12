@@ -1,0 +1,18 @@
+import {
+	fmt
+	runtime
+}
+
+type User struct {
+	name string
+	age int
+}
+
+def Main(start any) (stop any) {
+	println fmt.Println<User>
+	panic runtime.Panic
+	---
+	:start -> { name: 'Bob', age: 42 } -> println:data
+	println:res -> :stop
+	println:err -> panic
+}
