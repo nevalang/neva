@@ -36,6 +36,23 @@ func (s *treeShapeListener) validateImportStmt(actx *generated.ImportStmtContext
 	}
 }
 
+// validateImportDef rejects explicit std:builtin imports (also under an alias):
+// the compiler injects that import into every file itself.
+func (s *treeShapeListener) validateImportDef(imp src.Import) *compiler.Error {
+	if imp.Module != "std" || imp.Package != "builtin" {
+		return nil
+	}
+
+	meta := imp.Meta
+	meta.Location = s.loc
+
+	return &compiler.Error{
+		Message: "Explicit import of std:builtin is not allowed: " +
+			"builtin entities are available in every file implicitly, remove this import",
+		Meta: &meta,
+	}
+}
+
 func (s *treeShapeListener) parseImport(actx generated.IImportDefContext) (src.Import, string) {
 	path := actx.ImportPath()
 	pkgName := path.ImportPathPkg().GetText()

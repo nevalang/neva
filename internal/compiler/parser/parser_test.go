@@ -105,6 +105,38 @@ func TestParser_ParseFile_RejectsMultipleImportStatements(t *testing.T) {
 	require.Equal(t, "file must contain at most one import statement", err.Message)
 }
 
+// Explicit std:builtin imports must be rejected, even under an alias;
+// a user module package that happens to be named builtin is fine.
+func TestParser_ParseFile_RejectsExplicitBuiltinImport(t *testing.T) {
+	tests := []struct {
+		name    string
+		text    string
+		wantErr bool
+	}{
+		{name: "explicit builtin", text: "import { builtin }", wantErr: true},
+		{name: "std module prefix", text: "import { std:builtin }", wantErr: true},
+		{name: "aliased builtin", text: "import { b builtin }", wantErr: true},
+		{name: "among other imports", text: "import {\n\tfmt\n\tbuiltin\n}", wantErr: true},
+		{name: "other std package", text: "import { fmt }"},
+		{name: "user module package named builtin", text: "import { mylib:builtin }"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := New()
+
+			_, err := p.parseFile(location.ModRef, location.Package, location.Filename, []byte(tt.text))
+
+			if !tt.wantErr {
+				require.Nil(t, err)
+				return
+			}
+			require.NotNil(t, err)
+			require.Contains(t, err.Message, "Explicit import of std:builtin is not allowed")
+		})
+	}
+}
+
 func TestParser_ParseFile_AllowsCompactImportBlock(t *testing.T) {
 	tests := []struct {
 		name  string
