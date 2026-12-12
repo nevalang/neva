@@ -32,6 +32,10 @@ func (a Analyzer) analyzeComponent(
 		}.Wrap(err)
 	}
 
+	if err := a.validateComponentDirectives(component, resolvedIface, scope, hasExtern); err != nil {
+		return src.Component{}, err
+	}
+
 	if hasExtern {
 		if len(component.Nodes) != 0 || len(component.Net) != 0 {
 			return src.Component{}, &compiler.Error{
@@ -76,10 +80,68 @@ func (a Analyzer) analyzeComponent(
 		}.Wrap(err)
 	}
 
+	outputNodes, err := a.keepNodeTypeParams(
+		component.Nodes,
+		resolvedNodes,
+		resolvedIface.TypeParams.Params,
+		scope,
+	)
+	if err != nil {
+		return src.Component{}, compiler.Error{
+			Meta: &component.Meta,
+		}.Wrap(err)
+	}
+
 	return src.Component{
-		Interface: resolvedIface,
-		Nodes:     resolvedNodes,
-		Net:       analyzedNet,
-		Meta:      component.Meta,
+		Directives: component.Directives,
+		Interface:  resolvedIface,
+		Nodes:      outputNodes,
+		Net:        analyzedNet,
+		Meta:       component.Meta,
 	}, nil
+}
+
+// validateComponentDirectives enforces declaration-level directive contracts
+// after interface type parameters are resolved. The #bind_type expression is
+// checked with each parameter's constraint and stays unresolved in the AST, so
+// IR generation can instantiate it with the type arguments of each call.
+//
+//nolint:gocritic // Analyzer pipeline values are passed by value consistently.
+func (a Analyzer) validateComponentDirectives(
+	component src.Component,
+	iface src.Interface,
+	scope src.Scope,
+	hasExtern bool,
+) *compiler.Error {
+	if component.Directives.Has(src.DirectiveKindBind) {
+		return &compiler.Error{
+			Message: "#bind directive is only valid on a component node, not on the component itself",
+			Meta:    &component.Meta,
+		}
+	}
+
+	bindType, hasBindType := component.Directives.Find(src.DirectiveKindBindType)
+	if !hasBindType {
+		return nil
+	}
+	if !hasExtern {
+		return &compiler.Error{
+			Message: "#bind_type directive requires #extern, because the bound type is passed to " +
+				"the runtime function that implements the component",
+			Meta: &bindType.Meta,
+		}
+	}
+
+	if _, err := a.resolver.ResolveExprWithFrame(
+		bindType.BindType.TypeExpr,
+		iface.TypeParams.ToFrame(),
+		scope,
+	); err != nil {
+		return &compiler.Error{
+			Message: "#bind_type type expression is invalid: " + err.Error(),
+			Meta:    &bindType.Meta,
+		}
+	}
+
+	return nil
 }

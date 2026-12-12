@@ -1,0 +1,17 @@
+// Error has the same name as a type in the shapes package, but a different
+// shape, so the test notices a type looked up in the wrong package.
+type Error struct {
+	code int
+}
+
+#extern(int_inc)
+#bind_type(T)
+pub def Trace<T int>(data T) (res T)
+
+#extern(int_inc)
+#bind_type(T)
+pub def Describe<T>(data any) (res any)
+
+#extern(int_inc)
+#bind_type(list<T>)
+pub def DescribeList<T>(data any) (res any)

@@ -1,0 +1,64 @@
+import {
+	@:lib
+}
+
+type Error struct {
+	msg string
+	child maybe<Error>
+}
+
+type Age int
+
+type Ages list<Age>
+
+type Shape union {
+	Circle float
+	Empty
+}
+
+type A struct {
+	b maybe<B>
+}
+
+type B struct {
+	a list<A>
+}
+
+def Twice<T>(data any) (res any) {
+	inner Once<list<T>>
+	---
+	:data -> inner:data
+	inner:res -> :res
+}
+
+def Once<T>(data any) (res any) {
+	describe lib.DescribeList<T>
+	---
+	:data -> describe:data
+	describe:res -> :res
+}
+
+def Optional<T>(data any) (res any) {
+	describe lib.Describe<maybe<T>>
+	---
+	:data -> describe:data
+	describe:res -> :res
+}
+
+// Main is only compiled to IR: every node describes one shape.
+def Main(start any) (stop any) {
+	recursive lib.Describe<Error>
+	alias lib.Describe<Ages>
+	tagged lib.Describe<Shape>
+	mutual lib.Describe<A>
+	nested Twice<Error>
+	optional Optional<Age>
+	---
+	:start -> recursive:data
+	recursive:res -> alias:data
+	alias:res -> tagged:data
+	tagged:res -> mutual:data
+	mutual:res -> nested:data
+	nested:res -> optional:data
+	optional:res -> :stop
+}

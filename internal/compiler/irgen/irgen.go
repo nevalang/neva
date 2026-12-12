@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/nevalang/neva/internal/compiler/ir"
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	"github.com/nevalang/neva/pkg"
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
@@ -76,6 +77,14 @@ func (g Generator) GenerateForComponent(
 		outUsage[relPortAddr{Port: outName}] = struct{}{}
 	}
 
+	// A generic root has no caller to choose its type arguments: Go callers of
+	// a library export pass any message. It is instantiated with each type
+	// parameter's constraint, the same view the analyzer checked it with.
+	rootTypeArgs := make([]ts.Expr, len(version.TypeParams.Params))
+	for i := range version.TypeParams.Params {
+		rootTypeArgs[i] = version.TypeParams.Params[i].Constr
+	}
+
 	rootNodeCtx := nodeContext{
 		path: []string{},
 		node: src.Node{
@@ -83,7 +92,8 @@ func (g Generator) GenerateForComponent(
 				Pkg:  "", // package in reference is empty because entity is local
 				Name: componentName,
 			},
-			Meta: core.Meta{Location: loc},
+			TypeArgs: rootTypeArgs,
+			Meta:     core.Meta{Location: loc},
 		},
 		portsUsage: portsUsage{
 			in:  inUsage,
@@ -142,7 +152,12 @@ func (g Generator) processNode(
 	runtimeFuncRef, version := g.getFuncRef(components, nodeCtx.node)
 
 	if runtimeFuncRef != "" {
-		cfgMsg, err := getConfigMsg(nodeCtx.node, scope)
+		cfgMsg, err := g.getConfigMsg(
+			nodeCtx.node,
+			version,
+			scope,
+			scope.Relocate(location),
+		)
 		if err != nil {
 			panic(err)
 		}
@@ -167,8 +182,14 @@ func (g Generator) processNode(
 		result,
 	)
 
+	// Analyzed nodes refer to this component's type parameters symbolically.
+	// Instantiate them with the arguments of this concrete use of the component.
+	typeArgs := typeArgsByParam(version.TypeParams.Params, nodeCtx.node.TypeArgs)
+
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for subnodeName, subnode := range version.Nodes {
+		subnode = instantiateNode(subnode, typeArgs)
+
 		nodePortsUsage, ok := subnodesPortsUsage[subnodeName]
 		if !ok {
 			panic(fmt.Errorf("node usage not found: %v", subnodeName))

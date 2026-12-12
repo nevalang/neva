@@ -1,0 +1,12 @@
+#extern(int_inc)
+#bind_type(T)
+def Describe<T>(data any) (res any)
+
+// Go callers choose no type argument, so the export is instantiated with the
+// constraint of T.
+pub def Wrapped<T int>(data any) (res any) {
+	describe Describe<list<T>>
+	---
+	:data -> describe:data
+	describe:res -> :res
+}
