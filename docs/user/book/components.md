@@ -19,7 +19,8 @@ Native components can be overloaded by declaring the same component name with
 different concrete signatures. Each declaration has its own ordinary
 `#extern` directive. The compiler selects the compatible declaration.
 Overloading is limited to native components in the standard library and is not
-available for user-defined components.
+available for user-defined components: the compiler rejects a second
+declaration of the same component name in user code.
 
 ```neva
 #extern(int_add)

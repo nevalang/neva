@@ -90,33 +90,33 @@ def Main(start any) (stop any) {
 	require.Contains(t, fileView.Components[0].Nodes[0].ResolvedRef.CanonicalRef, "@:/")
 }
 
+// TestProjectFileByIDComponentOverloadsDeterministicOrder projects std builtin
+// collections, because only the standard library may overload components.
 func TestProjectFileByIDComponentOverloadsDeterministicOrder(t *testing.T) {
 	t.Parallel()
 
 	workspace := writeWorkspace(t, map[string]string{
 		"neva.yml": manifestYAML(),
 		"main.neva": `
-def Over(data any) (res any) {
-	:data -> :res
-}
-
-def Over(data string) (res string) {
-	:data -> :res
+def Main(start any) (stop any) {
+	:start -> :stop
 }
 `,
 	})
 
 	build := scanBuild(t, workspace)
 	program := ProjectProgram(build)
-	fileID := mainFileID(t, program)
+	fileID := stdFileID(t, program, "builtin", "collections")
 	fileView, found := ProjectFileByID(build, fileID)
 	require.True(t, found)
 
-	require.Len(t, fileView.Components, 2)
-	require.Equal(t, "Over", fileView.Components[0].Name)
-	require.Equal(t, "Over", fileView.Components[1].Name)
-	require.Equal(t, 0, fileView.Components[0].OverloadIndex)
-	require.Equal(t, 1, fileView.Components[1].OverloadIndex)
+	overloadIndexes := make([]int, 0, 3)
+	for _, component := range fileView.Components {
+		if component.Name == "Len" {
+			overloadIndexes = append(overloadIndexes, component.OverloadIndex)
+		}
+	}
+	require.Equal(t, []int{0, 1, 2}, overloadIndexes)
 }
 
 func TestProjectFileByIDPreservesPortDeclarationOrder(t *testing.T) {
@@ -300,6 +300,27 @@ func mainFileID(t *testing.T, program Program) string {
 		}
 	}
 	t.Fatalf("file %q not found", "main")
+	return ""
+}
+
+func stdFileID(t *testing.T, program Program, pkgName, fileName string) string {
+	t.Helper()
+	for _, module := range program.Modules {
+		if module.Path != "std" {
+			continue
+		}
+		for _, pkg := range module.Packages {
+			if pkg.Name != pkgName {
+				continue
+			}
+			for _, file := range pkg.FileSummaries {
+				if file.Name == fileName {
+					return file.ID
+				}
+			}
+		}
+	}
+	t.Fatalf("std file %s/%s not found", pkgName, fileName)
 	return ""
 }
 
