@@ -1,4 +1,4 @@
-package indexer
+package scanner
 
 import (
 	"context"
@@ -26,13 +26,13 @@ func TestFullScan_workspace_without_main_package_uses_workspace_mode_analysis(t 
 `,
 	})
 
-	idx := newTestIndexer(t)
-	build, found, err := idx.FullScan(context.Background(), workspace)
+	scnr := newTestScanner(t)
+	build, found, err := scnr.FullScan(context.Background(), workspace)
 
 	require.True(t, found)
 	if err != nil {
 		t.Fatalf(
-			"unexpected indexer error: message=%q meta=%#v cause=%v",
+			"unexpected scanner error: message=%q meta=%#v cause=%v",
 			err.Message,
 			err.Meta,
 			err.Unwrap(),
@@ -56,13 +56,13 @@ func TestFullScan_workspace_with_main_package_is_still_successful(t *testing.T) 
 `,
 	})
 
-	idx := newTestIndexer(t)
-	build, found, err := idx.FullScan(context.Background(), workspace)
+	scnr := newTestScanner(t)
+	build, found, err := scnr.FullScan(context.Background(), workspace)
 
 	require.True(t, found)
 	if err != nil {
 		t.Fatalf(
-			"unexpected indexer error: message=%q meta=%#v cause=%v",
+			"unexpected scanner error: message=%q meta=%#v cause=%v",
 			err.Message,
 			err.Meta,
 			err.Unwrap(),
@@ -86,8 +86,8 @@ func TestFullScan_workspace_without_main_package_does_not_mask_fatal_analyzer_er
 `,
 	})
 
-	idx := newTestIndexer(t)
-	build, found, err := idx.FullScan(context.Background(), workspace)
+	scnr := newTestScanner(t)
+	build, found, err := scnr.FullScan(context.Background(), workspace)
 
 	require.True(t, found)
 	require.Error(t, err)
@@ -106,8 +106,8 @@ func TestFullScan_workspace_without_main_package_does_not_mask_fatal_parser_erro
 `,
 	})
 
-	idx := newTestIndexer(t)
-	build, found, err := idx.FullScan(context.Background(), workspace)
+	scnr := newTestScanner(t)
+	build, found, err := scnr.FullScan(context.Background(), workspace)
 
 	require.False(t, found)
 	require.Error(t, err)
@@ -115,13 +115,13 @@ func TestFullScan_workspace_without_main_package_does_not_mask_fatal_parser_erro
 	require.Empty(t, build.Modules)
 }
 
-func newTestIndexer(t *testing.T) Indexer {
+func newTestScanner(t *testing.T) WorkspaceScanner {
 	t.Helper()
 
-	idx, err := NewDefault(commonlog.GetLoggerf("neva.indexer_test"))
+	scnr, err := NewWithDefaults(commonlog.GetLoggerf("neva.scanner_test"))
 	require.NoError(t, err)
 
-	return idx
+	return scnr
 }
 
 func writeWorkspace(t *testing.T, files map[string]string) string {

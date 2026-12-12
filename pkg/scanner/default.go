@@ -1,4 +1,4 @@
-package indexer
+package scanner
 
 import (
 	"github.com/tliron/commonlog"
@@ -9,8 +9,8 @@ import (
 	"github.com/nevalang/neva/internal/compiler/typesystem"
 )
 
-// NewDefault creates an Indexer with default compiler frontend dependencies.
-func NewDefault(logger commonlog.Logger) (Indexer, error) {
+// NewWithDefaults creates a WorkspaceScanner with default compiler frontend dependencies.
+func NewWithDefaults(logger commonlog.Logger) (WorkspaceScanner, error) {
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	p := parser.New()
 
@@ -22,17 +22,17 @@ func NewDefault(logger commonlog.Logger) (Indexer, error) {
 	b, err := builder.New(p)
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		return Indexer{}, err
+		return WorkspaceScanner{}, err
 	}
 
 	return New(b, p, analyzer.MustNew(resolver), logger), nil
 }
 
-// MustNewDefault creates an Indexer with default dependencies and panics on error.
-func MustNewDefault(logger commonlog.Logger) Indexer {
-	idx, err := NewDefault(logger)
+// MustNewWithDefaults creates a WorkspaceScanner with default dependencies and panics on error.
+func MustNewWithDefaults(logger commonlog.Logger) WorkspaceScanner {
+	scnr, err := NewWithDefaults(logger)
 	if err != nil {
 		panic(err)
 	}
-	return idx
+	return scnr
 }
