@@ -7,6 +7,15 @@ pre-commit:
       glob: "*.go"
       run: gofmt -w {staged_files}
       stage_fixed: true
+    neva-fmt:
+      glob: "*.neva"
+      # Keep in sync with the exclusions in the Makefile neva-fmt targets:
+      # these fixtures are intentionally not canonically formatted.
+      exclude:
+        - "pkg/formatter/testdata/**"
+        - "internal/compiler/parser/smoke_test/**"
+      run: go run ./cmd/neva fmt -w {staged_files}
+      stage_fixed: true
     golangci-fix:
       # Git invokes this check at commit time. The Codex Stop hook delegates to
       # this same pre-commit group earlier, without staging changes, for feedback.
@@ -18,6 +27,8 @@ pre-push:
   commands:
     gofix-check:
       run: make gofix-check
+    neva-fmt-check:
+      run: make neva-fmt-check
     lint:
       run: make lint
     test-unit:
