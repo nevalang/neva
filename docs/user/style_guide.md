@@ -52,9 +52,8 @@ component body.
 ### Nodes
 
 Write every node declaration on its own line, even when several would fit
-within 80 characters. The parser currently accepts adjacent node declarations
-on one line, and the formatter does not split them yet, so this rule is
-enforced by review only.
+within 80 characters. The parser accepts several nodes on one line, but the
+formatter splits them into the canonical form.
 
 ```neva
 new image.New

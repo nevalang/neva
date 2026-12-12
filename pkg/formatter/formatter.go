@@ -115,7 +115,7 @@ func renderTokens(tokens []antlr.Token, layout *layoutAnnotations) []byte {
 			}
 			flush()
 		}
-		if layout.declarationCloses[index] {
+		if layout.declarationCloses[index] || layout.nodeLineBreaks[index] {
 			flush()
 		}
 
@@ -324,6 +324,7 @@ type layoutAnnotations struct {
 	declarationOpens       map[int]bool
 	declarationCloses      map[int]bool
 	declarationNewlines    map[int]bool
+	nodeLineBreaks         map[int]bool
 	importBlocks           map[int]importBlock
 	tokens                 []antlr.Token
 }
@@ -351,6 +352,7 @@ func newLayoutAnnotations(tokens []antlr.Token) *layoutAnnotations {
 		declarationOpens:       make(map[int]bool),
 		declarationCloses:      make(map[int]bool),
 		declarationNewlines:    make(map[int]bool),
+		nodeLineBreaks:         make(map[int]bool),
 		importBlocks:           make(map[int]importBlock),
 	}
 }
@@ -733,6 +735,20 @@ func (l *layoutAnnotations) hasOnlyNewlines(start, stop int) bool {
 // EnterStructValueField marks a struct-literal colon, which requires a trailing space.
 func (l *layoutAnnotations) EnterStructValueField(ctx *generated.StructValueFieldContext) {
 	l.markFirst(ctx, ":", l.structValueFieldColons)
+}
+
+// EnterCompNodeDef puts every node declaration that shares a source line with
+// preceding tokens on its own line. A node directly after an opening brace
+// stays with that brace; brace layout is decided by the enclosing context.
+func (l *layoutAnnotations) EnterCompNodeDef(ctx *generated.CompNodeDefContext) {
+	start := ctx.GetStart().GetTokenIndex()
+	if start == 0 {
+		return
+	}
+	previous := l.tokens[start-1].GetText()
+	if previous != "\n" && previous != "\r\n" && previous != "{" {
+		l.nodeLineBreaks[start] = true
+	}
 }
 
 // EnterNodeDIArgs renders every non-empty dependency-injection block vertically.
