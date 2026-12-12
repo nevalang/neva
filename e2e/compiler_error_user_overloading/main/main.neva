@@ -6,14 +6,20 @@ import {
 def Twice(data int) (res int) {
 	add Add
 	---
-	:data -> [add:left, add:right]
+	:data -> [
+		add:left,
+		add:right,
+	]
 	add -> :res
 }
 
 def Twice(data string) (res string) {
 	add Add
 	---
-	:data -> [add:left, add:right]
+	:data -> [
+		add:left,
+		add:right,
+	]
 	add -> :res
 }
 
