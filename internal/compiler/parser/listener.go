@@ -21,9 +21,6 @@ func (s *treeShapeListener) EnterProg(actx *generated.ProgContext) {
 
 func (s *treeShapeListener) EnterImportDef(actx *generated.ImportDefContext) {
 	imp, alias := s.parseImport(actx)
-	if err := s.validateImportDef(imp); err != nil {
-		panic(err)
-	}
 	s.state.Imports[alias] = imp
 }
 

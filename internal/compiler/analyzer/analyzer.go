@@ -156,6 +156,9 @@ func (a Analyzer) analyzePkg(pkg src.Package, scope src.Scope) (src.Package, *co
 	// preallocate
 	analyzedFiles := make(map[string]src.File, len(pkg))
 	for fileName, file := range pkg {
+		if err := validateFileImports(file.Imports); err != nil {
+			return nil, err
+		}
 		analyzedFiles[fileName] = src.File{
 			Imports:  file.Imports,
 			Entities: make(map[string]src.Entity, len(file.Entities)),
