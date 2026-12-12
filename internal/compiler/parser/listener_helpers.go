@@ -38,7 +38,7 @@ func (s *treeShapeListener) validateImportStmt(actx *generated.ImportStmtContext
 
 // validateImportDef rejects explicit std:builtin imports (also under an alias):
 // the compiler injects that import into every file itself.
-func (s *treeShapeListener) validateImportDef(imp *src.Import) *compiler.Error {
+func (s *treeShapeListener) validateImportDef(imp src.Import) *compiler.Error {
 	if imp.Module != "std" || imp.Package != "builtin" {
 		return nil
 	}
