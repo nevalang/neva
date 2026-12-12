@@ -97,8 +97,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		return src.Node{}, foundInterface{}, &compiler.Error{
 			Message: fmt.Sprintf(
 				"Recursive reference to component %q is not allowed. "+
-					"If you meant the builtin component, explicitly import the builtin package and use builtin.%s.",
-				parentComponentName,
+					"If you meant the builtin component, rename this component: local entities shadow builtin ones.",
 				parentComponentName,
 			),
 			Meta: &node.Meta,

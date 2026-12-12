@@ -1,0 +1,13 @@
+import {
+	builtin
+}
+
+def Main(start any) (stop any) {
+	lock Lock<any>
+	---
+	:start -> [
+		lock:sig,
+		lock:data,
+	]
+	lock:res -> :stop
+}
