@@ -62,6 +62,41 @@ func TestParser_ParseFile_SingleSenderMultipleExpressionRejected(t *testing.T) {
 	require.Contains(t, err.Message, "Multiple sender expression must contain at least two senders")
 }
 
+// List, dict and struct literals have no type of their own, so they must not reach
+// the analyzer as senders; the diagnostic points users to constant references.
+func TestParser_ParseFile_ComplexLiteralSendersRejected(t *testing.T) {
+	tests := []struct {
+		name string
+		conn string
+		text string
+	}{
+		{name: "dict or struct", conn: ":start -> { a: 1 } -> foo", text: "{a:1}"},
+		{name: "empty struct", conn: ":start -> {} -> foo", text: "{}"},
+		{name: "empty list", conn: ":start -> [] -> foo", text: "[]"},
+		{name: "list inside fan-in", conn: "[[1], [2, 3]] -> foo", text: "[1]"},
+		{name: "standalone", conn: "{ name: 'Bob' } -> foo", text: "{name:'Bob'}"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			text := []byte("def C1() () {\n\t" + test.conn + "\n}")
+
+			p := New()
+			_, err := p.parseFile(location.ModRef, location.Package, location.Filename, text)
+
+			require.NotNil(t, err)
+			require.Equal(
+				t,
+				"List, dict and struct literals cannot be used as network senders; "+
+					"declare a constant and send it with $<name>",
+				err.Message,
+			)
+			require.NotNil(t, err.Meta)
+			require.Equal(t, test.text, err.Meta.Text)
+		})
+	}
+}
+
 func TestParser_ParseFile_PortlessArrPortAddr(t *testing.T) {
 	text := []byte(`
 		def C1() () {
