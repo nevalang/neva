@@ -63,13 +63,37 @@ cannot be expressed solely in Neva source. Keep that knowledge explicit and
 narrowly scoped; do not disguise it as a component-specific language exception.
 
 `#bind_type(TypeExpr)` is the corresponding generic static-metadata contract.
-It is allowed once on an `#extern` component only, and its argument is resolved
-in the component declaration's type-parameter scope. At each native call, IR
-generation substitutes that node's resolved type arguments and writes one
-ordinary `std/reflect.Type`-shaped message to `ir.FuncCall.Msg`. It is mutually
-exclusive with the node-level `#bind` configuration producer. The compiler does
-not know the eventual consumer (such as a JSON codec), and generated Go carries
-only the message value rather than importing the Neva `reflect` package.
+It is allowed once on an `#extern` component only, and the analyzer checks its
+argument with each type parameter's constraint. At each native call, IR
+generation instantiates the expression with that node's type arguments and
+writes one ordinary `std/reflect.Type`-shaped message to `ir.FuncCall.Msg`. It
+is mutually exclusive with the node-level `#bind` configuration producer. The
+compiler does not know the eventual consumer (such as a JSON codec), and
+generated Go carries only the message value rather than importing the Neva
+`reflect` package.
+
+## Type Parameters of Nodes
+
+The analyzer checks a generic component once, with every type parameter
+replaced by its constraint: inside `Wrap<T>`, the node `Trace<T>` is checked as
+`Trace<any>`. The analyzed component that later stages receive keeps the
+parameter instead, as a symbolic reference created by
+`typesystem.ReferTypeParams`. Source code cannot spell that reference, and the
+resolver keeps it as is in every scope.
+
+IR generation expands one concrete use of a component at a time. Before it
+descends into a subnode, it replaces the parent's parameter references with
+the parent's type arguments, so every node it reaches has concrete type
+arguments. This is pure substitution over resolved expressions: IR generation
+does not re-check or re-resolve them. A stage that needs a statically known
+shape inside a generic component, such as `#autoports`, uses the parameter's
+constraint, as the analyzer does.
+
+A `std/reflect.Type` message is a finite graph. Its builder gives a named type
+an index before it expands the type's declaration, so a recursive reference
+becomes a back-edge. It looks up each reference in the package where that
+reference was written, because instantiation combines expressions from several
+packages into one type.
 
 ## IR Generation
 

@@ -1,7 +1,8 @@
 package irgen
 
 import (
-	"fmt"
+	"errors"
+	"maps"
 
 	"github.com/nevalang/neva/internal/compiler/ir"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
@@ -27,12 +28,11 @@ func (Generator) getFuncRef(versions []src.Component, node src.Node) (string, sr
 
 // getConfigMsg lowers the one static configuration producer of an extern call.
 // A node-level #bind supplies an ordinary constant. A component-level
-// #bind_type supplies the fully resolved TypeExpr selected for this node as a
-// std/reflect.Type-shaped message. The analyzer rejects the combination, so a
-// runtime function never has two competing configuration values.
+// #bind_type supplies the TypeExpr instantiated with this node's type
+// arguments as a std/reflect.Type-shaped message.
 //
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (g Generator) getConfigMsg(
+func (Generator) getConfigMsg(
 	node src.Node,
 	component src.Component,
 	callerScope src.Scope,
@@ -42,6 +42,8 @@ func (g Generator) getConfigMsg(
 	bindType, hasBindType := component.Directives.Find(src.DirectiveKindBindType)
 
 	switch {
+	case hasBind && hasBindType:
+		return nil, errors.New("analyzer invariant violated: extern node has both #bind and #bind_type")
 	case hasBind:
 		entity, location, err := callerScope.Entity(bind.Bind.ConstRef)
 		if err != nil {
@@ -55,51 +57,54 @@ func (g Generator) getConfigMsg(
 			entity.Const.TypeExpr,
 		)
 	case hasBindType:
-		resolvedType, err := g.resolveBoundType(
-			bindType.BindType.TypeExpr,
-			component,
-			node,
-			componentScope,
+		params := component.TypeParams.Params
+		boundType := ts.InstantiateTypeParams(
+			ts.ReferTypeParams(bindType.BindType.TypeExpr, params),
+			typeArgsByParam(params, node.TypeArgs),
 		)
-		if err != nil {
-			return nil, err
-		}
-		return reflectTypeMessage(resolvedType, g.resolver, componentScope)
+		return reflectTypeMessage(boundType, componentScope)
 	default:
 		//nolint:nilnil // nil config is expected when no directive produces it
 		return nil, nil
 	}
 }
 
-// resolveBoundType substitutes the extern component's resolved node arguments
-// into its #bind_type expression. The analyzer has already proved that the
-// expression is valid in the declaration scope; reaching an unresolved type
-// here means a compiler cross-stage invariant was violated.
-//
-//nolint:gocritic // Compiler pipeline values are passed by value consistently.
-func (g Generator) resolveBoundType(
-	expr ts.Expr,
-	component src.Component,
-	node src.Node,
-	scope src.Scope,
-) (ts.Expr, error) {
-	params := component.TypeParams.Params
-	frame := make(map[string]ts.Def, len(params))
-	for index := range node.TypeArgs {
-		if index >= len(params) {
-			return ts.Expr{}, fmt.Errorf(
-				"#bind_type component has %d declared type parameters, got argument %d",
-				len(params),
-				index+1,
-			)
+// typeArgsByParam maps a generic declaration's parameters to the type
+// arguments of one concrete use.
+func typeArgsByParam(params []ts.Param, args []ts.Expr) map[string]ts.Expr {
+	byParam := make(map[string]ts.Expr, len(params))
+	for i := range params {
+		if i < len(args) {
+			byParam[params[i].Name] = args[i]
 		}
-		argument := node.TypeArgs[index]
-		frame[params[index].Name] = ts.Def{BodyExpr: &argument}
+	}
+	return byParam
+}
+
+// instantiateNode replaces the parent's type-parameter references in node's
+// type arguments, including dependency-injected nodes, with typeArgs.
+//
+//nolint:gocritic // Nodes are AST values and are copied on purpose.
+func instantiateNode(node src.Node, typeArgs map[string]ts.Expr) src.Node {
+	if len(typeArgs) == 0 {
+		return node
 	}
 
-	resolved, err := g.resolver.ResolveExprWithFrame(expr, frame, scope)
-	if err != nil {
-		return ts.Expr{}, fmt.Errorf("resolve #bind_type expression: %w", err)
+	if len(node.TypeArgs) != 0 {
+		args := make([]ts.Expr, len(node.TypeArgs))
+		for i := range node.TypeArgs {
+			args[i] = ts.InstantiateTypeParams(node.TypeArgs[i], typeArgs)
+		}
+		node.TypeArgs = args
 	}
-	return resolved, nil
+
+	if node.DIArgs != nil {
+		deps := maps.Clone(node.DIArgs)
+		for name, dep := range deps {
+			deps[name] = instantiateNode(dep, typeArgs)
+		}
+		node.DIArgs = deps
+	}
+
+	return node
 }

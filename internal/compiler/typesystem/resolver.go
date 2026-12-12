@@ -370,6 +370,12 @@ func (Resolver) getDef(
 	frame map[string]Def,
 	scope Scope,
 ) (Def, Scope, error) {
+	// A symbolic type-parameter reference is opaque: it resolves to itself in
+	// every scope, like a body-less base type, until it is instantiated.
+	if IsTypeParamRef(ref) {
+		return Def{}, scope, nil
+	}
+
 	strRef := ref.String()
 	def, exist := frame[strRef]
 	if exist {

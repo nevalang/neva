@@ -67,7 +67,7 @@ func TestAnalyzeComponentRejectsBindTypeWithoutExtern(t *testing.T) {
 	)
 
 	require.NotNil(t, err)
-	require.Equal(t, "#bind_type directive requires #extern", err.Message)
+	require.Contains(t, err.Message, "#bind_type directive requires #extern")
 	require.Equal(t, &meta, err.Meta)
 }
 

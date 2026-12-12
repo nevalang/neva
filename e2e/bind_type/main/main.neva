@@ -1,10 +1,18 @@
-#extern(int_inc)
-#bind_type(T)
-def Trace<T int>(data T) (res T)
+import {
+	@:lib
+}
+
+// Wrap is generic, so lib.Trace<T> is bound to int only through Wrap<int>.
+def Wrap<T int>(data T) (res T) {
+	trace lib.Trace<T>
+	---
+	:data -> trace:data
+	trace:res -> :res
+}
 
 def Main(start any) (stop any) {
-	trace Trace<int>
+	wrap Wrap<int>
 	---
-	:start -> 2 -> trace:data
-	trace:res -> :stop
+	:start -> 2 -> wrap:data
+	wrap:res -> :stop
 }

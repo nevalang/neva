@@ -22,7 +22,7 @@ func TestReflectTypeMessageBuildsStableFlatGraph(t *testing.T) {
 		"name":  stringType,
 	}}}
 
-	message, err := reflectTypeMessage(typeExpr, ts.Resolver{}, src.Scope{})
+	message, err := reflectTypeMessage(typeExpr, src.Scope{})
 
 	require.NoError(t, err)
 	require.Equal(t, ir.MsgTypeList, message.Type)
@@ -40,38 +40,27 @@ func TestReflectTypeMessageBuildsStableFlatGraph(t *testing.T) {
 	require.Equal(t, int64(3), fields[1].DictOrStruct["node"].Int)
 }
 
-func TestReflectTypeMessageRejectsUnresolvedReference(t *testing.T) {
-	terminator := ts.Terminator{}
-	resolver := ts.MustNewResolver(
-		ts.Validator{},
-		ts.MustNewSubtypeChecker(terminator),
-		terminator,
-	)
-	_, err := reflectTypeMessage(ts.Expr{Inst: &ts.InstExpr{
-		Ref: core.EntityRef{Name: "User"},
-	}}, resolver, src.Scope{})
+func TestReflectTypeMessageRejectsUninstantiatedTypeParam(t *testing.T) {
+	_, err := reflectTypeMessage(ts.TypeParamRef("T"), src.Scope{})
 
-	require.ErrorContains(t, err, `resolve recursive type reference "User"`)
+	require.ErrorContains(t, err, "type parameter T is not instantiated")
 }
 
-func TestReflectTypeMessageBuilderReusesActiveReference(t *testing.T) {
-	self := ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "Error"}}}
-	root := ts.Expr{Lit: &ts.LitExpr{Struct: map[string]ts.Expr{
-		"child": {Lit: &ts.LitExpr{Union: map[string]*ts.Expr{
-			"Some": &self,
-			"None": nil,
-		}}},
-	}}}
+func TestInstantiateNodeSubstitutesTypeArgsAndDependencies(t *testing.T) {
+	intType := ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "int"}}}
+	listOfT := ts.Expr{Inst: &ts.InstExpr{
+		Ref:  core.EntityRef{Name: "list"},
+		Args: []ts.Expr{ts.TypeParamRef("T")},
+	}}
+	dependency := src.Node{TypeArgs: []ts.Expr{ts.TypeParamRef("T")}}
+	node := src.Node{
+		TypeArgs: []ts.Expr{listOfT},
+		DIArgs:   map[string]src.Node{"handler": dependency},
+	}
 
-	builder := reflectTypeMessageBuilder{refs: map[string]int64{"Error": 0}}
-	_, err := builder.add(root)
+	instantiated := instantiateNode(node, map[string]ts.Expr{"T": intType})
 
-	require.NoError(t, err)
-	require.Len(t, builder.nodes, 2)
-	require.Equal(t, "Struct", builder.nodes[0].Union.Tag)
-	require.Equal(t, "Union", builder.nodes[1].Union.Tag)
-	cases := builder.nodes[1].Union.Data.List
-	require.Equal(t, "None", cases[0].DictOrStruct["data"].Union.Tag)
-	require.Equal(t, "Some", cases[1].DictOrStruct["data"].Union.Tag)
-	require.Equal(t, int64(0), cases[1].DictOrStruct["data"].Union.Data.Int)
+	require.Equal(t, "list<int>", instantiated.TypeArgs[0].String())
+	require.Equal(t, "int", instantiated.DIArgs["handler"].TypeArgs[0].String())
+	require.True(t, ts.HasTypeParamRefs(node.DIArgs["handler"].TypeArgs[0]), "source node must not change")
 }

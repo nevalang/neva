@@ -4,15 +4,12 @@ import (
 	"fmt"
 
 	"github.com/nevalang/neva/internal/compiler/ir"
-	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	"github.com/nevalang/neva/pkg"
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
 )
 
-type Generator struct {
-	resolver ts.Resolver
-}
+type Generator struct{}
 
 type (
 	nodeContext struct {
@@ -175,8 +172,14 @@ func (g Generator) processNode(
 		result,
 	)
 
+	// Analyzed nodes refer to this component's type parameters symbolically.
+	// Instantiate them with the arguments of this concrete use of the component.
+	typeArgs := typeArgsByParam(version.TypeParams.Params, nodeCtx.node.TypeArgs)
+
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for subnodeName, subnode := range version.Nodes {
+		subnode = instantiateNode(subnode, typeArgs)
+
 		nodePortsUsage, ok := subnodesPortsUsage[subnodeName]
 		if !ok {
 			panic(fmt.Errorf("node usage not found: %v", subnodeName))
@@ -296,12 +299,5 @@ func (Generator) insertAndReturnOutports(nodeCtx nodeContext) []ir.PortAddr {
 }
 
 func New() Generator {
-	terminator := ts.Terminator{}
-	return Generator{
-		resolver: ts.MustNewResolver(
-			ts.Validator{},
-			ts.MustNewSubtypeChecker(terminator),
-			terminator,
-		),
-	}
+	return Generator{}
 }

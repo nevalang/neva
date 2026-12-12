@@ -44,6 +44,13 @@ func (s SubtypeChecker) Check(
 		return nil
 	}
 
+	// The analyzer creates symbolic type-parameter references only in
+	// expressions it has already checked with each parameter's constraint in
+	// place of the parameter, so that check has already been done.
+	if expr.Inst != nil && IsTypeParamRef(expr.Inst.Ref) {
+		return nil
+	}
+
 	isConstraintInstance := constr.Lit.Empty()
 	isExprInstance := expr.Lit.Empty()
 

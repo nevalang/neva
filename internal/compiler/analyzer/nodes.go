@@ -338,8 +338,9 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 	}
 	if hasBind && version.Directives.Has(src.DirectiveKindBindType) {
 		return src.Interface{}, nil, &compiler.Error{
-			Message: "#bind cannot be used with a component that declares #bind_type",
-			Meta:    &node.Meta,
+			Message: "#bind cannot be used with a component that declares #bind_type, because both " +
+				"would provide the single configuration message of its runtime function",
+			Meta: &node.Meta,
 		}
 	}
 

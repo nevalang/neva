@@ -80,18 +80,31 @@ func (a Analyzer) analyzeComponent(
 		}.Wrap(err)
 	}
 
+	outputNodes, err := a.keepNodeTypeParams(
+		component.Nodes,
+		resolvedNodes,
+		resolvedIface.TypeParams.Params,
+		scope,
+	)
+	if err != nil {
+		return src.Component{}, compiler.Error{
+			Meta: &component.Meta,
+		}.Wrap(err)
+	}
+
 	return src.Component{
 		Directives: component.Directives,
 		Interface:  resolvedIface,
-		Nodes:      resolvedNodes,
+		Nodes:      outputNodes,
 		Net:        analyzedNet,
 		Meta:       component.Meta,
 	}, nil
 }
 
 // validateComponentDirectives enforces declaration-level directive contracts
-// after interface type parameters are resolved. The raw #bind_type expression
-// remains in the AST so IR generation can substitute a call site's arguments.
+// after interface type parameters are resolved. The #bind_type expression is
+// checked with each parameter's constraint and stays unresolved in the AST, so
+// IR generation can instantiate it with the type arguments of each call.
 //
 //nolint:gocritic // Analyzer pipeline values are passed by value consistently.
 func (a Analyzer) validateComponentDirectives(
@@ -102,7 +115,7 @@ func (a Analyzer) validateComponentDirectives(
 ) *compiler.Error {
 	if component.Directives.Has(src.DirectiveKindBind) {
 		return &compiler.Error{
-			Message: "#bind directive is only valid on a component node",
+			Message: "#bind directive is only valid on a component node, not on the component itself",
 			Meta:    &component.Meta,
 		}
 	}
@@ -113,8 +126,9 @@ func (a Analyzer) validateComponentDirectives(
 	}
 	if !hasExtern {
 		return &compiler.Error{
-			Message: "#bind_type directive requires #extern",
-			Meta:    &bindType.Meta,
+			Message: "#bind_type directive requires #extern, because the bound type is passed to " +
+				"the runtime function that implements the component",
+			Meta: &bindType.Meta,
 		}
 	}
 
@@ -124,7 +138,7 @@ func (a Analyzer) validateComponentDirectives(
 		scope,
 	); err != nil {
 		return &compiler.Error{
-			Message: err.Error(),
+			Message: "#bind_type type expression is invalid: " + err.Error(),
 			Meta:    &bindType.Meta,
 		}
 	}
