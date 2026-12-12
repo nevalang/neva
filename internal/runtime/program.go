@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"sort"
 	"sync"
 
@@ -159,6 +160,9 @@ type ArrayInport struct {
 	interceptor Interceptor
 	chans       []<-chan OrderedMsg
 	buf         []SelectedMsg // Select functionality needs buffer to guarantee correct order.
+	// waitCases is reused by blocking waits on more than two slots.
+	// Index 0 is reserved for the caller's ctx.Done channel.
+	waitCases []reflect.SelectCase
 }
 
 func NewArrayInport(
@@ -172,7 +176,7 @@ func NewArrayInport(
 		addr:        addr,
 		interceptor: interceptor,
 		chans:       chans,
-		buf:         make([]SelectedMsg, 0, len(chans)^2),
+		buf:         make([]SelectedMsg, 0, len(chans)),
 	}
 }
 
@@ -252,41 +256,89 @@ func (s SelectedMsg) String() string {
 	return fmt.Sprint(s.OrderedMsg)
 }
 
-// Select returns the oldest
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
-	buf := make([]SelectedMsg, 0, len(a.chans)^2) // len(ss)^2 is an upper bound of messages that can be received
+// _select returns every message currently available on the slots, oldest first.
+// It blocks until at least one message arrives or ctx is done.
+func (a *ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
+	buf := make([]SelectedMsg, 0, len(a.chans))
 
-	for i := 0; len(buf) == 0 || i < len(a.chans); i++ {
-		// it's important to do at least len(ss) iterations even if we already got some messages
-		// the reason is that sending might happen exactly while skip iteration in default case
-		// if we do len(ss) iterations, that's ok, because we will go back and check
-		//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		for slotIdx, ch := range a.chans {
-			select {
-			default:
-				continue
-			case <-ctx.Done():
-				return nil, false
-			case orderedMsg := <-ch:
-				index := Uint8Index(slotIdx)
-				slotAddr := PortSlotAddr{
-					Path: a.addr.Path, Port: a.addr.Port,
-					Index: &index,
+	for {
+		// Drain without blocking. Several passes give a sender that was racing with
+		// the previous pass a chance to be collected into the same ordered batch.
+		for range a.chans {
+			for slotIdx, ch := range a.chans {
+				select {
+				case <-ctx.Done():
+					return nil, false
+				case orderedMsg := <-ch:
+					buf = append(buf, a.selected(ctx, slotIdx, orderedMsg))
+				default:
 				}
-				a.tracer.recordReceived(slotAddr, orderedMsg)
-				orderedMsg = a.interceptor.Received(ctx, slotAddr, orderedMsg)
-				buf = append(buf, SelectedMsg{OrderedMsg: orderedMsg, SlotIdx: index})
 			}
+		}
+
+		if len(buf) > 0 {
+			sort.Slice(buf, func(i, j int) bool {
+				return buf[i].OrderedMsg.index < buf[j].OrderedMsg.index
+			})
+			return buf, true
+		}
+
+		// Nothing is available: park until a slot has a message instead of spinning.
+		slotIdx, orderedMsg, ok := a.wait(ctx)
+		if !ok {
+			return nil, false
+		}
+		buf = append(buf, a.selected(ctx, slotIdx, orderedMsg))
+	}
+}
+
+// wait blocks until any slot delivers a message or ctx is done.
+func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
+	switch len(a.chans) {
+	case 1:
+		select {
+		case <-ctx.Done():
+			return 0, OrderedMsg{}, false
+		case orderedMsg := <-a.chans[0]:
+			return 0, orderedMsg, true
+		}
+	case 2:
+		select {
+		case <-ctx.Done():
+			return 0, OrderedMsg{}, false
+		case orderedMsg := <-a.chans[0]:
+			return 0, orderedMsg, true
+		case orderedMsg := <-a.chans[1]:
+			return 1, orderedMsg, true
 		}
 	}
 
-	sort.Slice(buf, func(i, j int) bool {
-		return buf[i].OrderedMsg.index < buf[j].OrderedMsg.index
-	})
+	if a.waitCases == nil {
+		a.waitCases = make([]reflect.SelectCase, len(a.chans)+1)
+		for slotIdx, ch := range a.chans {
+			a.waitCases[slotIdx+1] = reflect.SelectCase{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(ch)}
+		}
+	}
+	a.waitCases[0] = reflect.SelectCase{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(ctx.Done())}
 
-	return buf, true
+	chosen, value, _ := reflect.Select(a.waitCases)
+	if chosen == 0 {
+		return 0, OrderedMsg{}, false
+	}
+	orderedMsg, _ := value.Interface().(OrderedMsg)
+	return chosen - 1, orderedMsg, true
+}
+
+// selected records the receipt of a slot message and wraps it with its slot index.
+func (a *ArrayInport) selected(ctx context.Context, slotIdx int, orderedMsg OrderedMsg) SelectedMsg {
+	index := Uint8Index(slotIdx)
+	slotAddr := PortSlotAddr{
+		Path: a.addr.Path, Port: a.addr.Port,
+		Index: &index,
+	}
+	a.tracer.recordReceived(slotAddr, orderedMsg)
+	orderedMsg = a.interceptor.Received(ctx, slotAddr, orderedMsg)
+	return SelectedMsg{OrderedMsg: orderedMsg, SlotIdx: index}
 }
 
 // Select returns oldest available message across all available array inport slots.
