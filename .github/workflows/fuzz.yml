@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.27.0'
+          go-version: '1.27.5'
           cache: false
       - name: fuzz parser
         run: go test ./internal/compiler/parser -run '^$' -fuzz '^FuzzParserParseFiles$' -fuzztime=5m -parallel=1
