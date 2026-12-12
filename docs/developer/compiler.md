@@ -84,7 +84,9 @@ resolver keeps it as is in every scope.
 IR generation expands one concrete use of a component at a time. Before it
 descends into a subnode, it replaces the parent's parameter references with
 the parent's type arguments, so every node it reaches has concrete type
-arguments. This is pure substitution over resolved expressions: IR generation
+arguments. A generic root, such as a library export, has no caller to choose
+its type arguments: Go callers pass any message. IR generation instantiates it
+with each type parameter's constraint, the view the analyzer checked it with. This is pure substitution over resolved expressions: IR generation
 does not re-check or re-resolve them. A stage that needs a statically known
 shape inside a generic component, such as `#autoports`, uses the parameter's
 constraint, as the analyzer does.

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
@@ -120,4 +122,31 @@ func unfold(nodes []message, index int64, depth int) string {
 	default:
 		return strings.ToLower(node.Tag)
 	}
+}
+
+// A generic library export has no caller that chooses its type arguments, so
+// #bind_type inside it is instantiated with the type parameter's constraint.
+func TestBindTypeInGenericLibraryExport(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, os.RemoveAll("gen"))
+	})
+
+	require.NoError(t, os.Mkdir("gen", 0o755))
+	//nolint:noctx // The command is short and bounded by the test timeout.
+	goModInit := exec.Command("go", "mod", "init", "example.com/bindtype")
+	goModInit.Dir = "gen"
+	out, err := goModInit.CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	outDir := filepath.Join("gen", "export")
+	e2e.Run(t, []string{"build", "--target=go", "--target-go-mode=pkg", "--output=" + outDir, "export"})
+
+	exports, err := os.ReadFile(filepath.Join(outDir, "exports.go"))
+	require.NoError(t, err)
+	require.Contains(
+		t,
+		string(exports),
+		`messages.NewListMsg([]messages.Msg{messages.NewUnionMsg("List", messages.NewIntMsg(1)), `+
+			`messages.NewUnionMsg("Int", nil)})`,
+	)
 }
