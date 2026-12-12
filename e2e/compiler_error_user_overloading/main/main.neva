@@ -1,0 +1,29 @@
+import {
+	fmt
+	runtime
+}
+
+def Twice(data int) (res int) {
+	add Add
+	---
+	:data -> [add:left, add:right]
+	add -> :res
+}
+
+def Twice(data string) (res string) {
+	add Add
+	---
+	:data -> [add:left, add:right]
+	add -> :res
+}
+
+def Main(start any) (stop any) {
+	twice Twice
+	println fmt.Println<string>
+	panic runtime.Panic
+	---
+	:start -> 'ab' -> twice
+	twice -> println:data
+	println:res -> :stop
+	println:err -> panic
+}
