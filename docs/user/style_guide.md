@@ -49,6 +49,19 @@ Write every non-empty dependency-injection block as a block too. It contains
 node definitions, so it follows the same layout as the node section of a
 component body.
 
+### Nodes
+
+Write every node declaration on its own line, even when several would fit
+within 80 characters. The parser currently accepts adjacent node declarations
+on one line, and the formatter does not split them yet, so this rule is
+enforced by review only.
+
+```neva
+new image.New
+encode image.Encode
+just streams.Just<image.Pixel>
+```
+
 ### Imports
 
 Write every non-empty import block vertically. The parser accepts a compact
