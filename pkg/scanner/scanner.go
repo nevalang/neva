@@ -1,4 +1,4 @@
-package indexer
+package scanner
 
 import (
 	"context"
@@ -14,8 +14,9 @@ import (
 	src "github.com/nevalang/neva/pkg/ast"
 )
 
-// Indexer performs workspace scans and returns analyzed source build snapshots.
-type Indexer struct {
+// WorkspaceScanner runs the compiler frontend and analyzer for a workspace and
+// returns an analyzed source build snapshot.
+type WorkspaceScanner struct {
 	fe       compiler.Frontend
 	analyzer analyzer.Analyzer
 	logger   commonlog.Logger
@@ -24,30 +25,30 @@ type Indexer struct {
 // FullScan processes and analyzes a Neva workspace.
 //
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (i Indexer) FullScan(
+func (s WorkspaceScanner) FullScan(
 	ctx context.Context,
 	workspacePath string,
 ) (src.Build, bool, *Error) {
-	feResult, err := i.fe.Process(ctx, workspacePath)
+	feResult, err := s.fe.Process(ctx, workspacePath)
 	if err != nil {
 		return src.Build{}, false, wrapCompilerError(err)
 	}
 
 	if isParentPath(workspacePath, feResult.Path) {
-		i.logger.Debug(
+		s.logger.Debug(
 			"nevalang module found but not part of workspace",
 			"path", feResult.Path, "workspacePath", workspacePath,
 		)
 		return src.Build{}, false, nil
 	}
 
-	i.logger.Debug("nevalang module found in workspace", "path", feResult.Path)
+	s.logger.Debug("nevalang module found in workspace", "path", feResult.Path)
 
 	// Frontend derives feResult.MainPkg from the input path (often "." for module
 	// root scans). For workspace indexing we intentionally analyze as library
 	// (empty main package) so LSP build snapshots are not coupled to executable
 	// Main-package validation.
-	aBuild, err := i.analyzer.Analyze(feResult.ParsedBuild, "")
+	aBuild, err := s.analyzer.Analyze(feResult.ParsedBuild, "")
 	if err != nil {
 		return src.Build{}, true, wrapCompilerError(err)
 	}
@@ -70,14 +71,14 @@ func isParentPath(parent, child string) bool {
 	return !strings.HasPrefix(rel, "..")
 }
 
-// New constructs Indexer from compiler frontend dependencies.
+// New constructs WorkspaceScanner from compiler frontend dependencies.
 func New(
 	builder builder.Builder,
 	parser parser.Parser,
 	analyzer analyzer.Analyzer,
 	logger commonlog.Logger,
-) Indexer {
-	return Indexer{
+) WorkspaceScanner {
+	return WorkspaceScanner{
 		fe:       compiler.NewFrontend(builder, parser),
 		analyzer: analyzer,
 		logger:   logger,

@@ -1,4 +1,4 @@
-package indexer
+package scanner
 
 import (
 	"github.com/nevalang/neva/internal/compiler"
@@ -39,7 +39,7 @@ func (e *Error) Unwrap() error {
 	return e.cause
 }
 
-// wrapCompilerError adapts internal compiler errors to indexer.Error.
+// wrapCompilerError adapts internal compiler errors to scanner.Error.
 func wrapCompilerError(err *compiler.Error) *Error {
 	if err == nil {
 		return nil

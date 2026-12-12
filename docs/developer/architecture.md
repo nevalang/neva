@@ -62,10 +62,10 @@ flowchart LR
     vscode-->|jsonrpc|language-server
 
     subgraph language-server
-        indexer
+        workspace-scanner
     end
 
-    subgraph indexer
+    subgraph workspace-scanner
         compiler-frontend
     end
 ```

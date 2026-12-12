@@ -45,7 +45,7 @@ Design and deliver a visual node editor for Neva that:
   - Three.js: `internal/compiler/backend/ir/threejs/` (interactive 3D HTML visualization from lowered IR)
   - DOT/Graphviz: `internal/compiler/backend/ir/dot/`
 - VSCode extension: separate repository `vscode-neva` (marketplace: `nevalang.vscode-nevalang`), contains TextMate grammar and LSP client wiring
-- Analyzer supports library mode: can analyze all packages without a specific entry point (`mainPkgName == ""` path in `analyzer.go`), which the LSP indexer uses for workspace-wide analysis
+- Analyzer supports library mode: can analyze all packages without a specific entry point (`mainPkgName == ""` path in `analyzer.go`), which the LSP workspace scanner uses for workspace-wide analysis
 
 Note: AST/core were extracted from `internal/compiler/*` to `pkg/*`, making source-model types importable by external tooling.
 
@@ -362,5 +362,5 @@ Once the side-panel preview is proven:
 - **LSP baseline**: core language features already merged, visual-specific API (`neva/get*` methods) is the remaining wiring
 - **VSCode extension**: `vscode-neva` repository exists with LSP client and TextMate grammar; new visual features are added there
 - **Trace log**: `--emit-trace` flag and `DebugInterceptor` already implemented in runtime
-- **Analyzer library mode**: indexer can analyze all packages without entry point, supporting workspace-wide visualization
+- **Analyzer library mode**: workspace scanner can analyze all packages without entry point, supporting workspace-wide visualization
 - **Debugger protocol (DAP)**: separate initiative, not a blocker for any phase in this plan

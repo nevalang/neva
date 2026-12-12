@@ -12,7 +12,7 @@ import (
 
 	neva "github.com/nevalang/neva/pkg"
 	"github.com/nevalang/neva/pkg/ast"
-	"github.com/nevalang/neva/pkg/indexer"
+	"github.com/nevalang/neva/pkg/scanner"
 	"github.com/stretchr/testify/require"
 	"github.com/tliron/commonlog"
 )
@@ -306,10 +306,10 @@ func mainFileID(t *testing.T, program Program) string {
 func scanBuild(t *testing.T, workspace string) ast.Build {
 	t.Helper()
 
-	idx, err := indexer.NewDefault(commonlog.GetLoggerf("neva.view_test"))
+	scnr, err := scanner.NewWithDefaults(commonlog.GetLoggerf("neva.view_test"))
 	require.NoError(t, err)
 
-	build, found, scanErr := idx.FullScan(context.Background(), workspace)
+	build, found, scanErr := scnr.FullScan(context.Background(), workspace)
 	require.True(t, found)
 	require.Nil(t, scanErr)
 	require.NotEmpty(t, build.Modules)
