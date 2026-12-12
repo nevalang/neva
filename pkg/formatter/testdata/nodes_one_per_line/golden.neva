@@ -1,0 +1,13 @@
+def Other(start any) (stop any) {
+	a A
+	b B
+	c C
+	d D{
+		e E
+		f F
+	}
+	// c
+	g G
+	---
+	:start -> :stop
+}
