@@ -11,8 +11,8 @@ import (
 // other imports are untouched.
 func TestValidateFileImports(t *testing.T) {
 	tests := []struct {
-		name    string
 		imports map[string]src.Import
+		name    string
 		wantErr bool
 	}{
 		{name: "no imports"},
