@@ -103,6 +103,15 @@ native nodes into one goroutine, follow the same contract:
 - the source graph stays what users see in text, the visual editor, and
   diagnostics. Debug builds may disable a transformation that hides it.
 
+Merging nodes is only worth it where a connection costs more than the work it
+separates, and it is only safe where no observable concurrency is lost. A merge
+candidate is therefore a linear chain of native nodes whose runtime functions
+are known to be pure and non-blocking. Never merge across a blocking function
+(I/O, network, timers), a fan-in, a fan-out, or a cycle. A native function
+without that knowledge, including user Go interop, is treated as blocking.
+Because IR generation inlines every Neva component, user components benefit
+without annotations of their own.
+
 The standard library must not work around execution cost with duplicate APIs;
 fix the cost in the compiler or runtime instead.
 
