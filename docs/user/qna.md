@@ -180,6 +180,17 @@ Neva supports infinite nesting for streams, but nested streams aren't used to re
 
 Use `Map/Filter/Reduce` for data transformations and `ForEach` for side-effects. For complex cases, access `.data` on stream item directly.
 
+## Why does `strings.Join` take a stream and not a list?
+
+Joining does something with each element, like `streams.Reduce`, and standard
+components that work element by element take streams. A list is a value: the
+standard library offers operations on a list as a whole, such as `Len`,
+`lists.At`, and `lists.Concat`, and does not repeat stream operations for
+lists. To join a list, convert it first: `split -> from_list -> join`, where
+`from_list` is a `streams.FromList` node. A separate list version would only
+save the cost of passing messages, and that cost belongs to the compiler and
+runtime to reduce, not to the library to work around.
+
 ## Why isn't `Main:stop` of `int` type?
 
 Using `any` allows for more flexible exit conditions, preventing unintended behavior with union types or any outports.
