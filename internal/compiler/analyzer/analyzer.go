@@ -237,6 +237,9 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		}
 		resolvedEntity.Interface = resolvedInterface
 	case src.ComponentEntity:
+		if err := validateComponentOverloading(entityName, entity.Component, isStd); err != nil {
+			return src.Entity{}, err
+		}
 		analyzedVersions := make([]src.Component, 0, len(entity.Component))
 		//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		for _, component := range entity.Component {
@@ -257,6 +260,23 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 	}
 
 	return resolvedEntity, nil
+}
+
+// validateComponentOverloading rejects overloaded components outside the standard library.
+// Overloading is a standard-library facility; user code declares one component per name.
+func validateComponentOverloading(entityName string, versions []src.Component, isStd bool) *compiler.Error {
+	if isStd || len(versions) < 2 {
+		return nil
+	}
+
+	return &compiler.Error{
+		Message: fmt.Sprintf(
+			"Component %q is declared %d times: overloading is available only in the standard library",
+			entityName,
+			len(versions),
+		),
+		Meta: &versions[1].Meta,
+	}
 }
 
 func MustNew(resolver ts.Resolver) Analyzer {
