@@ -42,6 +42,7 @@ func NewRegistry() map[string]runtime.FuncCreator {
 		"int_is_lesser_or_equal": intIsLesserOrEqual{},
 
 		"string_is_greater": strIsGreater{},
+		"string_len":        stringlen{},
 		"string_is_lesser":  strIsLesser{},
 
 		"float_is_greater": floatIsGreater{},
@@ -110,6 +111,7 @@ func NewRegistry() map[string]runtime.FuncCreator {
 
 		"list_at":      listAt{},
 		"list_len":     listlen{},
+		"map_len":      maplen{},
 		"list_slice":   listSlice{},
 		"list_append":  listAppend{},
 		"list_prepend": listPrepend{},
