@@ -13,6 +13,7 @@ func TestGetPortChansMap(t *testing.T) {
 		connections      map[ir.PortAddr]ir.PortAddr
 		expectedMap      map[ir.PortAddr]string
 		expectedVarNames []string
+		funcs            []ir.FuncCall
 	}{
 		{
 			name:             "empty_program",
@@ -65,14 +66,47 @@ func TestGetPortChansMap(t *testing.T) {
 				"read_file_err_to_fan_in_data_1",
 			},
 		},
+		{
+			// An exported runtime function: its ports are the program boundary.
+			name:        "func_ports_without_connections",
+			connections: map[ir.PortAddr]ir.PortAddr{},
+			funcs: []ir.FuncCall{{
+				Ref: "int_inc",
+				IO: ir.FuncIO{
+					In:  []ir.PortAddr{{Path: "in", Port: "data"}},
+					Out: []ir.PortAddr{{Path: "out", Port: "res"}},
+				},
+			}},
+			expectedMap: map[ir.PortAddr]string{
+				{Path: "in", Port: "data"}: "in_data",
+				{Path: "out", Port: "res"}: "out_res",
+			},
+			expectedVarNames: []string{"in_data", "out_res"},
+		},
+		{
+			name: "func_ports_with_connections_reuse_channel",
+			connections: map[ir.PortAddr]ir.PortAddr{
+				{Path: "in", Port: "data"}: {Path: "inc/in", Port: "data"},
+			},
+			funcs: []ir.FuncCall{{
+				Ref: "int_inc",
+				IO:  ir.FuncIO{In: []ir.PortAddr{{Path: "inc/in", Port: "data"}}},
+			}},
+			expectedMap: map[ir.PortAddr]string{
+				{Path: "in", Port: "data"}:     "in_data_to_inc_in_data",
+				{Path: "inc/in", Port: "data"}: "in_data_to_inc_in_data",
+			},
+			expectedVarNames: []string{"in_data_to_inc_in_data"},
+		},
 	}
 
 	b := Backend{}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result, _ := b.buildPortChanMap(tt.connections)
+			result, varNames := b.buildPortChanMap(tt.connections, tt.funcs)
 			assert.Equal(t, tt.expectedMap, result)
+			assert.ElementsMatch(t, tt.expectedVarNames, varNames)
 		})
 	}
 }

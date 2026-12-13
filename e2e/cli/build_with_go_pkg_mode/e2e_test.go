@@ -28,7 +28,8 @@ func TestGoPkgMode_EndToEnd(t *testing.T) {
 	// create neva module
 	e2e.Run(t, []string{"new", "."})
 
-	// add exported PrintHello(sig int) (res string) that prints "Hello from Neva!" and panics on error
+	// add exported PrintHello(sig int) (res string) that prints "Hello from Neva!" and panics on error,
+	// and Inc, a runtime function exported directly: its ports are the program's start and stop ports.
 	nevaSrc := `import {
 	fmt
 	runtime
@@ -41,7 +42,10 @@ pub def PrintHello(sig int) (res string) {
     :sig -> 'Hello from Neva!' -> println:data
     println:res -> :res
     println:err -> panic
-}`
+}
+
+#extern(int_inc)
+pub def Inc(data int) (res int)`
 	// #nosec G306 -- test fixture file
 	require.NoError(t, os.WriteFile("src/hello.neva", []byte(nevaSrc), 0o644))
 
@@ -73,6 +77,11 @@ func main(){
         panic(err)
     }
     fmt.Printf("%v", out.Res)
+    inc, err := gen.Inc(ctx, gen.IncInput{Data: 41})
+    if err != nil {
+        panic(err)
+    }
+    fmt.Printf(" inc=%v", inc.Res)
 }`
 	// #nosec G306 -- test fixture file
 	require.NoError(t, os.WriteFile(filepath.Join("gen", "main.go"), []byte(runner), 0o644))
@@ -84,4 +93,5 @@ func main(){
 	out, err = run.CombinedOutput()
 	require.NoError(t, err, string(out))
 	require.Contains(t, string(out), "Hello from Neva!")
+	require.Contains(t, string(out), "inc=42")
 }

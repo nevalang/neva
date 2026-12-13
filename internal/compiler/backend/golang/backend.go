@@ -35,7 +35,7 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 	// graph must not contain intermediate connections to be supported by runtime
 	prog.Connections = ir.GraphReduction(prog.Connections)
 
-	addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections)
+	addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 	funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
 	if err != nil {
 		return err
@@ -110,7 +110,7 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 	for _, export := range exports {
 		prog := export.Program
 		prog.Connections = ir.GraphReduction(prog.Connections)
-		addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections)
+		addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 		funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
 		if err != nil {
 			return err
@@ -665,7 +665,14 @@ func (b Backend) insertRuntimeFiles(files map[string][]byte, replacements map[st
 	)
 }
 
-func (b Backend) buildPortChanMap(connections map[ir.PortAddr]ir.PortAddr) (map[ir.PortAddr]string, []string) {
+// buildPortChanMap gives every port address a channel. Connected ports share
+// one. A runtime-function port can also have no connection: when the program
+// root is itself a runtime function, its ports are the program's start and stop
+// ports, and the caller sends and receives on that channel directly.
+func (b Backend) buildPortChanMap(
+	connections map[ir.PortAddr]ir.PortAddr,
+	funcs []ir.FuncCall,
+) (map[ir.PortAddr]string, []string) {
 	portsCount := len(connections) * 2
 	varNames := make([]string, 0, portsCount)
 	addrToChanVar := make(map[ir.PortAddr]string, portsCount)
@@ -679,6 +686,19 @@ func (b Backend) buildPortChanMap(connections map[ir.PortAddr]ir.PortAddr) (map[
 		addrToChanVar[senderAddr] = channelName
 		addrToChanVar[receiverAddr] = channelName
 		varNames = append(varNames, channelName)
+	}
+
+	for i := range funcs {
+		for _, addrs := range [][]ir.PortAddr{funcs[i].IO.In, funcs[i].IO.Out} {
+			for _, addr := range addrs {
+				if _, ok := addrToChanVar[addr]; ok {
+					continue
+				}
+				channelName := b.chanVarNameFromPortAddr(addr)
+				addrToChanVar[addr] = channelName
+				varNames = append(varNames, channelName)
+			}
+		}
 	}
 
 	return addrToChanVar, varNames
