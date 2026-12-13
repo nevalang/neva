@@ -10,7 +10,7 @@ import (
 )
 
 //nolint:cyclop,funlen,gocognit,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (Desugarer) handleNode(
+func (d *Desugarer) handleNode(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -124,10 +124,18 @@ func (Desugarer) handleNode(
 
 	// autoports are only used for struct-builders
 	// and those have one type-paremeter, that must be struct
-	// The type argument is resolved, but inside a generic component it may be
-	// one of the component's type parameters. Ports must be known statically,
-	// so they come from that parameter's constraint, like in the analyzer.
-	structType := ts.InstantiateTypeParams(node.TypeArgs[0], typeParamBounds)
+	// The type argument is kept as written, so it is resolved here to get its
+	// fields. Inside a generic component it may be one of the component's type
+	// parameters. Ports must be known statically, so they come from that
+	// parameter's constraint, like in the analyzer.
+	// Names in the argument are looked up in the file where the node is written.
+	structType, err := d.resolver.ResolveExpr(
+		ts.InstantiateTypeParams(node.TypeArgs[0], typeParamBounds),
+		scope.Relocate(node.Meta.Location),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("resolve #autoports struct type: %w", err)
+	}
 	structFields := structType.Lit.Struct
 
 	// if node of the component with #autoports was used without struct type argument,

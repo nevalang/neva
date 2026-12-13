@@ -26,7 +26,7 @@ func main() {
 	prsr := parser.New()
 	bldr := builder.MustNew(prsr)
 
-	desugarer := desugarer.New()
+	desugarer := desugarer.New(resolver)
 	analyzer := analyzer.MustNew(resolver)
 	irgen := irgen.New()
 

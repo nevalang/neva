@@ -1,76 +1,51 @@
 package analyzer
 
 import (
-	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
 )
 
-// keepNodeTypeParams returns analyzed nodes whose type arguments still refer
-// to the enclosing component's type parameters.
+// writtenNodeTypeArgs returns analyzed nodes with their type arguments as
+// written in source.
 //
-// Node and network checks resolve a parameter to its constraint, which erases
-// the parameter: inside Wrap<U>, the node Trace<U> is checked as Trace<any>.
-// That is sound for checking, but later stages must see Trace<U> so that each
-// concrete use of Wrap instantiates its nodes with its own type arguments.
-//
-//nolint:gocritic // Analyzer pipeline values are passed by value consistently.
-func (a Analyzer) keepNodeTypeParams(
+// Node and network checks resolve type arguments: named types are expanded
+// into their bodies, and the component's type parameters are replaced by
+// their constraints. That view is right for checking, but it loses what later
+// stages need: a type's name, which keeps a recursive type finite, and the
+// type parameters, which each concrete use of the component instantiates with
+// its own type arguments. A later stage that needs a type's structure resolves
+// it through the type system.
+func writtenNodeTypeArgs(
 	sourceNodes map[string]src.Node,
 	analyzedNodes map[string]src.Node,
 	params []ts.Param,
-	scope src.Scope,
-) (map[string]src.Node, *compiler.Error) {
-	if len(params) == 0 {
-		return analyzedNodes, nil
-	}
-
+) map[string]src.Node {
 	result := make(map[string]src.Node, len(analyzedNodes))
-	for name, analyzed := range analyzedNodes {
-		node, err := a.keepTypeParamsInNode(sourceNodes[name], analyzed, params, scope)
-		if err != nil {
-			return nil, err
-		}
-		result[name] = node
+	for name := range analyzedNodes {
+		result[name] = writtenTypeArgsInNode(sourceNodes[name], analyzedNodes[name], params)
 	}
-	return result, nil
+	return result
 }
 
 //nolint:gocritic // Analyzer pipeline values are passed by value consistently.
-func (a Analyzer) keepTypeParamsInNode(
-	source src.Node,
-	analyzed src.Node,
-	params []ts.Param,
-	scope src.Scope,
-) (src.Node, *compiler.Error) {
+func writtenTypeArgsInNode(source src.Node, analyzed src.Node, params []ts.Param) src.Node {
 	if len(source.TypeArgs) != 0 {
-		referred := make([]ts.Expr, len(source.TypeArgs))
+		written := make([]ts.Expr, len(source.TypeArgs))
 		for i := range source.TypeArgs {
-			referred[i] = ts.ReferTypeParams(source.TypeArgs[i], params)
+			// Source code cannot refer to a type parameter symbolically, so
+			// names of the component's parameters become such references.
+			written[i] = ts.ReferTypeParams(source.TypeArgs[i], params)
 		}
-		// Arguments were already checked with parameter constraints, so this
-		// pass only resolves names and keeps parameter references symbolic.
-		resolved, err := a.resolver.ResolveExprsWithFrame(referred, map[string]ts.Def{}, scope)
-		if err != nil {
-			return src.Node{}, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &source.Meta,
-			}
-		}
-		analyzed.TypeArgs = resolved
+		analyzed.TypeArgs = written
 	}
 
 	if len(analyzed.DIArgs) == 0 {
-		return analyzed, nil
+		return analyzed
 	}
 	deps := make(map[string]src.Node, len(analyzed.DIArgs))
 	for name, dep := range analyzed.DIArgs {
-		kept, err := a.keepTypeParamsInNode(source.DIArgs[name], dep, params, scope)
-		if err != nil {
-			return src.Node{}, err
-		}
-		deps[name] = kept
+		deps[name] = writtenTypeArgsInNode(source.DIArgs[name], dep, params)
 	}
 	analyzed.DIArgs = deps
-	return analyzed, nil
+	return analyzed
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	"github.com/nevalang/neva/pkg"
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
@@ -13,6 +14,9 @@ import (
 //
 //nolint:recvcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 type Desugarer struct {
+	// resolver expands the struct type argument of an #autoports node: node
+	// type arguments keep the names they are written with.
+	resolver              ts.Resolver
 	virtualSelectorsCount uint64
 	virtualEmittersCount  uint64
 	virtualConstCount     uint64
@@ -227,6 +231,6 @@ func (d *Desugarer) desugarEntity(
 // 	d.fanInCounter = 0
 // }
 
-func New() Desugarer {
-	return Desugarer{}
+func New(resolver ts.Resolver) Desugarer {
+	return Desugarer{resolver: resolver}
 }
