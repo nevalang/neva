@@ -49,12 +49,12 @@ Two questions decide which one a component works with:
 Otherwise it is an operation on a value, like `Len`, `lists.At`, or
 `lists.Concat`. For example, `strings.Split` returns a `list<string>`: the
 string is already whole, and its parts are often used by index or by count. A
-fold such as `streams.Reduce` takes a stream, because it processes every
-element.
+fold such as `streams.Reduce` or `strings.Join` takes a stream, because it
+processes every element.
 
 Moving between the two is always explicit. To process a list element by
 element, put a converter node into the chain instead of looking for a list
-version of a stream component, for example `split -> from_list -> map`, where
+version of a stream component, for example `split -> from_list -> join`, where
 `from_list` is a `streams.FromList` node.
 
 Higher-order components such as `streams.Map`, `streams.Filter`,
