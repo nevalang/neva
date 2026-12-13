@@ -80,22 +80,10 @@ func (a Analyzer) analyzeComponent(
 		}.Wrap(err)
 	}
 
-	outputNodes, err := a.keepNodeTypeParams(
-		component.Nodes,
-		resolvedNodes,
-		resolvedIface.TypeParams.Params,
-		scope,
-	)
-	if err != nil {
-		return src.Component{}, compiler.Error{
-			Meta: &component.Meta,
-		}.Wrap(err)
-	}
-
 	return src.Component{
 		Directives: component.Directives,
 		Interface:  resolvedIface,
-		Nodes:      outputNodes,
+		Nodes:      writtenNodeTypeArgs(component.Nodes, resolvedNodes, resolvedIface.TypeParams.Params),
 		Net:        analyzedNet,
 		Meta:       component.Meta,
 	}, nil

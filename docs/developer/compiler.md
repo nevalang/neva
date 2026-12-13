@@ -72,24 +72,27 @@ compiler does not know the eventual consumer (such as a JSON codec), and
 generated Go carries only the message value rather than importing the Neva
 `reflect` package.
 
-## Type Parameters of Nodes
+## Type Arguments of Nodes
 
-The analyzer checks a generic component once, with every type parameter
-replaced by its constraint: inside `Wrap<T>`, the node `Trace<T>` is checked as
-`Trace<any>`. The analyzed component that later stages receive keeps the
-parameter instead, as a symbolic reference created by
-`typesystem.ReferTypeParams`. Source code cannot spell that reference, and the
-resolver keeps it as is in every scope.
+The analyzer checks node type arguments in their resolved form: named types
+expanded into their bodies, and a generic component's type parameters replaced
+by their constraints. Inside `Wrap<T>`, the node `Trace<T>` is checked as
+`Trace<any>`. The analyzed component that later stages receive keeps each node's
+type arguments as written instead. Names are kept because a name is what lets
+a later stage describe a recursive type finitely. Type parameters are kept as
+symbolic references created by `typesystem.ReferTypeParams`; source code cannot
+spell them, and the resolver keeps them as is in every scope. A stage that
+needs a type argument's structure, such as `#autoports` for its struct fields,
+resolves it through the type system. Inside a generic component, it first
+replaces the parameters with their constraints, as the analyzer does.
 
 IR generation expands one concrete use of a component at a time. Before it
 descends into a subnode, it replaces the parent's parameter references with
 the parent's type arguments, so every node it reaches has concrete type
 arguments. A generic root, such as a library export, has no caller to choose
 its type arguments: Go callers pass any message. IR generation instantiates it
-with each type parameter's constraint, the view the analyzer checked it with. This is pure substitution over resolved expressions: IR generation
-does not re-check or re-resolve them. A stage that needs a statically known
-shape inside a generic component, such as `#autoports`, uses the parameter's
-constraint, as the analyzer does.
+with each type parameter's constraint, the view the analyzer checked it with.
+This is pure substitution: IR generation does not re-check type arguments.
 
 A `std/reflect.Type` message is a finite graph. Its builder gives a named type
 an index before it expands the type's declaration, so a recursive reference
