@@ -160,8 +160,8 @@ type ArrayInport struct {
 	interceptor Interceptor
 	chans       []<-chan OrderedMsg
 	buf         []SelectedMsg // Select functionality needs buffer to guarantee correct order.
-	// waitCases is reused by blocking waits on more than two slots.
-	// Index 0 is reserved for the caller's ctx.Done channel.
+	// waitCases holds one receive case per slot plus a trailing ctx.Done() case.
+	// It is built lazily for waits on more than two slots.
 	waitCases []reflect.SelectCase
 }
 
@@ -293,7 +293,9 @@ func (a *ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
 }
 
 // wait blocks until any slot delivers a message or ctx is done.
+// It returns false only when ctx is done, which is how the program shuts down.
 func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
+	// One and two slots cover most array inports; a native select is cheaper there.
 	switch len(a.chans) {
 	case 1:
 		select {
@@ -313,16 +315,19 @@ func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
 		}
 	}
 
+	// Case i receives from slot i; the trailing case is ctx.Done().
+	doneCaseIdx := len(a.chans)
 	if a.waitCases == nil {
-		a.waitCases = make([]reflect.SelectCase, len(a.chans)+1)
+		a.waitCases = make([]reflect.SelectCase, doneCaseIdx+1)
 		for slotIdx, ch := range a.chans {
-			a.waitCases[slotIdx+1] = reflect.SelectCase{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(ch)}
+			a.waitCases[slotIdx] = reflect.SelectCase{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(ch)}
 		}
 	}
-	a.waitCases[0] = reflect.SelectCase{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(ctx.Done())}
+	// Refresh the done case on every call: ctx belongs to the caller.
+	a.waitCases[doneCaseIdx] = reflect.SelectCase{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(ctx.Done())}
 
 	chosen, value, _ := reflect.Select(a.waitCases)
-	if chosen == 0 {
+	if chosen == doneCaseIdx {
 		return 0, OrderedMsg{}, false
 	}
 	orderedMsg, ok := value.Interface().(OrderedMsg)
@@ -330,7 +335,7 @@ func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
 		// Slots are typed <-chan OrderedMsg, so this is a runtime invariant violation.
 		panic(fmt.Sprintf("runtime: array inport %s:%s received %T", a.addr.Path, a.addr.Port, value.Interface()))
 	}
-	return chosen - 1, orderedMsg, true
+	return chosen, orderedMsg, true
 }
 
 // selected records the receipt of a slot message and wraps it with its slot index.
