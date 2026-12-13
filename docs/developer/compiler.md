@@ -88,6 +88,24 @@ serializes the same `ir.Program` as JSON, YAML, DOT, Mermaid, or ThreeJS. Use it
 to inspect graph lowering or support visualization tooling without conflating
 that representation with generated Go.
 
+## Logical And Physical Graph
+
+The source graph is the program's meaning; the generated graph is only one way
+to execute it (see [Idiomatic Neva](../user/idioms.md)). Lowering may change the
+shape of the graph: IR generation inlines components, and the Go backend
+removes intermediate connections. Future passes, such as merging chains of
+native nodes into one goroutine, follow the same contract:
+
+- every execution of the transformed program must be an execution the source
+  graph allows;
+- a transformation must not introduce a deadlock, for example by merging nodes
+  on a cycle;
+- the source graph stays what users see in text, the visual editor, and
+  diagnostics. Debug builds may disable a transformation that hides it.
+
+The standard library must not work around execution cost with duplicate APIs;
+fix the cost in the compiler or runtime instead.
+
 ## Type-System Changes
 
 Before changing grammar, AST, analyzer, or type-system code, create a minimal
