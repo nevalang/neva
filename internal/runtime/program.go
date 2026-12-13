@@ -325,7 +325,11 @@ func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
 	if chosen == 0 {
 		return 0, OrderedMsg{}, false
 	}
-	orderedMsg, _ := value.Interface().(OrderedMsg)
+	orderedMsg, ok := value.Interface().(OrderedMsg)
+	if !ok {
+		// Slots are typed <-chan OrderedMsg, so this is a runtime invariant violation.
+		panic(fmt.Sprintf("runtime: array inport %s:%s received %T", a.addr.Path, a.addr.Port, value.Interface()))
+	}
 	return chosen - 1, orderedMsg, true
 }
 
