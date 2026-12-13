@@ -8,112 +8,60 @@ import (
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
 
-type stringJoinList struct{}
+type stringJoin struct{}
 
-func (stringJoinList) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
-	dataIn, sepIn, resOut, err := resolveStringJoinPorts(runtimeIO)
-	if err != nil {
-		return nil, err
-	}
-
-	return func(ctx context.Context) {
-		runStringJoinList(ctx, dataIn, sepIn, resOut)
-	}, nil
-}
-
-func resolveStringJoinPorts(runtimeIO runtime.IO) (runtime.SingleInport, runtime.SingleInport, runtime.SingleOutport, error) {
+func (stringJoin) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
 	dataIn, err := singleInport(runtimeIO, "data")
 	if err != nil {
-		return runtime.SingleInport{}, runtime.SingleInport{}, runtime.SingleOutport{}, err
+		return nil, err
 	}
 
 	sepIn, err := singleInport(runtimeIO, "sep")
 	if err != nil {
-		return runtime.SingleInport{}, runtime.SingleInport{}, runtime.SingleOutport{}, err
+		return nil, err
 	}
 
 	resOut, err := singleOutport(runtimeIO, "res")
-	if err != nil {
-		return runtime.SingleInport{}, runtime.SingleInport{}, runtime.SingleOutport{}, err
-	}
-
-	return dataIn, sepIn, resOut, nil
-}
-
-func runStringJoinList(
-	ctx context.Context,
-	dataIn, sepIn runtime.SingleInport,
-	resOut runtime.SingleOutport,
-) {
-	for {
-		dataMsg, sepMsg, received := receive2(ctx, dataIn, sepIn)
-		if !received {
-			return
-		}
-
-		result := messages.StringJoin(dataMsg.List(), sepMsg.Str())
-		if !resOut.Send(ctx, messages.NewStringMsg(result)) {
-			return
-		}
-	}
-}
-
-type stringJoinStream struct{}
-
-func (stringJoinStream) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
-	dataIn, sepIn, resOut, err := resolveStringJoinPorts(runtimeIO)
 	if err != nil {
 		return nil, err
 	}
 
 	return func(ctx context.Context) {
-		runStringJoinStream(ctx, dataIn, sepIn, resOut)
+		runStringJoin(ctx, dataIn, sepIn, resOut)
 	}, nil
 }
 
-func appendStreamItem(builder *strings.Builder, item, sep string) {
-	if builder.Len() > 0 {
-		builder.WriteString(sep)
-	}
-
-	builder.WriteString(item)
+// joinedStream accumulates the items of one input stream.
+type joinedStream struct {
+	sep      string
+	builder  strings.Builder
+	hasItems bool
 }
 
-func handleJoinedStreamMessage(
-	ctx context.Context,
-	builder *strings.Builder,
-	resOut runtime.SingleOutport,
-	msg messages.Msg,
-	sep string,
-	hasSep bool,
-) (bool, bool) {
-	switch {
-	case messages.IsStreamOpen(msg):
-		builder.Reset()
-		return hasSep, true
-	case messages.IsStreamData(msg):
-		appendStreamItem(builder, messages.StreamDataValue(msg).Str(), sep)
-		return hasSep, true
-	case messages.IsStreamClose(msg):
-		if !resOut.Send(ctx, messages.NewStringMsg(builder.String())) {
-			return false, false
-		}
-
-		builder.Reset()
-		return false, true
-	default:
-		panic("strings_join_stream: unexpected stream tag")
+// add appends an item, preceded by the separator unless it is the first one.
+// Tracking items instead of the builder length keeps leading empty items.
+func (j *joinedStream) add(item string) {
+	if j.hasItems {
+		j.builder.WriteString(j.sep)
 	}
+	j.builder.WriteString(item)
+	j.hasItems = true
 }
 
-func runStringJoinStream(
+func (j *joinedStream) reset() {
+	j.builder.Reset()
+	j.hasItems = false
+}
+
+// runStringJoin takes one separator per stream and sends the joined string
+// when the stream closes.
+func runStringJoin(
 	ctx context.Context,
 	dataIn, sepIn runtime.SingleInport,
 	resOut runtime.SingleOutport,
 ) {
-	builder := strings.Builder{}
 	var (
-		sep    string
+		joined joinedStream
 		hasSep bool
 	)
 
@@ -124,23 +72,30 @@ func runStringJoinStream(
 			if !received {
 				return
 			}
-
-			sep = sepMsg.Str()
-			msg = dataMsg
+			joined.sep = sepMsg.Str()
 			hasSep = true
+			msg = dataMsg
 		} else {
-			dataMsg, dataReceived := dataIn.Receive(ctx)
-			if !dataReceived {
+			dataMsg, received := dataIn.Receive(ctx)
+			if !received {
 				return
 			}
 			msg = dataMsg
 		}
 
-		nextHasSep, keepRunning := handleJoinedStreamMessage(ctx, &builder, resOut, msg.Msg, sep, hasSep)
-		if !keepRunning {
-			return
+		switch {
+		case messages.IsStreamOpen(msg.Msg):
+			joined.reset()
+		case messages.IsStreamData(msg.Msg):
+			joined.add(messages.StreamDataValue(msg.Msg).Str())
+		case messages.IsStreamClose(msg.Msg):
+			if !resOut.Send(ctx, messages.NewStringMsg(joined.builder.String())) {
+				return
+			}
+			joined.reset()
+			hasSep = false
+		default:
+			panic("strings_join: unexpected stream tag")
 		}
-
-		hasSep = nextHasSep
 	}
 }

@@ -1,6 +1,7 @@
 import {
 	fmt
 	runtime
+	streams
 	strings
 }
 
@@ -9,13 +10,15 @@ def Main(start any) (stop any) {
 	split strings.Split
 	join strings.Join
 	panic runtime.Panic
+	from_list streams.FromList<string>
 	---
 	:start -> [
-		'hello neva lang' -> split:data,
-		' ' -> split:delim,
-		' ' -> join:sep,
+		',a,b' -> split:data,
+		',' -> split:delim,
+		', ' -> join:sep,
 	]
-	split -> join:data
+	split -> from_list:data
+	from_list -> join:data
 	join -> println:data
 	println:res -> :stop
 	println:err -> panic

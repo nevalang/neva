@@ -51,30 +51,6 @@ func StringIsGreater(left, right Msg) BoolMsg { return NewBoolMsg(left.Str() > r
 // StringIsLesser reports whether left is lexicographically less than right.
 func StringIsLesser(left, right Msg) BoolMsg { return NewBoolMsg(left.Str() < right.Str()) }
 
-// StringJoin joins the string values in list with separator. It preserves the
-// typed string-list fast path and relies on the compiler invariant for boxed
-// list<string> values.
-func StringJoin(list ListMsg, separator string) string {
-	builder := strings.Builder{}
-	if values, ok := ListAsStrings(list); ok {
-		for index := range values {
-			if index > 0 {
-				builder.WriteString(separator)
-			}
-			builder.WriteString(values[index])
-		}
-		return builder.String()
-	}
-
-	for index, value := range list.Untyped() {
-		if index > 0 {
-			builder.WriteString(separator)
-		}
-		builder.WriteString(value.Str())
-	}
-	return builder.String()
-}
-
 // StringAt returns the rune at index. Negative indexes count from the end.
 // The boolean is false when index is outside the string bounds.
 func StringAt(value Msg, index int64) (StringMsg, bool) {
