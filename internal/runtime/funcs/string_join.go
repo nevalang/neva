@@ -53,8 +53,10 @@ func (j *joinedStream) reset() {
 	j.hasItems = false
 }
 
-// runStringJoin takes one separator per stream and sends the joined string
-// when the stream closes.
+// runStringJoin joins a stream<string> as it arrives. A stream reaches the data
+// port as separate messages: Open, one Data per item, then Close. Each Data item
+// is appended as soon as it is received; the joined string is sent on Close.
+// One separator is taken per stream, together with its Open.
 func runStringJoin(
 	ctx context.Context,
 	dataIn, sepIn runtime.SingleInport,
