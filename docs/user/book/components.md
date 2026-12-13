@@ -18,9 +18,9 @@ def And(a bool, b bool) (res bool)
 Native components can be overloaded by declaring the same component name with
 different concrete signatures. Each declaration has its own ordinary
 `#extern` directive. The compiler selects the compatible declaration.
-Overloading is limited to native components in the standard library and is not
-available for user-defined components: the compiler rejects a second
-declaration of the same component name in user code.
+Overloading is limited to native components in the `builtin` package, as in
+Go: the compiler rejects a second declaration of the same component name in
+any other package, including the rest of the standard library.
 
 ```neva
 #extern(int_add)

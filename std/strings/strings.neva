@@ -1,20 +1,12 @@
-// Join combines list elements with a separator.
-//
-// @inport data Receives the list of strings joined into one message.
-// @inport sep Receives the separator inserted between adjacent elements.
-//
-// @outport res Sends the joined string.
-#extern(strings_join_list)
-pub def Join(data list<string>, sep string) (res string)
-
 // Join combines stream items with a separator after the stream closes.
 // It waits for the full stream and may use unbounded memory.
+// To join a list, convert it with `streams.FromList` first.
 //
 // @inport data Receives the stream of strings collected for joining.
 // @inport sep Receives the separator inserted between adjacent stream items.
 //
 // @outport res Sends the joined string after the input stream closes.
-#extern(strings_join_stream)
+#extern(strings_join)
 pub def Join(data stream<string>, sep string) (res string)
 
 // Split separates text around each occurrence of a delimiter.

@@ -237,7 +237,8 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		}
 		resolvedEntity.Interface = resolvedInterface
 	case src.ComponentEntity:
-		if err := validateComponentOverloading(entityName, entity.Component, isStd); err != nil {
+		isBuiltin := isStd && scope.Location().Package == "builtin"
+		if err := validateComponentOverloading(entityName, entity.Component, isBuiltin); err != nil {
 			return src.Entity{}, err
 		}
 		analyzedVersions := make([]src.Component, 0, len(entity.Component))
@@ -262,16 +263,17 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 	return resolvedEntity, nil
 }
 
-// validateComponentOverloading rejects overloaded components outside the standard library.
-// Overloading is a standard-library facility; user code declares one component per name.
-func validateComponentOverloading(entityName string, versions []src.Component, isStd bool) *compiler.Error {
-	if isStd || len(versions) < 2 {
+// validateComponentOverloading rejects overloaded components outside std/builtin.
+// Overloading is a builtin facility, as in Go; every other package declares one
+// component per name.
+func validateComponentOverloading(entityName string, versions []src.Component, isBuiltin bool) *compiler.Error {
+	if isBuiltin || len(versions) < 2 {
 		return nil
 	}
 
 	return &compiler.Error{
 		Message: fmt.Sprintf(
-			"Component %q is declared %d times: overloading is available only in the standard library",
+			"Component %q is declared %d times: overloading is available only in the builtin package",
 			entityName,
 			len(versions),
 		),
