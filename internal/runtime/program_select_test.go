@@ -2,7 +2,9 @@ package runtime
 
 import (
 	"context"
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
@@ -73,5 +75,94 @@ func TestArrayInportSelectContextCancel(t *testing.T) {
 	_, ok := in.Select(ctx)
 	if ok {
 		t.Fatal("expected select to stop on canceled context")
+	}
+}
+
+// TestArrayInportSelectBlocksUntilLateMessage covers the parked wait path for the
+// native two-slot select and the reflect-based select used for more slots.
+func TestArrayInportSelectBlocksUntilLateMessage(t *testing.T) {
+	t.Parallel()
+
+	for _, slots := range []int{1, 2, 3, 5} {
+		t.Run(fmt.Sprintf("slots=%d", slots), func(t *testing.T) {
+			t.Parallel()
+
+			chans := make([]chan OrderedMsg, slots)
+			recvChans := make([]<-chan OrderedMsg, slots)
+			for i := range chans {
+				chans[i] = make(chan OrderedMsg)
+				recvChans[i] = chans[i]
+			}
+			in := newTestArrayInport(recvChans...)
+			last := slots - 1
+
+			go func() {
+				time.Sleep(20 * time.Millisecond)
+				chans[last] <- OrderedMsg{Msg: messages.NewIntMsg(42), index: 1}
+			}()
+
+			selected, ok := in.Select(context.Background())
+			if !ok {
+				t.Fatal("expected message")
+			}
+			if int(selected.SlotIdx) != last {
+				t.Fatalf("unexpected slot index: %d", selected.SlotIdx)
+			}
+			if selected.OrderedMsg.Int() != 42 {
+				t.Fatalf("unexpected payload: %d", selected.OrderedMsg.Int())
+			}
+		})
+	}
+}
+
+// TestArrayInportSelectCancelWhileWaiting verifies that a parked Select returns
+// when its context is cancelled, for both wait implementations.
+func TestArrayInportSelectCancelWhileWaiting(t *testing.T) {
+	t.Parallel()
+
+	for _, slots := range []int{2, 3} {
+		t.Run(fmt.Sprintf("slots=%d", slots), func(t *testing.T) {
+			t.Parallel()
+
+			recvChans := make([]<-chan OrderedMsg, slots)
+			for i := range recvChans {
+				recvChans[i] = make(chan OrderedMsg)
+			}
+			in := newTestArrayInport(recvChans...)
+			ctx, cancel := context.WithCancel(context.Background())
+
+			go func() {
+				time.Sleep(20 * time.Millisecond)
+				cancel()
+			}()
+
+			if _, ok := in.Select(ctx); ok {
+				t.Fatal("expected select to stop on cancelled context")
+			}
+		})
+	}
+}
+
+// TestArrayInportSelectOrdersBatchAcrossThreeSlots keeps index ordering for a
+// batch drained from more than two slots.
+func TestArrayInportSelectOrdersBatchAcrossThreeSlots(t *testing.T) {
+	t.Parallel()
+
+	ch0 := make(chan OrderedMsg, 1)
+	ch1 := make(chan OrderedMsg, 1)
+	ch2 := make(chan OrderedMsg, 1)
+	ch0 <- OrderedMsg{Msg: messages.NewIntMsg(3), index: 30}
+	ch1 <- OrderedMsg{Msg: messages.NewIntMsg(1), index: 10}
+	ch2 <- OrderedMsg{Msg: messages.NewIntMsg(2), index: 20}
+	in := newTestArrayInport(ch0, ch1, ch2)
+
+	for want := int64(1); want <= 3; want++ {
+		selected, ok := in.Select(context.Background())
+		if !ok {
+			t.Fatalf("expected message %d", want)
+		}
+		if selected.OrderedMsg.Int() != want {
+			t.Fatalf("unexpected payload: got %d, want %d", selected.OrderedMsg.Int(), want)
+		}
 	}
 }
