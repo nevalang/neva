@@ -42,3 +42,33 @@ func TestAnalyzeTypePreservesMeta(t *testing.T) {
 	require.Nil(t, err)
 	require.Equal(t, inputMeta, got.Meta)
 }
+
+func typeInst(name string) ts.Expr {
+	return ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: name}}}
+}
+
+func TestAnalyzeTypeBodyMustResolve(t *testing.T) {
+	a := testAnalyzer(t)
+	scope := testScope(t)
+
+	// Body refers to a type that is not defined anywhere, definition itself is never used.
+	undefined := typeInst("Foo")
+	undefined.Meta = core.Meta{Start: core.Position{Line: 1, Column: 8}}
+	_, err := a.analyzeType(ts.Def{BodyExpr: &undefined}, scope, analyzeTypeDefParams{})
+	require.NotNil(t, err)
+	require.Contains(t, err.Message, "Foo")
+	require.Equal(t, undefined.Meta.Start, err.Meta.Start)
+
+	// Control: builtin reference resolves.
+	body := typeInst("string")
+	_, err = a.analyzeType(ts.Def{BodyExpr: &body}, scope, analyzeTypeDefParams{})
+	require.Nil(t, err)
+
+	// Control: generic param is visible in body.
+	param := typeInst("T")
+	_, err = a.analyzeType(ts.Def{
+		Params:   []ts.Param{{Name: "T", Constr: typeInst("any")}},
+		BodyExpr: &param,
+	}, scope, analyzeTypeDefParams{})
+	require.Nil(t, err)
+}

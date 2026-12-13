@@ -1,0 +1,5 @@
+type X Foo
+
+def Main(start any) (stop any) {
+	:start -> :stop
+}
