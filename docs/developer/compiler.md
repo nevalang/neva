@@ -91,7 +91,7 @@ that representation with generated Go.
 ## Logical And Physical Graph
 
 The source graph is the program's meaning; the generated graph is only one way
-to execute it (see [Idiomatic Neva](../user/idioms.md)). Lowering may change the
+to execute it (see [Declarative Nature](../user/book/about.md#declarative-nature)). Lowering may change the
 shape of the graph: IR generation inlines components, and the Go backend
 removes intermediate connections. Future passes, such as merging chains of
 native nodes into one goroutine, follow the same contract:

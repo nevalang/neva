@@ -126,6 +126,8 @@ Nevalang supports polymorphism through interfaces and static dependency injectio
 
 Nevalang is a declarative dataflow language, focusing on "what" rather than "how". This approach contrasts with imperative languages and even declarative controlflow languages like Haskell, which use controlflow concepts like call/return.
 
+The graph defines what a program does, not how it runs. The compiler may execute it differently, for example by removing component boundaries or merging nodes, as long as the result is one the graph allows. Text and visual tools always show the graph as written, so design components by what the data means rather than by what a connection costs today.
+
 ### Advantages and Challenges
 
 Dataflow excels in visualization and parallelism but can struggle with enforcing strict order of operations. While controlflow benefits from its long-standing dominance and extensive resources, dataflow presents opportunities for research and innovation in programming paradigms.
