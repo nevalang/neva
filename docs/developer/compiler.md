@@ -62,6 +62,13 @@ directives such as `#extern`, `#bind`, and `#autoports` require analysis that
 cannot be expressed solely in Neva source. Keep that knowledge explicit and
 narrowly scoped; do not disguise it as a component-specific language exception.
 
+The analyzer also rejects unused imports and unused private entities
+(`analyzer/unused.go`). It runs per package after every entity has been
+analyzed, walks the source AST rather than resolved types, and mirrors the
+`src.Scope` lookup rules: an unqualified name is local when the package declares
+it, and a type parameter shadows an entity of the same name. When the language
+gains a new kind of entity reference, extend that walk as well.
+
 ## IR Generation
 
 `irgen.Generator` recursively expands an exported root component. For each

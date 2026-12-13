@@ -141,8 +141,9 @@ func analyzerBuildWithGenericNode(nodeTypeArgs src.TypeArgs) src.Build {
 							Imports: map[string]src.Import{},
 							Entities: map[string]src.Entity{
 								"any": {
-									Kind: src.TypeEntity,
-									Type: ts.Def{},
+									Kind:     src.TypeEntity,
+									IsPublic: true,
+									Type:     ts.Def{},
 								},
 							},
 						},

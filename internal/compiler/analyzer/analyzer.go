@@ -182,6 +182,12 @@ func (a Analyzer) analyzePkg(pkg src.Package, scope src.Scope) (src.Package, *co
 		analyzedFiles[result.FileName].Entities[result.EntityName] = analyzedEntity
 	}
 
+	// Usage is checked on the source package after every entity is valid,
+	// so references are known to resolve and diagnostics stay in source terms.
+	if err := validateUnused(pkg); err != nil {
+		return nil, err
+	}
+
 	return analyzedFiles, nil
 }
 

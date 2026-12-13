@@ -1,0 +1,14 @@
+import {
+	fmt
+	runtime
+}
+
+def Main(start any) (stop any) {
+	greet Greet
+	println fmt.Println<string>
+	panic runtime.Panic
+	---
+	:start -> greet -> println:data
+	println:res -> :stop
+	println:err -> panic
+}

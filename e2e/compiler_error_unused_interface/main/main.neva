@@ -1,0 +1,5 @@
+def Main(start any) (stop any) {
+	:start -> :stop
+}
+
+interface IUnused(data any) (res any)
