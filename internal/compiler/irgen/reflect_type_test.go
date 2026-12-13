@@ -64,3 +64,35 @@ func TestInstantiateNodeSubstitutesTypeArgsAndDependencies(t *testing.T) {
 	require.Equal(t, "int", instantiated.DIArgs["handler"].TypeArgs[0].String())
 	require.True(t, ts.HasTypeParamRefs(node.DIArgs["handler"].TypeArgs[0]), "source node must not change")
 }
+
+func TestMinimizeTypeGraphMergesEqualTypesThroughCycles(t *testing.T) {
+	// Error = struct{child maybe<Error>, msg string}, with its body expanded
+	// once before the back-edge, as the analyzer leaves a recursive type.
+	nodes := []typeNode{
+		{kind: "Struct", labels: []string{"child", "msg"}, edges: []int64{1, 4}},
+		{kind: "Union", labels: []string{"None", "Some"}, edges: []int64{-1, 2}},
+		{kind: "Struct", labels: []string{"child", "msg"}, edges: []int64{3, 5}},
+		{kind: "Union", labels: []string{"None", "Some"}, edges: []int64{-1, 0}},
+		{kind: "String"},
+		{kind: "String"},
+	}
+
+	require.Equal(t, []typeNode{
+		{kind: "Struct", labels: []string{"child", "msg"}, edges: []int64{1, 2}},
+		{kind: "Union", labels: []string{"None", "Some"}, edges: []int64{-1, 0}},
+		{kind: "String"},
+	}, minimizeTypeGraph(nodes))
+}
+
+func TestMinimizeTypeGraphKeepsDifferentTypes(t *testing.T) {
+	// struct{a list<int>, b list<string>}: the lists differ only by item type.
+	nodes := []typeNode{
+		{kind: "Struct", labels: []string{"a", "b"}, edges: []int64{1, 3}},
+		{kind: "List", edges: []int64{2}},
+		{kind: "Int"},
+		{kind: "List", edges: []int64{4}},
+		{kind: "String"},
+	}
+
+	require.Equal(t, nodes, minimizeTypeGraph(nodes))
+}

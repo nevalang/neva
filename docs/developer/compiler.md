@@ -95,7 +95,11 @@ A `std/reflect.Type` message is a finite graph. Its builder gives a named type
 an index before it expands the type's declaration, so a recursive reference
 becomes a back-edge. It looks up each reference in the package where that
 reference was written, because instantiation combines expressions from several
-packages into one type.
+packages into one type. The builder still gives some equal types separate nodes,
+such as an alias and the type it names, or a recursive type whose body the
+analyzer already expanded once. A final pass merges nodes with equal kinds,
+labels, and edge targets (DFA minimization), so the emitted graph has one node
+per distinct type.
 
 ## IR Generation
 

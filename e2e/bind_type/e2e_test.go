@@ -23,28 +23,44 @@ func Test(t *testing.T) {
 // only after Wrap<int> instantiates Wrap.
 func TestBindTypeThroughGenericComponent(t *testing.T) {
 	types := describedTypes(t, "main")
-	require.Equal(t, map[string]string{"wrap/trace": "int"}, types)
+	require.Equal(t, map[string]describedType{"wrap/trace": {Nodes: 1, Type: "int"}}, types)
 }
 
 func TestBindTypeShapes(t *testing.T) {
 	types := describedTypes(t, "shapes")
-	require.Equal(t, map[string]string{
+	// Nodes is the size of the minimal graph: one node per distinct type.
+	require.Equal(t, map[string]describedType{
 		// Recursion becomes a back-edge, so the graph is finite but unfolds forever.
-		"recursive": "struct{child:union{None,Some:struct{child:union{None,Some:struct{…}},msg:string}},msg:string}",
-		"alias":     "list<int>",
-		"tagged":    "union{Circle:float,Empty}",
-		"mutual":    "struct{b:union{None,Some:struct{a:list<struct{b:union{…}}>}}}",
+		// Error, maybe<Error> and string.
+		"recursive": {
+			Nodes: 3,
+			Type:  "struct{child:union{None,Some:struct{child:union{None,Some:struct{…}},msg:string}},msg:string}",
+		},
+		"alias":  {Nodes: 2, Type: "list<int>"},
+		"tagged": {Nodes: 2, Type: "union{Circle:float,Empty}"},
+		// A, maybe<B>, B and list<A>.
+		"mutual": {Nodes: 4, Type: "struct{b:union{None,Some:struct{a:list<struct{b:union{…}}>}}}"},
 		// Twice<Error> -> Once<list<Error>> -> DescribeList<list<Error>> -> list<list<Error>>.
-		"nested/inner/describe": "list<list<struct{child:union{None,Some:struct{child:union{None,Some:struct{…}}," +
-			"msg:string}},msg:string}>>",
+		"nested/inner/describe": {
+			Nodes: 5,
+			Type: "list<list<struct{child:union{None,Some:struct{child:union{None,Some:struct{…}}," +
+				"msg:string}},msg:string}>>",
+		},
 		// T reaches lib.Describe through the body of the generic maybe type.
-		"optional/describe": "union{None,Some:int}",
+		"optional/describe": {Nodes: 2, Type: "union{None,Some:int}"},
 	}, types)
 }
 
+// describedType is a #bind_type message: its graph size and its type rendered
+// as a tree.
+type describedType struct {
+	Type  string
+	Nodes int
+}
+
 // describedTypes builds pkg to IR and returns the #bind_type message of every
-// runtime-function call, rendered by node path.
-func describedTypes(t *testing.T, pkg string) map[string]string {
+// runtime-function call by node path.
+func describedTypes(t *testing.T, pkg string) map[string]describedType {
 	t.Helper()
 	t.Cleanup(func() {
 		require.NoError(t, os.RemoveAll("ir.json"))
@@ -65,7 +81,7 @@ func describedTypes(t *testing.T, pkg string) map[string]string {
 	}
 	require.NoError(t, json.Unmarshal(irBytes, &program))
 
-	types := map[string]string{}
+	types := map[string]describedType{}
 	for _, call := range program.Funcs {
 		if call.Ref != "int_inc" {
 			continue
@@ -74,7 +90,7 @@ func describedTypes(t *testing.T, pkg string) map[string]string {
 		require.Equal(t, "list", call.Msg.Type)
 		path, _, found := strings.Cut(call.IO.In[0], "/in:")
 		require.True(t, found, call.IO.In[0])
-		types[path] = unfold(call.Msg.List, 0, 0)
+		types[path] = describedType{Nodes: len(call.Msg.List), Type: unfold(call.Msg.List, 0, 0)}
 	}
 	return types
 }
