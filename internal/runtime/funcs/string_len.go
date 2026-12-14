@@ -33,7 +33,8 @@ func (p stringlen) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Conte
 
 			l := utf8.RuneCountInString(dataMsg.Str())
 
-			if !resOut.Send(ctx, messages.NewIntMsg(int64(l))) {
+			// The number is derived from the message just read, so it carries it as its cause.
+			if !resOut.Send(ctx, messages.NewIntMsg(int64(l)), dataMsg) {
 				return
 			}
 		}

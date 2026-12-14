@@ -32,7 +32,8 @@ func (p maplen) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context)
 
 			l := messages.DictLen(dataMsg.Dict())
 
-			if !resOut.Send(ctx, messages.NewIntMsg(int64(l))) {
+			// The number is derived from the message just read, so it carries it as its cause.
+			if !resOut.Send(ctx, messages.NewIntMsg(int64(l)), dataMsg) {
 				return
 			}
 		}
