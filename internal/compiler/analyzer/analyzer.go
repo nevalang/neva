@@ -6,9 +6,10 @@
 package analyzer
 
 import (
+	"cmp"
 	"fmt"
-
 	"maps"
+	"slices"
 
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
@@ -69,7 +70,8 @@ func (a Analyzer) Analyze(build src.Build, mainPkgName string) (src.Build, *comp
 func (a Analyzer) analyzeBuild(build src.Build) (src.Build, *compiler.Error) {
 	analyzedMods := make(map[core.ModuleRef]src.Module, len(build.Modules))
 
-	for modRef, mod := range build.Modules {
+	for _, modRef := range sortedModRefs(build) {
+		mod := build.Modules[modRef]
 		if err := a.semverCheck(mod, modRef); err != nil {
 			return src.Build{}, err
 		}
@@ -119,7 +121,8 @@ func (a Analyzer) analyzeModule(modRef core.ModuleRef, build src.Build) (map[str
 	//nolint:exptostd // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	maps.Copy(pkgsCopy, mod.Packages)
 
-	for pkgName, pkg := range pkgsCopy {
+	for _, pkgName := range slices.Sorted(maps.Keys(pkgsCopy)) {
+		pkg := pkgsCopy[pkgName]
 		scope := src.NewScope(build, core.Location{
 			ModRef:  modRef,
 			Package: pkgName,
@@ -155,7 +158,8 @@ func (a Analyzer) analyzePkg(pkg src.Package, scope src.Scope) (src.Package, *co
 
 	// preallocate
 	analyzedFiles := make(map[string]src.File, len(pkg))
-	for fileName, file := range pkg {
+	for _, fileName := range slices.Sorted(maps.Keys(pkg)) {
+		file := pkg[fileName]
 		if err := validateFileImports(file.Imports); err != nil {
 			return nil, err
 		}
@@ -283,4 +287,23 @@ func validateComponentOverloading(entityName string, versions []src.Component, i
 
 func MustNew(resolver ts.Resolver) Analyzer {
 	return Analyzer{resolver: resolver}
+}
+
+// sortedModRefs returns module refs in deterministic order:
+// entry module first, then the rest by path and version.
+func sortedModRefs(build src.Build) []core.ModuleRef {
+	refs := slices.Collect(maps.Keys(build.Modules))
+	slices.SortFunc(refs, func(left, right core.ModuleRef) int {
+		if leftEntry, rightEntry := left == build.EntryModRef, right == build.EntryModRef; leftEntry != rightEntry {
+			if leftEntry {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Or(
+			cmp.Compare(left.Path, right.Path),
+			cmp.Compare(left.Version, right.Version),
+		)
+	})
+	return refs
 }

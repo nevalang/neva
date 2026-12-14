@@ -1,6 +1,9 @@
 package typesystem
 
 import (
+	"maps"
+	"slices"
+
 	"github.com/nevalang/neva/pkg/core"
 )
 
@@ -127,7 +130,8 @@ func (s SubtypeChecker) checkUnionSubtype(expr, constr *Expr, params *Terminator
 	// each tag in sub-type must exist in super-type,
 	// and, if tags has type expressions,
 	// then, the one from the sub-type must be subtype of the one from the super-type
-	for tag, exprTagType := range expr.Lit.Union {
+	for _, tag := range slices.Sorted(maps.Keys(expr.Lit.Union)) {
+		exprTagType := expr.Lit.Union[tag]
 		constrTagType, ok := constr.Lit.Union[tag]
 		if !ok {
 			return &Error{Kind: ErrUnionTagNotFound, Name: tag, Got: expr, Want: constr}
@@ -187,7 +191,7 @@ func (s SubtypeChecker) checkStructSubtype(expr, constr *Expr, params *Terminato
 }
 
 func (s SubtypeChecker) checkStructFields(expr, constr *Expr, params *TerminatorParams) error {
-	for constrFieldName := range constr.Lit.Struct {
+	for _, constrFieldName := range slices.Sorted(maps.Keys(constr.Lit.Struct)) {
 		constrField := constr.Lit.Struct[constrFieldName]
 		exprField, ok := expr.Lit.Struct[constrFieldName]
 		if !ok {

@@ -3,8 +3,11 @@
 package parser
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"runtime/debug"
+	"slices"
 	"strings"
 
 	"github.com/antlr4-go/antlr/v4"
@@ -21,7 +24,8 @@ func (p Parser) ParseModules(
 ) (map[core.ModuleRef]src.Module, *compiler.Error) {
 	parsedMods := make(map[core.ModuleRef]src.Module, len(rawMods))
 
-	for modRef, rawMod := range rawMods {
+	for _, modRef := range sortedModRefs(rawMods) {
+		rawMod := rawMods[modRef]
 		parsedPkgs, err := p.ParsePackages(modRef, rawMod.Packages)
 		if err != nil {
 			return nil, err
@@ -45,7 +49,8 @@ func (p Parser) ParsePackages(
 ) {
 	packages := make(map[string]src.Package, len(rawPkgs))
 
-	for pkgName, pkgFiles := range rawPkgs {
+	for _, pkgName := range slices.Sorted(maps.Keys(rawPkgs)) {
+		pkgFiles := rawPkgs[pkgName]
 		parsedFiles, err := p.ParseFiles(modRef, pkgName, pkgFiles)
 		if err != nil {
 			return nil, err
@@ -63,7 +68,8 @@ func (p Parser) ParseFiles(
 ) (map[string]src.File, *compiler.Error) {
 	result := make(map[string]src.File, len(files))
 
-	for fileName, fileBytes := range files {
+	for _, fileName := range slices.Sorted(maps.Keys(files)) {
+		fileBytes := files[fileName]
 		parsedFile, err := p.parseFile(modRef, pkgName, fileName, fileBytes)
 		if err != nil {
 			if err.Meta == nil {
@@ -134,4 +140,13 @@ func walkTree(listener antlr.ParseTreeListener, tree antlr.ParseTree) (err *comp
 
 func New() Parser {
 	return Parser{}
+}
+
+// sortedModRefs orders modules by path, then version, so that the first parse error is deterministic.
+func sortedModRefs(mods map[core.ModuleRef]compiler.RawModule) []core.ModuleRef {
+	refs := slices.Collect(maps.Keys(mods))
+	slices.SortFunc(refs, func(a, b core.ModuleRef) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Version, b.Version))
+	})
+	return refs
 }
