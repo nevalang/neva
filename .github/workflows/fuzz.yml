@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   parser:
@@ -29,3 +30,20 @@ jobs:
           name: parser-fuzz-failure
           path: internal/compiler/parser/testdata/fuzz/
           if-no-files-found: ignore
+      - name: open or update failure issue
+        # A scheduled failure otherwise only shows up as a red run and an email.
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Parser fuzzing found a failure"
+          body="The parser fuzz run failed: ${RUN_URL}
+
+          The failing input is attached to the run as the \`parser-fuzz-failure\` artifact. Unpack it into \`internal/compiler/parser/testdata/fuzz/\` and run \`go test ./internal/compiler/parser -run FuzzParserParseFiles\` to reproduce. Keep the input as a regression case once fixed."
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
