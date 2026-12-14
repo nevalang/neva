@@ -1,0 +1,5 @@
+type Unused int
+
+def Main(start any) (stop any) {
+	:start -> :stop
+}

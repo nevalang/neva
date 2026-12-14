@@ -23,11 +23,11 @@ func TestProjectProgramDeterministic(t *testing.T) {
 	workspace := writeWorkspace(t, map[string]string{
 		"neva.yml": manifestYAML(),
 		"main.neva": `
-const Greeting string = 'Hello'
+pub const Greeting string = 'Hello'
 
-type Name string
+pub type Name string
 
-interface Printer(data any) (res any)
+pub interface Printer(data any) (res any)
 
 def Echo(data any) (res any) {
 	:data -> :res
@@ -59,9 +59,9 @@ func TestProjectFileByIDIncludesAllEntityKinds(t *testing.T) {
 	workspace := writeWorkspace(t, map[string]string{
 		"neva.yml": manifestYAML(),
 		"main.neva": `
-const Greeting string = 'Hello'
+pub const Greeting string = 'Hello'
 
-type Name string
+pub type Name string
 
 interface Printer(data any) (res any)
 
@@ -125,7 +125,7 @@ func TestProjectFileByIDPreservesPortDeclarationOrder(t *testing.T) {
 	workspace := writeWorkspace(t, map[string]string{
 		"neva.yml": manifestYAML(),
 		"main.neva": `
-def Range(from int, to int) (res int, alt int) {
+pub def Range(from int, to int) (res int, alt int) {
 	:from -> :res
 	:to -> :alt
 }

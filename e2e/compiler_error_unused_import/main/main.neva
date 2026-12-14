@@ -1,0 +1,7 @@
+import {
+	fmt
+}
+
+def Main(start any) (stop any) {
+	:start -> :stop
+}

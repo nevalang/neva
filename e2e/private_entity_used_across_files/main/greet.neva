@@ -1,0 +1,4 @@
+// Greet is private and is used only by Main in another file.
+def Greet(sig any) (res string) {
+	:sig -> $greeting -> :res
+}

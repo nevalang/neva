@@ -22,7 +22,7 @@ func TestFullScan_workspace_without_main_package_uses_workspace_mode_analysis(t 
 
 	workspace := writeWorkspace(t, map[string]string{
 		"neva.yml": manifestYAML(),
-		"pkg/main.neva": `def Echo(input any) (output any) { :input -> :output }
+		"pkg/main.neva": `pub def Echo(input any) (output any) { :input -> :output }
 `,
 	})
 
