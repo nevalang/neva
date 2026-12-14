@@ -104,6 +104,16 @@ Names should inherit context from parent scope. Good naming eliminates need for 
 - Use specific inport names if you have more than one - e.g. `(filename, data)` for `io.WriteAll`.
 - Use type-parameters to preserve type info between input and output if needed.
 
+## Components And APIs
+
+- Design an API by what its data means, not by what a connection costs today.
+- Use a value (`list`, `dict`, `string`, `struct`) for data that exists as a
+  whole, and a stream for data that arrives over time.
+- Take a stream when the component does something with each element, such as
+  mapping, filtering, or folding.
+- Convert between lists and streams with a node such as `streams.FromList`
+  instead of adding a list version of a stream component.
+
 ## Networks
 
 - Keep components small and focused. Aim for about 3 nodes and 5 connections;

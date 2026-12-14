@@ -98,6 +98,33 @@ serializes the same `ir.Program` as JSON, YAML, DOT, Mermaid, or ThreeJS. Use it
 to inspect graph lowering or support visualization tooling without conflating
 that representation with generated Go.
 
+## Logical And Physical Graph
+
+The source graph is the program's meaning; the generated graph is only one way
+to execute it (see [Declarative Nature](../user/book/about.md#declarative-nature)). Lowering may change the
+shape of the graph: IR generation inlines components, and the Go backend
+removes intermediate connections. Future passes, such as merging chains of
+native nodes into one goroutine, follow the same contract:
+
+- every execution of the transformed program must be an execution the source
+  graph allows;
+- a transformation must not introduce a deadlock, for example by merging nodes
+  on a cycle;
+- the source graph stays what users see in text, the visual editor, and
+  diagnostics. Debug builds may disable a transformation that hides it.
+
+Merging nodes is only worth it where a connection costs more than the work it
+separates, and it is only safe where no observable concurrency is lost. A merge
+candidate is therefore a linear chain of native nodes whose runtime functions
+are known to be pure and non-blocking. Never merge across a blocking function
+(I/O, network, timers), a fan-in, a fan-out, or a cycle. A native function
+without that knowledge, including user Go interop, is treated as blocking.
+Because IR generation inlines every Neva component, user components benefit
+without annotations of their own.
+
+The standard library must not work around execution cost with duplicate APIs;
+fix the cost in the compiler or runtime instead.
+
 ## Type-System Changes
 
 Before changing grammar, AST, analyzer, or type-system code, create a minimal
