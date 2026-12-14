@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
 )
 
@@ -93,6 +94,11 @@ func (d *Desugarer) desugarNodes(
 ) (map[string]src.Node, []src.Connection, error) {
 	desugaredNodes := make(map[string]src.Node, len(component.Nodes))
 	virtualConns := []src.Connection{}
+	typeParamBounds := make(map[string]ts.Expr, len(component.TypeParams.Params))
+	for i := range component.TypeParams.Params {
+		param := &component.TypeParams.Params[i]
+		typeParamBounds[param.Name] = param.Constr
+	}
 
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for nodeName, node := range component.Nodes {
@@ -102,6 +108,7 @@ func (d *Desugarer) desugarNodes(
 			desugaredNodes,
 			nodeName,
 			virtualEntities,
+			typeParamBounds,
 		)
 		if err != nil {
 			return nil, nil, err

@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"maps"
 
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
 )
 
 //nolint:cyclop,funlen,gocognit,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (Desugarer) handleNode(
+func (d *Desugarer) handleNode(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -17,6 +18,7 @@ func (Desugarer) handleNode(
 	desugaredNodes map[string]src.Node,
 	nodeName string,
 	virtualEntities map[string]src.Entity,
+	typeParamBounds map[string]ts.Expr,
 ) ([]src.Connection, error) {
 	var extraConnections []src.Connection
 
@@ -122,7 +124,19 @@ func (Desugarer) handleNode(
 
 	// autoports are only used for struct-builders
 	// and those have one type-parameter, that must be struct
-	structFields := node.TypeArgs[0].Lit.Struct // it's safe to assume that type-argument is resolved
+	// The type argument is kept as written, so it is resolved here to get its
+	// fields. Inside a generic component it may be one of the component's type
+	// parameters. Ports must be known statically, so they come from that
+	// parameter's constraint, like in the analyzer.
+	// Names in the argument are looked up in the file where the node is written.
+	structType, err := d.resolver.ResolveExpr(
+		ts.InstantiateTypeParams(node.TypeArgs[0], typeParamBounds),
+		scope.Relocate(node.Meta.Location),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("resolve #autoports struct type: %w", err)
+	}
+	structFields := structType.Lit.Struct
 
 	// if node of the component with #autoports was used without struct type argument,
 	// it's an issue in compiler, because that is fact not valid program
@@ -148,7 +162,7 @@ func (Desugarer) handleNode(
 	// and it's type is the same as the type-argument
 	outports := map[string]src.Port{
 		"res": {
-			TypeExpr: node.TypeArgs[0],
+			TypeExpr: structType,
 			Meta:     locOnlyMeta,
 		},
 	}
