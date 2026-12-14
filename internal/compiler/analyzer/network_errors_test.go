@@ -9,8 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func slot(i uint8) *uint8 { return &i }
-
 func metaAt(line int) core.Meta {
 	return core.Meta{Start: core.Position{Line: line, Column: 1}}
 }
@@ -50,11 +48,11 @@ func TestPortUsedTwice(t *testing.T) {
 func TestArraySlotUsedTwiceAndMixedWithBypass(t *testing.T) {
 	usage := netNodesUsage{}
 
-	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: slot(0)}))
-	err := usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: slot(0)})
+	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(0))}))
+	err := usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(0))})
 	require.Equal(t, "inport `fan:data[0]` is used twice", err.Message)
 
-	err = usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: slot(src.ArrayBypassIdx)})
+	err = usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(src.ArrayBypassIdx)})
 	requireError(t, err,
 		"array inport `fan:data` is used both with `[*]` and with a slot index",
 		"Array-bypass `[*]` takes all slots of an array port, so the same port can't also be used by slot.",
@@ -65,8 +63,8 @@ func TestArraySlotUsedTwiceAndMixedWithBypass(t *testing.T) {
 
 func TestArraySlotHolePointsAtNextUsedSlot(t *testing.T) {
 	usage := netNodesUsage{}
-	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "printf", Port: "args", Idx: slot(0), Meta: metaAt(5)}))
-	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "printf", Port: "args", Idx: slot(3), Meta: metaAt(7)}))
+	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "printf", Port: "args", Idx: new(uint8(0)), Meta: metaAt(5)}))
+	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "printf", Port: "args", Idx: new(uint8(3)), Meta: metaAt(7)}))
 
 	err := checkArraySlotsUsage(usage, nil)
 	requireError(t, err,
@@ -77,7 +75,7 @@ func TestArraySlotHolePointsAtNextUsedSlot(t *testing.T) {
 	require.Equal(t, 7, err.Meta.Start.Line)
 
 	usage = netNodesUsage{}
-	require.Nil(t, usage.trackOutportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: slot(2), Meta: metaAt(9)}))
+	require.Nil(t, usage.trackOutportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(2)), Meta: metaAt(9)}))
 	err = checkArraySlotsUsage(usage, nil)
 	requireError(t, err,
 		"slot 0 of array outport `fan:data` is not connected",
@@ -176,7 +174,7 @@ func TestNodePortsUsage(t *testing.T) {
 }
 
 func TestIndexErrors(t *testing.T) {
-	addr := src.PortAddr{Node: "println", Port: "data", Idx: slot(0), Meta: metaAt(4)}
+	addr := src.PortAddr{Node: "println", Port: "data", Idx: new(uint8(0)), Meta: metaAt(4)}
 	err := nonArrayPortIndexError(addr)
 	requireError(t, err,
 		"port `println:data` is not an array port and can't be indexed",
