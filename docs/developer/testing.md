@@ -67,3 +67,8 @@ Keep the layout flat by tier:
 allowed only when necessary to make a standalone program valid and should be
 documented. Use the Go benchmark harness for iteration by default; internal
 Neva loops are reserved for deliberate throughput measurements.
+
+CI runs `TestBenchmarksCompile` in the e2e job, so every change checks that
+all benchmark programs still compile (to Go source, without the Go build or
+timed runs). Timed runs stay explicit:
+`go test -run '^$' -bench RuntimeE2E ./benchmarks/`.
