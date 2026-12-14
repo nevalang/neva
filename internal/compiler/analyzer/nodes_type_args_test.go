@@ -18,8 +18,7 @@ func TestAnalyzeNodeRequiresExplicitTypeArgs(t *testing.T) {
 	require.NotNil(t, err)
 	msg := err.Error()
 	require.True(t,
-		strings.Contains(msg, "wrong number of type arguments: want 1, got 0") ||
-			strings.Contains(msg, "Referenced node not found"),
+		strings.Contains(msg, "wrong number of type arguments: want 1, got 0"),
 		"unexpected analyzer error: %s", msg,
 	)
 }

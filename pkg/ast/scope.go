@@ -81,7 +81,12 @@ func (s Scope) GetConst(entityRef core.EntityRef) (Const, core.Location, error) 
 	}
 
 	if entity.Kind != ConstEntity {
-		return Const{}, core.Location{}, fmt.Errorf("entity is not a constant: %v", entity.Kind)
+		return Const{}, core.Location{}, &LookupError{
+			Kind:  LookupWrongKind,
+			Name:  entityRef.Name,
+			Pkg:   entityRef.Pkg,
+			Found: entity.Kind,
+		}
 	}
 
 	return entity.Const, loc, nil
@@ -98,7 +103,12 @@ func (s Scope) GetComponent(entityRef core.EntityRef) ([]Component, error) { //n
 	}
 
 	if entity.Kind != ComponentEntity {
-		return nil, fmt.Errorf("entity is not a component: %v", entity.Kind)
+		return nil, &LookupError{
+			Kind:  LookupWrongKind,
+			Name:  entityRef.Name,
+			Pkg:   entityRef.Pkg,
+			Found: entity.Kind,
+		}
 	}
 
 	return entity.Component, nil
@@ -136,12 +146,14 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 			return Entity{}, core.Location{}, fmt.Errorf("std module not found: %v", stdModRef)
 		}
 
-		entity, fileName, err := stdMod.Entity(core.EntityRef{
-			Pkg:  "builtin",
-			Name: entityRef.Name,
-		})
-		if err != nil {
-			return Entity{}, core.Location{}, err
+		builtinPkg := stdMod.Packages["builtin"]
+		entity, fileName, ok = builtinPkg.Entity(entityRef.Name)
+		if !ok {
+			return Entity{}, core.Location{}, &LookupError{
+				Kind:       LookupUnknownEntity,
+				Name:       entityRef.Name,
+				Candidates: sortCandidates(append(curPkg.candidates(false), builtinPkg.candidates(false)...)),
+			}
 		}
 
 		return entity, core.Location{
@@ -158,7 +170,15 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 
 	pkgImport, ok := curFile.Imports[entityRef.Pkg]
 	if !ok {
-		return Entity{}, core.Location{}, fmt.Errorf("import not found: %v", entityRef.Pkg)
+		aliases := make([]Candidate, 0, len(curFile.Imports))
+		for alias := range curFile.Imports {
+			aliases = append(aliases, Candidate{Name: alias})
+		}
+		return Entity{}, core.Location{}, &LookupError{
+			Kind:       LookupUnknownImport,
+			Name:       entityRef.Pkg,
+			Candidates: sortCandidates(aliases),
+		}
 	}
 
 	var (
@@ -187,11 +207,23 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 
 	entity, fileName, err := mod.Entity(ref)
 	if err != nil {
+		var lookupErr *LookupError
+		if errors.As(err, &lookupErr) {
+			lookupErr.Pkg = entityRef.Pkg
+			if lookupErr.Kind == LookupUnknownPackage {
+				lookupErr.Name = pkgImport.Package
+			}
+		}
 		return Entity{}, core.Location{}, err
 	}
 
 	if !entity.IsPublic {
-		return Entity{}, core.Location{}, errors.New("entity is not public")
+		return Entity{}, core.Location{}, &LookupError{
+			Kind:  LookupNotPublic,
+			Name:  entityRef.Name,
+			Pkg:   entityRef.Pkg,
+			Found: entity.Kind,
+		}
 	}
 
 	return entity, core.Location{

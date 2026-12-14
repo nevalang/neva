@@ -615,13 +615,13 @@ func (a Analyzer) getResolvedPortType(
 
 	port, ok := ports[portAddr.Port]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf(
-				"Port not found '%v'",
-				portAddr,
-			),
-			Meta: &portAddr.Meta,
+		kindWord := "outport"
+		if isInput {
+			kindWord = "inport"
 		}
+		return src.PortAddr{}, ts.Expr{}, false, unknownPortError(
+			portAddr, fmt.Sprintf("node %#q", portAddr.Node), kindWord, ports,
+		)
 	}
 
 	resolvedPortType, err := a.resolvePortTypeWithFrame(
@@ -812,10 +812,9 @@ func (a Analyzer) getPortSenderType(
 
 		inport, ok := inports[senderSidePortAddr.Port]
 		if !ok {
-			return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-				Message: fmt.Sprintf("Referenced inport not found in component's interface: %v", senderSidePortAddr.Port),
-				Meta:    &senderSidePortAddr.Meta,
-			}
+			return src.PortAddr{}, ts.Expr{}, false, unknownPortError(
+				senderSidePortAddr, "this component", "inport", inports,
+			)
 		}
 
 		resolvedInportType, err := a.resolver.ResolveExprWithFrame(
@@ -917,18 +916,12 @@ func (a Analyzer) getNodeOutportType(
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	node, ok := nodes[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("Referenced node not found: %v", portAddr.Node),
-			Meta:    &portAddr.Meta,
-		}
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr, nodes)
 	}
 
 	nodeIface, ok := nodesIfaces[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("Referenced node not found: %v", portAddr.Node),
-			Meta:    &portAddr.Meta,
-		}
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr, nodes)
 	}
 
 	resolvedPort, resolvedType, isArray, err := a.getResolvedPortType(
@@ -954,10 +947,7 @@ func (a Analyzer) getResolvedConstTypeByRef(
 ) (ts.Expr, *compiler.Error) {
 	constant, loc, err := scope.GetConst(ref)
 	if err != nil {
-		return ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &ref.Meta,
-		}
+		return ts.Expr{}, entityLookupError(err, ref, "constant", src.ConstEntity)
 	}
 
 	if constant.Value.Ref != nil {

@@ -375,10 +375,9 @@ func (a Analyzer) getReceiverPortType(
 
 		outport, ok := outports[receiverSide.Port]
 		if !ok {
-			return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-				Message: fmt.Sprintf("Referenced inport not found in component's interface: %v", receiverSide.Port),
-				Meta:    &receiverSide.Meta,
-			}
+			return src.PortAddr{}, ts.Expr{}, false, unknownPortError(
+				receiverSide, "this component", "outport", outports,
+			)
 		}
 
 		resolvedOutportType, err := a.resolver.ResolveExprWithFrame(
@@ -421,18 +420,12 @@ func (a Analyzer) getNodeInportType(
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	node, ok := nodes[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("Node not found '%v'", portAddr.Node),
-			Meta:    &portAddr.Meta,
-		}
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr, nodes)
 	}
 
 	nodeIface, ok := nodesIfaces[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("Referenced node not found: %v", portAddr.Node),
-			Meta:    &portAddr.Meta,
-		}
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr, nodes)
 	}
 
 	resolvedPortAddr, resolvedInportType, isArray, err := a.getResolvedPortType(

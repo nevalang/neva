@@ -35,12 +35,16 @@ func (mod Module) Entity(entityRef core.EntityRef) (entity Entity, filename stri
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	pkg, ok := mod.Packages[entityRef.Pkg]
 	if !ok {
-		return Entity{}, "", fmt.Errorf("package not found: %v", entityRef.Pkg)
+		return Entity{}, "", &LookupError{Kind: LookupUnknownPackage, Name: entityRef.Pkg}
 	}
 
 	entity, filename, ok = pkg.Entity(entityRef.Name)
 	if !ok {
-		return Entity{}, "", fmt.Errorf("entity not found: %v", entityRef.Name)
+		return Entity{}, "", &LookupError{
+			Kind:       LookupUnknownEntity,
+			Name:       entityRef.Name,
+			Candidates: sortCandidates(pkg.candidates(true)),
+		}
 	}
 
 	return entity, filename, nil

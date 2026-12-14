@@ -108,10 +108,9 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 
 	nodeEntity, location, err := scope.Entity(node.EntityRef)
 	if err != nil {
-		return src.Node{}, foundInterface{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &node.Meta,
-		}
+		return src.Node{}, foundInterface{}, entityLookupError(
+			err, node.EntityRef, "component", src.ComponentEntity, src.InterfaceEntity,
+		)
 	}
 
 	if nodeEntity.Kind != src.ComponentEntity &&
