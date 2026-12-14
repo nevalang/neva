@@ -72,7 +72,9 @@ and recursively emits the component graph. The result is `ir.Program`, a list
 of function calls plus a connection map between concrete port addresses.
 
 IR generation may rely on analyzer invariants. An impossible cross-stage state
-is an internal error, not a user diagnostic. Conversely, a malformed user
+is an internal error, not a user diagnostic: report it with
+`compiler.NewInternalError`. `Compiler.Compile` and the workspace scanner also
+recover panics and report them as internal errors. Conversely, a malformed user
 program must fail in parser or analyzer with `*compiler.Error` before it reaches
 IR generation.
 

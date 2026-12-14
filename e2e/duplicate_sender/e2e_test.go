@@ -16,6 +16,6 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:12:1: port 'in:start' is used twice\n",
+		"main/main.neva:12:1: error: port 'in:start' is used twice\n",
 	)
 }
