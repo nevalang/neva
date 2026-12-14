@@ -45,6 +45,11 @@ gofix-check:
 lint:
 	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
 
+# spell check; requires typos (crate-ci/typos) on PATH
+.PHONY: typos
+typos:
+	typos
+
 .PHONY: test-unit
 test-unit:
 	go list ./... \

@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-// Program is a graph where ports are vertexes and connections are edges.
+// Program is a graph where ports are vertices and connections are edges.
 //
 
 type Program struct {

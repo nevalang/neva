@@ -182,7 +182,7 @@ func TestExpr_String(t *testing.T) {
 			},
 			want: "map<string, list<bool>>",
 		},
-		// --- Lits ---
+		// --- Literals ---
 		// struct
 		{
 			name: "lit expr struct no fields",

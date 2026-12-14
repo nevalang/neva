@@ -4,7 +4,7 @@
 
 Around 2017, as I grew more fluent in JavaScript, I kept imagining my ideal programming language. I began jotting down ideas without a clear plan. At first, they were mostly about syntax.
 
-In 2018 my company adopted TypeScript. It was my first brush with static typing, and it blew my mind. I realized how much time a good compiler can save. My notes shifted from syntax to static semantics. I even gave the idea a name: "Postulat" — strictness as a core value.
+In 2018 my company adopted TypeScript. It was my first brush with static typing, and it blew my mind. I realized how much time a good compiler can save. My notes shifted from syntax to static semantics. I even gave the idea a name: "Postulate" — strictness as a core value.
 
 It's worth noting that during this time I was also deeply interested in functional programming. It started with React/Redux and led me to the book "An Introduction to Functional Programming Through Lambda Calculus." React introduced immutability, higher‑order components, and reactive patterns; the book taught me lambda reduction and how almost anything — even numbers — can be represented as functions. I became a bit obsessed with pure functions and composition, sometimes at the expense of readability.
 

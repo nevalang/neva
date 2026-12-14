@@ -344,7 +344,7 @@ var resolverResolveTests = map[string]func() resolverResolveTestcase{
 			wantErr: ts.ErrTerminator,
 		}
 	},
-	"expr_underlaying_type_not_found":                   legacySkippedResolverCase,
+	"expr_underlying_type_not_found":                   legacySkippedResolverCase,
 	"struct_with_valid_field":                           legacySkippedResolverCase,
 	"param_with_same_name_as_type_in_scope_(shadowing)": legacySkippedResolverCase,
 	"substitution_of_arguments":                         legacySkippedResolverCase,

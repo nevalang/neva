@@ -104,7 +104,7 @@ func (s Scope) GetComponent(entityRef core.EntityRef) ([]Component, error) { //n
 	return entity.Component, nil
 }
 
-// entity is an alrogithm that resolves entity reference based on scope's location
+// entity is an algorithm that resolves entity reference based on scope's location
 //
 //nolint:cyclop,funlen,gocognit,gocritic,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {

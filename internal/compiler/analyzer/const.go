@@ -61,7 +61,7 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 	case "bool":
 		if constant.Value.Message.Bool == nil {
 			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Boolean value is missing in boolean contant: %v", constant),
+				Message: fmt.Sprintf("Boolean value is missing in boolean constant: %v", constant),
 				Meta:    &constant.Meta,
 			}
 		}
@@ -82,7 +82,7 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 	case "int":
 		if constant.Value.Message.Int == nil {
 			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Integer value is missing in integer contant: %v", constant),
+				Message: fmt.Sprintf("Integer value is missing in integer constant: %v", constant),
 				Meta:    &constant.Meta,
 			}
 		}
@@ -105,7 +105,7 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 		// We must pass this case. Desugarer will turn integer literal into float.
 		if constant.Value.Message.Float == nil && constant.Value.Message.Int == nil {
 			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Float or integer value is missing in float contant: %v", constant),
+				Message: fmt.Sprintf("Float or integer value is missing in float constant: %v", constant),
 				Meta:    &constant.Meta,
 			}
 		}
@@ -134,7 +134,7 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 	case "string":
 		if constant.Value.Message.Str == nil {
 			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("String value is missing in string contant: %v", constant),
+				Message: fmt.Sprintf("String value is missing in string constant: %v", constant),
 				Meta:    &constant.Meta,
 			}
 		}
@@ -160,7 +160,7 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 	case "list":
 		if constant.Value.Message.List == nil {
 			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("List value is missing in list contant: %v", constant),
+				Message: fmt.Sprintf("List value is missing in list constant: %v", constant),
 				Meta:    &constant.Meta,
 			}
 		}
@@ -180,7 +180,7 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 	case "dict", "struct":
 		if constant.Value.Message.DictOrStruct == nil {
 			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Map or struct value is missing in map or struct contant: %v", constant),
+				Message: fmt.Sprintf("Map or struct value is missing in map or struct constant: %v", constant),
 				Meta:    &constant.Meta,
 			}
 		}
@@ -200,7 +200,7 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 	case "union":
 		if constant.Value.Message.Union == nil {
 			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Union value is missing in union contant: %v", constant),
+				Message: fmt.Sprintf("Union value is missing in union constant: %v", constant),
 				Meta:    &constant.Meta,
 			}
 		}

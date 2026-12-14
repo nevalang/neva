@@ -40,7 +40,6 @@ linters:
     - lll # Long lines (e.g., 200+ char string/struct tag).
     - maintidx # enforce function maintainability floor
     - makezero # detect suboptimal non-zero slice initialization
-    - misspell # Misspellings (e.g., "concider").
     - nakedret # Naked returns in large funcs (e.g., return without values).
     - nestif # detect overly nested if chains
     - nilerr # Returning nil error after err != nil check.
