@@ -229,7 +229,10 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				EmitTraceFile: cliCtx.IsSet("emit-trace"),
 				Mode:          compilerMode,
 			}); err != nil {
-				return fmt.Errorf("failed to compile: %w", err)
+				// Compiler diagnostics are complete messages; a prefix would
+				// push the location away from the start of the line.
+				//nolint:wrapcheck // see above
+				return err
 			}
 
 			return nil

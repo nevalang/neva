@@ -24,11 +24,19 @@ type WorkspaceScanner struct {
 
 // FullScan processes and analyzes a Neva workspace.
 //
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+//nolint:gocritic,nonamedreturns // gocritic: TODO(strict-lint phase 1). Named results let the deferred recover report a panic.
 func (s WorkspaceScanner) FullScan(
 	ctx context.Context,
 	workspacePath string,
-) (src.Build, bool, *Error) {
+) (build src.Build, found bool, scanErr *Error) {
+	// A compiler panic must not take down the language server.
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			internalErr := compiler.NewInternalErrorFromPanic(recovered)
+			build, found, scanErr = src.Build{}, true, wrapCompilerError(internalErr)
+		}
+	}()
+
 	feResult, err := s.fe.Process(ctx, workspacePath)
 	if err != nil {
 		return src.Build{}, false, wrapCompilerError(err)

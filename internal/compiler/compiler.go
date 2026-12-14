@@ -2,13 +2,11 @@ package compiler
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/nevalang/neva/internal/compiler/ir"
 	"github.com/nevalang/neva/pkg/ast"
-	"github.com/nevalang/neva/pkg/core"
 )
 
 type Compiler struct {
@@ -37,11 +35,17 @@ type CompilerOutput struct {
 	FrontEnd FrontendResult
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (c Compiler) Compile(ctx context.Context, input CompilerInput) (*CompilerOutput, error) {
-	feResult, err := c.fe.Process(ctx, input.MainPkgPath)
-	if err != nil {
-		return nil, errors.New(err.Error()) // to avoid non-nil interface go-issue
+//nolint:gocritic,nonamedreturns // gocritic: TODO(strict-lint phase 1). Named results let the deferred recover report a panic.
+func (c Compiler) Compile(ctx context.Context, input CompilerInput) (output *CompilerOutput, err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			output, err = nil, NewInternalErrorFromPanic(recovered)
+		}
+	}()
+
+	feResult, feErr := c.fe.Process(ctx, input.MainPkgPath)
+	if feErr != nil {
+		return nil, feErr
 	}
 
 	//nolint:nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -150,26 +154,12 @@ func (m Middleend) ProcessExecutable(feResult FrontendResult) (*ir.Program, *Err
 
 	desugaredBuild, derr := m.desugarer.Desugar(analyzedBuild)
 	if derr != nil {
-		return nil, &Error{
-			Message: fmt.Sprintf("desugarer error: %v", derr),
-			Meta: &core.Meta{
-				Location: core.Location{
-					ModRef: analyzedBuild.EntryModRef,
-				},
-			},
-		}
+		return nil, NewInternalError("desugar: %v", derr)
 	}
 
 	irProg, irerr := m.irgen.Generate(desugaredBuild, feResult.MainPkg)
 	if irerr != nil {
-		return nil, &Error{
-			Message: "internal error: unable to generate IR",
-			Meta: &core.Meta{
-				Location: core.Location{
-					ModRef: desugaredBuild.EntryModRef,
-				},
-			},
-		}
+		return nil, NewInternalError("generate IR: %v", irerr)
 	}
 
 	return irProg, nil
@@ -188,14 +178,7 @@ func (m Middleend) ProcessLibrary(feResult FrontendResult) ([]LibraryExport, *Er
 
 	desugaredBuild, derr := m.desugarer.Desugar(analyzedBuild)
 	if derr != nil {
-		return nil, &Error{
-			Message: fmt.Sprintf("desugarer error: %v", derr),
-			Meta: &core.Meta{
-				Location: core.Location{
-					ModRef: analyzedBuild.EntryModRef,
-				},
-			},
-		}
+		return nil, NewInternalError("desugar: %v", derr)
 	}
 
 	// Identify exports
@@ -221,9 +204,7 @@ func (m Middleend) ProcessLibrary(feResult FrontendResult) ([]LibraryExport, *Er
 	for _, export := range interopableExports {
 		prog, err := m.irgen.GenerateForComponent(desugaredBuild, feResult.MainPkg, export.Name)
 		if err != nil {
-			return nil, &Error{
-				Message: fmt.Sprintf("generate IR for component %s: %v", export.Name, err),
-			}
+			return nil, NewInternalError("generate IR for component %s: %v", export.Name, err)
 		}
 
 		result = append(result, LibraryExport{

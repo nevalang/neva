@@ -14,7 +14,7 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:15:11: List, dict and struct literals cannot be used as network senders; "+
+		"main/main.neva:15:11: error: List, dict and struct literals cannot be used as network senders; "+
 			"declare a constant and send it with $<name>",
 	)
 }
