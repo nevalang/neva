@@ -38,7 +38,8 @@ func TestValidateEntityComments(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		wantErrPart string
+		wantMessage string
+		wantHelp    []string
 		entity      src.Entity
 	}{
 		{
@@ -62,7 +63,8 @@ func TestValidateEntityComments(t *testing.T) {
 					Meta: core.Meta{},
 				},
 			},
-			wantErrPart: "allowed only on interface or component entities",
+			wantMessage: "doc comment of type `Worker` has `@inport` or `@outport` tags",
+			wantHelp:    []string{"remove the port tags from the comment"},
 		},
 		{
 			name: "inports without outports are rejected",
@@ -78,7 +80,11 @@ func TestValidateEntityComments(t *testing.T) {
 					Meta: core.Meta{},
 				},
 			},
-			wantErrPart: "must include both @inport and @outport",
+			wantMessage: "doc comment of interface `Worker` has `@inport` tags but no `@outport` tags",
+			wantHelp: []string{
+				"add `// @outport err <description>` to the comment",
+				"add `// @outport res <description>` to the comment",
+			},
 		},
 		{
 			name: "unknown inport is rejected",
@@ -99,7 +105,11 @@ func TestValidateEntityComments(t *testing.T) {
 					Meta: core.Meta{},
 				},
 			},
-			wantErrPart: "unknown inport",
+			wantMessage: "`@inport unknown` documents an inport that interface `Worker` doesn't have",
+			wantHelp: []string{
+				"document the existing inport: `@inport data`",
+				"document the existing inport: `@inport start`",
+			},
 		},
 		{
 			name: "missing inport coverage is rejected",
@@ -119,7 +129,8 @@ func TestValidateEntityComments(t *testing.T) {
 					Meta: core.Meta{},
 				},
 			},
-			wantErrPart: "must document all inports",
+			wantMessage: "inport `data` of interface `Worker` has no `@inport` tag",
+			wantHelp:    []string{"add `// @inport data <description>` to the comment"},
 		},
 		{
 			name: "missing outport coverage is rejected",
@@ -139,19 +150,22 @@ func TestValidateEntityComments(t *testing.T) {
 					Meta: core.Meta{},
 				},
 			},
-			wantErrPart: "must document all outports",
+			wantMessage: "outport `err` of interface `Worker` has no `@outport` tag",
+			wantHelp:    []string{"add `// @outport err <description>` to the comment"},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateEntityComments(&tt.entity)
-			if tt.wantErrPart == "" {
+			err := validateEntityComments("Worker", &tt.entity)
+			if tt.wantMessage == "" {
 				require.Nil(t, err)
 				return
 			}
 			require.NotNil(t, err)
-			require.Contains(t, err.Message, tt.wantErrPart)
+			require.Equal(t, tt.wantMessage, err.Message)
+			require.NotEmpty(t, err.Note)
+			require.Equal(t, tt.wantHelp, err.Help)
 		})
 	}
 }

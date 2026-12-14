@@ -13,6 +13,6 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		`Component "Twice" is declared 2 times: overloading is available only in the builtin package`,
+		"component `Twice` is declared 2 times",
 	)
 }

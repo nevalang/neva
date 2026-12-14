@@ -13,7 +13,9 @@ func validateDuplicateDirectives(directives src.Directives) *compiler.Error {
 		kind := directive.Kind()
 		if _, ok := seen[kind]; ok {
 			return &compiler.Error{
-				Message: "Duplicate #" + string(kind) + " directive",
+				Message: "directive `#" + string(kind) + "` is used more than once",
+				Note:    "Each directive can be used at most once on a component or a node.",
+				Help:    []string{"remove the extra `#" + string(kind) + "`"},
 				Meta:    &directive.Meta,
 			}
 		}

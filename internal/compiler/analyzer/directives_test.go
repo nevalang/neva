@@ -21,7 +21,9 @@ func TestAnalyzeComponentRejectsDuplicateDirectives(t *testing.T) {
 	_, err := (Analyzer{}).analyzeComponent("C", component, src.Scope{})
 
 	require.NotNil(t, err)
-	require.Equal(t, "Duplicate #extern directive", err.Message)
+	require.Equal(t, "directive `#extern` is used more than once", err.Message)
+	require.Equal(t, "Each directive can be used at most once on a component or a node.", err.Note)
+	require.Equal(t, []string{"remove the extra `#extern`"}, err.Help)
 	require.Equal(t, &duplicateMeta, err.Meta)
 }
 
@@ -46,7 +48,8 @@ func TestAnalyzeNodeRejectsDuplicateDirectives(t *testing.T) {
 	)
 
 	require.NotNil(t, err)
-	require.Equal(t, "Duplicate #bind directive", err.Message)
+	require.Equal(t, "directive `#bind` is used more than once", err.Message)
+	require.Equal(t, []string{"remove the extra `#bind`"}, err.Help)
 	require.Equal(t, &duplicateMeta, err.Meta)
 }
 

@@ -1,6 +1,8 @@
 package analyzer
 
 import (
+	"fmt"
+
 	"github.com/nevalang/neva/internal/compiler"
 	src "github.com/nevalang/neva/pkg/ast"
 )
@@ -22,6 +24,7 @@ func (a Analyzer) analyzeComponent(
 		component.Interface,
 		scope,
 		analyzeInterfaceParams{
+			owner:              "component `" + componentName + "`",
 			allowEmptyInports:  hasExtern,
 			allowEmptyOutports: hasExtern,
 		},
@@ -38,9 +41,18 @@ func (a Analyzer) analyzeComponent(
 
 	if hasExtern {
 		if len(component.Nodes) != 0 || len(component.Net) != 0 {
+			externMeta := &component.Meta
+			if directive, ok := component.Directives.Find(src.DirectiveKindExtern); ok {
+				externMeta = &directive.Meta
+			}
 			return src.Component{}, &compiler.Error{
-				Message: "Component with nodes or network cannot use #extern directive",
-				Meta:    &component.Meta,
+				Message: fmt.Sprintf("component %#q has `#extern` and a body", componentName),
+				Note:    "An `#extern` component is implemented by the runtime, so it can't have nodes or a network.",
+				Help: []string{
+					"remove the nodes and the network",
+					"remove `#extern` to implement the component in Neva",
+				},
+				Meta: externMeta,
 			}
 		}
 		return component, nil
@@ -61,7 +73,9 @@ func (a Analyzer) analyzeComponent(
 
 	if len(component.Net) == 0 {
 		return src.Component{}, &compiler.Error{
-			Message: "Component must have network",
+			Message: fmt.Sprintf("component %#q has no network", componentName),
+			Note:    "A component that isn't `#extern` implements its behavior with a network of connections.",
+			Help:    []string{"add connections after `---` to connect the ports of the component"},
 			Meta:    &component.Meta,
 		}
 	}

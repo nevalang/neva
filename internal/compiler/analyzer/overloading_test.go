@@ -43,11 +43,9 @@ func TestAnalyzeEntityRejectsOverloadingOutsideBuiltin(t *testing.T) {
 			_, err := (Analyzer{}).analyzeEntity("Twice", entity, scope)
 
 			require.NotNil(t, err)
-			require.Equal(
-				t,
-				`Component "Twice" is declared 2 times: overloading is available only in the builtin package`,
-				err.Message,
-			)
+			require.Equal(t, "component `Twice` is declared 2 times", err.Message)
+			require.Equal(t, "Only the builtin package allows several components with the same name.", err.Note)
+			require.Equal(t, []string{"give each component its own name"}, err.Help)
 			require.Equal(t, &secondMeta, err.Meta)
 		})
 	}

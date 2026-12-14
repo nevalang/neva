@@ -18,19 +18,17 @@ func (a Analyzer) semverCheck(mod src.Module, modRef core.ModuleRef) *compiler.E
 	if semverErr != nil {
 		return &compiler.Error{
 			Message: fmt.Sprintf(
-				"Module %v has invalid language Version: %v",
-				modRef, semverErr,
+				"`neva: %s` in the manifest of %s is not a valid version",
+				mod.Manifest.LanguageVersion, moduleName(modRef),
 			),
+			Note: "The `neva:` field of the manifest must be a version like `1.2.3`.",
+			Help: []string{fmt.Sprintf("set it to the version of your compiler: `neva: %s`", pkg.Version)},
 		}
 	}
 
 	compilerVersion, semverErr := semver.NewVersion(pkg.Version)
 	if semverErr != nil {
-		return &compiler.Error{
-			Message: fmt.Sprintf(
-				"Compiler version is invalid: %v", semverErr,
-			),
-		}
+		return compiler.NewInternalError("compiler version %#q is not a valid version: %v", pkg.Version, semverErr)
 	}
 
 	// major versions should be strictly equal
@@ -68,19 +66,29 @@ func (a Analyzer) semverCheck(mod src.Module, modRef core.ModuleRef) *compiler.E
 	return nil
 }
 
+// moduleName describes a module for the user; the workspace module has the path `@`.
+func moduleName(modRef core.ModuleRef) string {
+	if modRef.Path == "@" {
+		return "the workspace module"
+	}
+	return fmt.Sprintf("module `%v`", modRef)
+}
+
 func incompatibleCompilerVersionError(modRef core.ModuleRef, requiredVersion string) *compiler.Error {
 	manifest := "the module manifest (neva.yaml or neva.yml)"
-	module := fmt.Sprintf("module %v", modRef)
 	if modRef.Path == "@" {
-		module = "workspace module @"
 		manifest = "the workspace manifest (neva.yaml or neva.yml)"
 	}
 
 	return &compiler.Error{
 		Message: fmt.Sprintf(
-			"Incompatible compiler versions: %s wants %v while current is %v. "+
-				"Update Neva with `neva upgrade`, or change the `neva:` version in %s.",
-			module, requiredVersion, pkg.Version, manifest,
+			"%s requires Neva %v, but the compiler is %v",
+			moduleName(modRef), requiredVersion, pkg.Version,
 		),
+		Note: "A module needs a compiler of the same major version that is not older than the module's `neva:` version.",
+		Help: []string{
+			"update Neva: `neva upgrade`",
+			"change the `neva:` version in " + manifest,
+		},
 	}
 }

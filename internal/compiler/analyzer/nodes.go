@@ -39,7 +39,9 @@ func (a Analyzer) analyzeNodes(
 		node := nodes[nodeName]
 		if isMissingNodeName(nodeName) {
 			return nil, nil, false, &compiler.Error{
-				Message: "node name is required",
+				Message: fmt.Sprintf("node %#q has no name", node.String()),
+				Note:    "Every node needs a name to be used in the network.",
+				Help:    []string{fmt.Sprintf("name the node: `%s %s`", suggestNodeName(&node), node.String())},
 				Meta:    &node.Meta,
 			}
 		}
@@ -104,11 +106,15 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 	if node.EntityRef.Pkg == "" && node.EntityRef.Name == parentComponentName {
 		return src.Node{}, foundInterface{}, &compiler.Error{
 			Message: fmt.Sprintf(
-				"Recursive reference to component %q is not allowed. "+
-					"If you meant the builtin component, rename this component: local entities shadow builtin ones.",
+				"component %#q contains a node of itself",
 				parentComponentName,
 			),
-			Meta: &node.Meta,
+			Note: "A component can't be its own node, and a local component shadows a builtin one with the same name.",
+			Help: []string{
+				"use another component for this node",
+				fmt.Sprintf("rename %#q if you meant the builtin component", parentComponentName),
+			},
+			Meta: &node.EntityRef.Meta,
 		}
 	}
 
@@ -132,8 +138,10 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 
 	if hasBind && nodeEntity.Kind == src.InterfaceEntity {
 		return src.Node{}, foundInterface{}, &compiler.Error{
-			Message: "Interface node cannot use #bind directive",
-			Meta:    nodeEntity.Meta(),
+			Message: fmt.Sprintf("node of interface %#q uses `#bind`", node.EntityRef.String()),
+			Note:    "`#bind` works only with a component that uses `#extern`, not with an interface.",
+			Help:    []string{"remove `#bind` from the node"},
+			Meta:    bindMeta(&node),
 		}
 	}
 
@@ -237,16 +245,16 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 
 	if node.DIArgs == nil {
 		return src.Node{
-				Directives:    node.Directives,
-				EntityRef:     node.EntityRef,
-				TypeArgs:      resolvedNodeArgs,
-				Meta:          node.Meta,
-				OverloadIndex: overloadIndex,
-				ErrGuard:      node.ErrGuard,
-			}, foundInterface{
-				iface:    nodeIface,
-				location: location,
-			}, nil
+			Directives:    node.Directives,
+			EntityRef:     node.EntityRef,
+			TypeArgs:      resolvedNodeArgs,
+			Meta:          node.Meta,
+			OverloadIndex: overloadIndex,
+			ErrGuard:      node.ErrGuard,
+		}, foundInterface{
+			iface:    nodeIface,
+			location: location,
+		}, nil
 	}
 
 	resolvedFlowDI := make(map[string]src.Node, len(node.DIArgs))
@@ -274,17 +282,17 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 	}
 
 	return src.Node{
-			Directives:    node.Directives,
-			EntityRef:     node.EntityRef,
-			TypeArgs:      resolvedNodeArgs,
-			DIArgs:        resolvedFlowDI,
-			ErrGuard:      node.ErrGuard,
-			OverloadIndex: overloadIndex,
-			Meta:          node.Meta,
-		}, foundInterface{
-			iface:    nodeIface,
-			location: location,
-		}, nil
+		Directives:    node.Directives,
+		EntityRef:     node.EntityRef,
+		TypeArgs:      resolvedNodeArgs,
+		DIArgs:        resolvedFlowDI,
+		ErrGuard:      node.ErrGuard,
+		OverloadIndex: overloadIndex,
+		Meta:          node.Meta,
+	}, foundInterface{
+		iface:    nodeIface,
+		location: location,
+	}, nil
 }
 
 // getInterfaceAndOverloadingIndexForNode returns interface and overload index for the given node.
@@ -334,8 +342,10 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 	hasExtern := version.Directives.Has(src.DirectiveKindExtern)
 	if hasBind && !hasExtern {
 		return src.Interface{}, nil, &compiler.Error{
-			Message: "Node can't use #bind if it isn't instantiated with the component that use #extern",
-			Meta:    entity.Meta(),
+			Message: fmt.Sprintf("node of component %#q uses `#bind`", node.EntityRef.String()),
+			Note:    "`#bind` works only with a component that uses `#extern`.",
+			Help:    []string{"remove `#bind` from the node"},
+			Meta:    bindMeta(&node),
 		}
 	}
 	if hasBind && version.Directives.Has(src.DirectiveKindBindType) {
@@ -357,15 +367,22 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 
 	if len(versionIface.IO.In) != 0 {
 		return src.Interface{}, nil, &compiler.Error{
-			Message: "Component that uses struct inports directive must have no defined inports",
+			Message: fmt.Sprintf("component %#q has inports and `#autoports`", node.EntityRef.String()),
+			Note:    "`#autoports` creates the inports from the fields of a struct, so the component can't declare its own.",
+			Help:    []string{"remove the inports from the component, or remove `#autoports`"},
 			Meta:    entity.Meta(),
 		}
 	}
 
 	if len(versionIface.TypeParams.Params) != 1 {
 		return src.Interface{}, nil, &compiler.Error{
-			Message: "Exactly one type parameter expected",
-			Meta:    entity.Meta(),
+			Message: fmt.Sprintf(
+				"component %#q with `#autoports` has %d type parameters",
+				node.EntityRef.String(), len(versionIface.TypeParams.Params),
+			),
+			Note: "`#autoports` needs exactly one type parameter: the struct that provides the inports.",
+			Help: []string{"declare one type parameter: `def " + node.EntityRef.Name + "<T struct {}>`"},
+			Meta: entity.Meta(),
 		}
 	}
 
@@ -1590,3 +1607,20 @@ func (a Analyzer) resolvePortName(
 
 //nolint:gocritic // value receiver mirrors map value type used by keysBySourceOrder.
 func metaOfNode(n src.Node) core.Meta { return n.Meta }
+
+// bindMeta points at the `#bind` directive of the node, or at the node itself.
+func bindMeta(node *src.Node) *core.Meta {
+	if directive, ok := node.Directives.Find(src.DirectiveKindBind); ok {
+		return &directive.Meta
+	}
+	return &node.Meta
+}
+
+// suggestNodeName derives a lowercase node name from the component name.
+func suggestNodeName(node *src.Node) string {
+	name := node.EntityRef.Name
+	if name == "" {
+		return "node"
+	}
+	return strings.ToLower(name[:1]) + name[1:]
+}

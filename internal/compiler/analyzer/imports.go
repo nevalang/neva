@@ -7,8 +7,10 @@ import (
 	src "github.com/nevalang/neva/pkg/ast"
 )
 
-const builtinImportMessage = "Explicit import of std:builtin is not allowed: " +
-	"builtin entities are available in every file implicitly, remove this import"
+const (
+	builtinImportMessage = "package `builtin` is imported explicitly"
+	builtinImportNote    = "Builtin entities are available in every file without an import."
+)
 
 // validateFileImports rejects explicit imports of std:builtin.
 // The compiler injects that import itself, so user code must not repeat it.
@@ -24,6 +26,8 @@ func validateFileImports(imports map[string]src.Import) *compiler.Error {
 		if imp.Module == "std" && imp.Package == "builtin" {
 			return &compiler.Error{
 				Message: builtinImportMessage,
+				Note:    builtinImportNote,
+				Help:    []string{"remove `builtin` from the imports"},
 				Meta:    &imp.Meta,
 			}
 		}
