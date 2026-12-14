@@ -1004,7 +1004,7 @@ By the way, there's another way to solve this problem. We can use if-else patter
 }
 ```
 
-You should never do that if it's possible to follow "switch-true" pattern, because it's much easier to read and doesn't envolve two switch nodes.
+You should never do that if it's possible to follow "switch-true" pattern, because it's much easier to read and doesn't involve two switch nodes.
 
 #### Multiple Sources
 
@@ -1058,6 +1058,6 @@ For `[pass1, pass2] -> upper` connection it will mean that `upper` must receive 
 
 _Safe Solution_
 
-This situation will never happen if you guarantee that your component never receive next input until it previous sent result is received. But this can only be guaranteed by the parent of your compnent.
+This situation will never happen if you guarantee that your component never receive next input until it previous sent result is received. But this can only be guaranteed by the parent of your component.
 
 Idiomatic way would be to use higher-order component, that can wrap your concurrent component and use it in a safe way, so it will process messages fully sequentionally - synchronized.

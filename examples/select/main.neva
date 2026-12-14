@@ -4,7 +4,6 @@ import {
 	fmt
 	runtime
 	streams
-	time
 }
 
 def Main(start any) (stop any) {

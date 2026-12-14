@@ -2,6 +2,8 @@ package analyzer
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/nevalang/neva/internal/compiler"
@@ -33,8 +35,8 @@ func (a Analyzer) analyzeNodes(
 	nodesInterfaces := make(map[string]foundInterface, len(nodes))
 	hasErrGuard := false
 
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for nodeName, node := range nodes {
+	for _, nodeName := range keysBySourceOrder(nodes, metaOfNode) {
+		node := nodes[nodeName]
 		if isMissingNodeName(nodeName) {
 			return nil, nil, false, &compiler.Error{
 				Message: "node name is required",
@@ -248,8 +250,8 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 	}
 
 	resolvedFlowDI := make(map[string]src.Node, len(node.DIArgs))
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for depName, depNode := range node.DIArgs {
+	for _, depName := range keysBySourceOrder(node.DIArgs, metaOfNode) {
+		depNode := node.DIArgs[depName]
 		// di arguments are not regular nodes in the network, so we generate a unique name
 		// that won't be found in the network. This will cause the overloading logic to skip
 		// network-based checks.
@@ -577,8 +579,8 @@ func (a Analyzer) collectDITypeConstraintsFromParent( //nolint:cyclop,funlen,goc
 	// we need to look through all parent nodes to find the one that has this dependency
 	var parentNodeName string
 	var parentNode src.Node
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for nodeName, node := range allParentNodes {
+	for _, nodeName := range keysBySourceOrder(allParentNodes, metaOfNode) {
+		node := allParentNodes[nodeName]
 		if node.DIArgs != nil {
 			if _, hasDep := node.DIArgs[depName]; hasDep {
 				parentNodeName = nodeName
@@ -1385,7 +1387,8 @@ func (a Analyzer) getPossibleNodePortTypes(
 					}
 				} else {
 					//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-					for name, v := range iface.IO.Out {
+					for _, name := range slices.Sorted(maps.Keys(iface.IO.Out)) {
+						v := iface.IO.Out[name]
 						if name != "err" {
 							p = v
 							ok = true
@@ -1584,3 +1587,6 @@ func (a Analyzer) resolvePortName(
 
 	return portName
 }
+
+//nolint:gocritic // value receiver mirrors map value type used by keysBySourceOrder.
+func metaOfNode(n src.Node) core.Meta { return n.Meta }

@@ -1,0 +1,7 @@
+def Main(start any) (stop any) {
+	:start -> :stop
+}
+
+def Unused(data any) (res any) {
+	:data -> :res
+}

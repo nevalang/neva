@@ -6,9 +6,10 @@
 package analyzer
 
 import (
+	"cmp"
 	"fmt"
-
 	"maps"
+	"slices"
 
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
@@ -69,7 +70,8 @@ func (a Analyzer) Analyze(build src.Build, mainPkgName string) (src.Build, *comp
 func (a Analyzer) analyzeBuild(build src.Build) (src.Build, *compiler.Error) {
 	analyzedMods := make(map[core.ModuleRef]src.Module, len(build.Modules))
 
-	for modRef, mod := range build.Modules {
+	for _, modRef := range sortedModRefs(build) {
+		mod := build.Modules[modRef]
 		if err := a.semverCheck(mod, modRef); err != nil {
 			return src.Build{}, err
 		}
@@ -119,7 +121,8 @@ func (a Analyzer) analyzeModule(modRef core.ModuleRef, build src.Build) (map[str
 	//nolint:exptostd // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	maps.Copy(pkgsCopy, mod.Packages)
 
-	for pkgName, pkg := range pkgsCopy {
+	for _, pkgName := range slices.Sorted(maps.Keys(pkgsCopy)) {
+		pkg := pkgsCopy[pkgName]
 		scope := src.NewScope(build, core.Location{
 			ModRef:  modRef,
 			Package: pkgName,
@@ -155,7 +158,8 @@ func (a Analyzer) analyzePkg(pkg src.Package, scope src.Scope) (src.Package, *co
 
 	// preallocate
 	analyzedFiles := make(map[string]src.File, len(pkg))
-	for fileName, file := range pkg {
+	for _, fileName := range slices.Sorted(maps.Keys(pkg)) {
+		file := pkg[fileName]
 		if err := validateFileImports(file.Imports); err != nil {
 			return nil, err
 		}
@@ -180,6 +184,12 @@ func (a Analyzer) analyzePkg(pkg src.Package, scope src.Scope) (src.Package, *co
 		}
 
 		analyzedFiles[result.FileName].Entities[result.EntityName] = analyzedEntity
+	}
+
+	// Usage is checked on the source package after every entity is valid,
+	// so references are known to resolve and diagnostics stay in source terms.
+	if err := validateUnused(pkg); err != nil {
+		return nil, err
 	}
 
 	return analyzedFiles, nil
@@ -237,6 +247,10 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		}
 		resolvedEntity.Interface = resolvedInterface
 	case src.ComponentEntity:
+		isBuiltin := isStd && scope.Location().Package == "builtin"
+		if err := validateComponentOverloading(entityName, entity.Component, isBuiltin); err != nil {
+			return src.Entity{}, err
+		}
 		analyzedVersions := make([]src.Component, 0, len(entity.Component))
 		//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		for _, component := range entity.Component {
@@ -259,6 +273,43 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 	return resolvedEntity, nil
 }
 
+// validateComponentOverloading rejects overloaded components outside std/builtin.
+// Overloading is a builtin facility, as in Go; every other package declares one
+// component per name.
+func validateComponentOverloading(entityName string, versions []src.Component, isBuiltin bool) *compiler.Error {
+	if isBuiltin || len(versions) < 2 {
+		return nil
+	}
+
+	return &compiler.Error{
+		Message: fmt.Sprintf(
+			"Component %q is declared %d times: overloading is available only in the builtin package",
+			entityName,
+			len(versions),
+		),
+		Meta: &versions[1].Meta,
+	}
+}
+
 func MustNew(resolver ts.Resolver) Analyzer {
 	return Analyzer{resolver: resolver}
+}
+
+// sortedModRefs returns module refs in deterministic order:
+// entry module first, then the rest by path and version.
+func sortedModRefs(build src.Build) []core.ModuleRef {
+	refs := slices.Collect(maps.Keys(build.Modules))
+	slices.SortFunc(refs, func(left, right core.ModuleRef) int {
+		if leftEntry, rightEntry := left == build.EntryModRef, right == build.EntryModRef; leftEntry != rightEntry {
+			if leftEntry {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Or(
+			cmp.Compare(left.Path, right.Path),
+			cmp.Compare(left.Version, right.Version),
+		)
+	})
+	return refs
 }

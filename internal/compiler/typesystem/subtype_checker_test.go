@@ -195,10 +195,10 @@ var compatCheckerTests = []compatCheckerTestcase{
 			t := ts.Trace{}
 			mtmr.ShouldTerminate(t, nil).Return(false, nil).AnyTimes()
 		},
-		wantErr: ts.ErrUnions,
+		wantErr: ts.ErrUnionTagNotFound,
 	},
 	{
-		name:      "subtype and supertype unions, subtype not bigger and all reqired els are the same",
+		name:      "subtype and supertype unions, subtype not bigger and all required els are the same",
 		subType:   h.Union(map[string]*ts.Expr{"a": nil, "b": nil}),
 		superType: h.Union(map[string]*ts.Expr{"a": nil, "b": nil, "c": nil}),
 		terminator: func(mtmr *MockrecursionTerminatorMockRecorder) {
@@ -221,7 +221,7 @@ var compatCheckerTests = []compatCheckerTestcase{
 			t := ts.Trace{}
 			mtmr.ShouldTerminate(t, nil).Return(false, nil).AnyTimes()
 		},
-		wantErr: ts.ErrUnions,
+		wantErr: ts.ErrUnionTagNotFound,
 	},
 	{
 		name:      "subtype and supertype are unions, expr is less and compat",
@@ -269,7 +269,7 @@ var compatCheckerTests = []compatCheckerTestcase{
 			"Int": {Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "int"}}},
 			"Str": {Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "string"}}},
 		}),
-		wantErr: ts.ErrUnions,
+		wantErr: ts.ErrUnionTagPayload,
 	},
 	{ // union {Int string} <: union {Int int, Str string}
 		name: "two unions, one 1 tag, second 2, intersection is not compatible",

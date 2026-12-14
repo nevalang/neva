@@ -1,6 +1,9 @@
 package analyzer
 
 import (
+	"maps"
+	"slices"
+
 	"github.com/nevalang/neva/internal/compiler"
 	src "github.com/nevalang/neva/pkg/ast"
 )
@@ -72,7 +75,7 @@ func entityIOForComments(entity *src.Entity) *src.IO {
 }
 
 func validateCommentPortsExist(comments *src.Comments, entityIO *src.IO) *compiler.Error {
-	for portName := range comments.Inports {
+	for _, portName := range slices.Sorted(maps.Keys(comments.Inports)) {
 		if _, ok := entityIO.In[portName]; !ok {
 			return &compiler.Error{
 				Message: "comment references unknown inport: " + portName,
@@ -81,7 +84,7 @@ func validateCommentPortsExist(comments *src.Comments, entityIO *src.IO) *compil
 		}
 	}
 
-	for portName := range comments.Outports {
+	for _, portName := range slices.Sorted(maps.Keys(comments.Outports)) {
 		if _, ok := entityIO.Out[portName]; !ok {
 			return &compiler.Error{
 				Message: "comment references unknown outport: " + portName,
@@ -94,7 +97,7 @@ func validateCommentPortsExist(comments *src.Comments, entityIO *src.IO) *compil
 }
 
 func validateCommentPortsAreComplete(comments *src.Comments, entityIO *src.IO) *compiler.Error {
-	for portName := range entityIO.In {
+	for _, portName := range slices.Sorted(maps.Keys(entityIO.In)) {
 		if _, ok := comments.Inports[portName]; ok {
 			continue
 		}
@@ -105,7 +108,7 @@ func validateCommentPortsAreComplete(comments *src.Comments, entityIO *src.IO) *
 		}
 	}
 
-	for portName := range entityIO.Out {
+	for _, portName := range slices.Sorted(maps.Keys(entityIO.Out)) {
 		if _, ok := comments.Outports[portName]; ok {
 			continue
 		}

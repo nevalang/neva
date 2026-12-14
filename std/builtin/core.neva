@@ -158,9 +158,17 @@ pub def Tap<T>(data T) (res T, err error) {
 // @outport err Sends an error from the side effect.
 pub interface ITapHandler<T>(T) (res any, err error)
 
-// Enrich runs a handler and returns both the original input and handler result.
-def Enrich<T, Y>(data T) (res EnrichResult<T, Y>, err error) {
-	handler ITapHandler<T>
+// Enrich runs a handler on each message and sends the message together with
+// the handler result. Use it when a later step needs both the input and what
+// the handler computed from it, for example a record and data looked up for
+// it. A handler error is propagated through err.
+//
+// @inport data Receives the message passed to the handler.
+//
+// @outport res Sends the original message and the handler result.
+// @outport err Sends an error emitted by the handler.
+pub def Enrich<T, Y>(data T) (res EnrichResult<T, Y>, err error) {
+	handler IEnrichHandler<T, Y>
 	builder Struct<EnrichResult<T, Y>>
 	race Race<T>
 	del Del
@@ -182,16 +190,16 @@ def Enrich<T, Y>(data T) (res EnrichResult<T, Y>, err error) {
 	builder -> :res
 }
 
-// EnrichResult holds the original input and an enrichment result.
-type EnrichResult<T, Y> struct {
+// EnrichResult holds the original message and the handler result.
+pub type EnrichResult<T, Y> struct {
 	data T
 	res Y
 }
 
-// IEnrichHandler supplies an enrichment result.
+// IEnrichHandler computes the result that Enrich attaches to a message.
 //
 // @inport data Receives the message being enriched.
 //
 // @outport res Sends the enrichment result.
 // @outport err Sends an error when enrichment fails.
-interface IEnrichHandler<T, Y>(data T) (res Y, err error)
+pub interface IEnrichHandler<T, Y>(data T) (res Y, err error)

@@ -123,7 +123,7 @@ func (d *Desugarer) handleNode(
 	}
 
 	// autoports are only used for struct-builders
-	// and those have one type-paremeter, that must be struct
+	// and those have one type-parameter, that must be struct
 	// The type argument is kept as written, so it is resolved here to get its
 	// fields. Inside a generic component it may be one of the component's type
 	// parameters. Ports must be known statically, so they come from that

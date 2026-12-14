@@ -209,8 +209,8 @@ func (a Analyzer) buildUnionActiveTagBindings(
 ) (map[string]unionActiveTagInfo, *compiler.Error) {
 	infos := map[string]unionActiveTagInfo{}
 
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for nodeName, node := range nodes {
+	for _, nodeName := range keysBySourceOrder(nodes, metaOfNode) {
+		node := nodes[nodeName]
 		// Only Union<T> nodes participate in tag/data validation.
 		if !a.isUnionNode(node) {
 			continue

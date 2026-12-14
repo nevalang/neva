@@ -1,0 +1,20 @@
+import {
+	fmt
+	runtime
+}
+
+def Main(start any) (stop any) {
+	enrich Enrich<string, string>{
+		fmt.Println<string>
+	}
+	println fmt.Println<EnrichResult<string, string>>
+	panic runtime.Panic
+	---
+	:start -> 'hello' -> enrich
+	enrich:res -> println
+	[
+		enrich:err,
+		println:err,
+	] -> panic
+	println:res -> :stop
+}

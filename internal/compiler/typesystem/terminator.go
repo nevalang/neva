@@ -2,17 +2,8 @@ package typesystem
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/nevalang/neva/pkg/core"
-)
-
-var (
-	ErrDirectRecursion   = errors.New("type definition's body must not be directly referenced to itself")
-	ErrPrevDefNotFound   = errors.New("prev def not found")
-	ErrIndirectRecursion = errors.New("type definition's body must not be indirectly referenced to itself")
-	ErrSwapRun           = errors.New("couldn't do test run with swapped trace")
-	ErrCounter           = errors.New("recursive calls counter limit exceeded")
 )
 
 // Terminator decides whether type resolution should continue expanding the
@@ -46,7 +37,7 @@ func (r Terminator) ShouldTerminate(cur Trace, scope Scope) (bool, error) {
 //nolint:cyclop,gocognit,gocritic,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (r Terminator) shouldTerminate(cur Trace, scope Scope, swapChecks int) (bool, error) {
 	if swapChecks > 1 {
-		return false, ErrCounter
+		return false, &Error{Kind: ErrCounter}
 	}
 
 	// A one-element trace cannot contain a cycle.
@@ -68,7 +59,7 @@ func (r Terminator) shouldTerminate(cur Trace, scope Scope, swapChecks int) (boo
 		if def, _, err := scope.GetType(cur.cur); err == nil && def.BodyExpr == nil {
 			return false, nil
 		}
-		return false, fmt.Errorf("%w: %v", ErrDirectRecursion, cur)
+		return false, &Error{Kind: ErrDirectRecursion, Name: cur.String()}
 	}
 
 	// A repeated reference is valid only when the path back to it crosses a
@@ -108,15 +99,15 @@ func (r Terminator) shouldTerminate(cur Trace, scope Scope, swapChecks int) (boo
 		)
 		if err != nil {
 			if errors.Is(err, ErrCounter) || errors.Is(err, ErrIndirectRecursion) {
-				return false, fmt.Errorf("%w: %v", ErrIndirectRecursion, cur)
+				return false, &Error{Kind: ErrIndirectRecursion, Name: cur.String()}
 			}
-			return false, fmt.Errorf("%w: %w", ErrSwapRun, err)
+			return false, &Error{Kind: ErrSwapRun, Name: cur.String(), Cause: err}
 		}
 		if swappedTerminates {
 			return true, nil
 		}
 
-		return false, fmt.Errorf("could not classify recursive trace %v", cur)
+		return false, &Error{Kind: ErrUnclassifiedRecursion, Name: cur.String()}
 	}
 
 	return false, nil

@@ -536,7 +536,7 @@ sender -> switch {
     _ -> receiver3
 }
 
-// multiple senders, multuple receivers
+// multiple senders, multiple receivers
 sender -> switch {
     [a, b] -> [receiver1, receiver2]
     c -> [receiver3, receiver4]
@@ -569,7 +569,7 @@ sender -> .field -> switch {
 }
 ```
 
-**Multuple senders/receivers**
+**Multiple senders/receivers**
 
 In this example
 
@@ -581,7 +581,7 @@ sender -> switch {
 }
 ```
 
-Case senders `a` and `b` are concurrent to each other, the one that will send faster, will be used by switch as a case value. This might be counter intuitive, because one might expect that this works like in controlflow languages where multple cases on a same line means "either".
+Case senders `a` and `b` are concurrent to each other, the one that will send faster, will be used by switch as a case value. This might be counter intuitive, because one might expect that this works like in controlflow languages where multiple cases on a same line means "either".
 
 Multiple receivers on the other hand work as expected. I.e. if `sender` message is equal to `c` in this example, then it will be sent to both `receiver3` and `receiver5`.
 

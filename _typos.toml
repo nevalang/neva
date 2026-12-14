@@ -1,0 +1,16 @@
+# Spell check config for crate-ci/typos. Fix misspellings; allow a word only
+# if it is a Neva term or a third-party name.
+
+[files]
+extend-exclude = [
+  # ANTLR output, not hand-written.
+  "internal/compiler/parser/generated/**",
+  "go.sum",
+]
+
+[default.extend-words]
+# "inport" is the Neva term for an input port (counterpart of "outport").
+inport = "inport"
+inports = "inports"
+# MeshStandardMaterial.metalness is a three.js API property name.
+metalness = "metalness"

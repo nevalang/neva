@@ -5,7 +5,10 @@
 package ast
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/nevalang/neva/pkg/core"
@@ -72,11 +75,23 @@ type EntitiesResult struct {
 }
 
 // Entities iterates over all entities in the package using the range-func protocol.
+// Order is deterministic: files by name, entities within a file by source position
+// (line, then column) and then by name.
 func (pkg Package) Entities() func(func(EntitiesResult) bool) {
 	return func(yield func(EntitiesResult) bool) {
-		for fileName, file := range pkg {
-			//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for entityName, entity := range file.Entities {
+		for _, fileName := range slices.Sorted(maps.Keys(pkg)) {
+			file := pkg[fileName]
+			entityNames := slices.Sorted(maps.Keys(file.Entities))
+			// stable on top of name order: position first, name as tie-breaker
+			slices.SortStableFunc(entityNames, func(a, b string) int {
+				ea, eb := file.Entities[a], file.Entities[b]
+				return cmp.Or(
+					cmp.Compare(ea.startPosition().Line, eb.startPosition().Line),
+					cmp.Compare(ea.startPosition().Column, eb.startPosition().Column),
+				)
+			})
+			for _, entityName := range entityNames {
+				entity := file.Entities[entityName]
 				if !yield(EntitiesResult{
 					EntityName: entityName,
 					FileName:   fileName,
@@ -126,6 +141,16 @@ func (e Entity) Meta() *core.Meta {
 		m = e.Component[0].Meta // Overloaded components are usually defined in the same file.
 	}
 	return &m
+}
+
+// startPosition is a panic-free way to get source position for ordering.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func (e Entity) startPosition() core.Position {
+	if e.Kind == ComponentEntity && len(e.Component) == 0 {
+		return core.Position{}
+	}
+	return e.Meta().Start
 }
 
 type EntityKind string

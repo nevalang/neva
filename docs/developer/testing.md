@@ -49,6 +49,11 @@ standard-library boundaries.
 compile, so examples must remain readable, deterministic where their topology
 requires it, and suitable as user documentation.
 
+CI runs the e2e job on every push to `main`. On a pull request it skips the job
+when every changed path is covered by other jobs: documentation, lint and local
+tooling configuration, installers, and Go unit tests with their fixtures.
+`scripts/ci/needs-e2e.sh` owns that list; a path it does not know runs e2e.
+
 ## Benchmarks
 
 Benchmarks have three tiers:
@@ -62,3 +67,8 @@ Keep the layout flat by tier:
 allowed only when necessary to make a standalone program valid and should be
 documented. Use the Go benchmark harness for iteration by default; internal
 Neva loops are reserved for deliberate throughput measurements.
+
+CI runs `TestBenchmarksCompile` in the e2e job, so every change checks that
+all benchmark programs still compile (to Go source, without the Go build or
+timed runs). Timed runs stay explicit:
+`go test -run '^$' -bench RuntimeE2E ./benchmarks/`.

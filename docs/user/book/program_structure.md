@@ -246,6 +246,8 @@ import {
 
 Now it's clear that `baz.Bax` refers to the `github.com/nevalang/x:foo/bar/baz` package, while `my_baz.Bax` refers to your local `@:baz` package.
 
+An import belongs to the file that declares it. Every import must be referred to by that file; otherwise compilation fails with `import 'fmt' is never used; remove it`. Using the same package from another file of the package does not count, because each file has its own imports.
+
 Imports are categorized into three types:
 
 - std imports
@@ -335,6 +337,24 @@ A Nevalang package consists of interrelated entity definitions. There are four t
 4. **Components** - computation units
 
 Entities can be public (`pub`) or private, determining their visibility outside the package.
+
+### Unused Entities
+
+A private entity can only be used inside its package, so a private entity that no other entity of the same package refers to is a compile error. References from any file of the package count; a reference from an entity to itself does not. Public entities and the `Main` component are always considered used.
+
+```neva
+type X int // error: X is private and nothing refers to it
+
+def Main(start any) (stop any) {
+    :start -> :stop
+}
+```
+
+```
+private type 'X' is never used; use it in this package, export it with 'pub', or remove it
+```
+
+Usage is direct, not transitive: if a private `a` is referenced only by a private `b` that is itself unused, the compiler reports `b`. After `b` is removed, it reports `a`.
 
 ## Entity Reference
 

@@ -49,7 +49,7 @@ def Inc(data int) (res int) {
 }
 ```
 
-## Nesting and Referensing
+## Nesting and Referencing
 
 Non-primitive constants can to other constants and implement infinite nesting. Examples:
 

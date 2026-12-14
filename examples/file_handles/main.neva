@@ -19,14 +19,14 @@ def App(start any) (stop any, err error) {
 	write_example WriteExample?
 	read_example ReadExample?
 	println fmt.Println<any>?
+	lock Lock<any>
 	---
 	:start -> write_example:start
 	write_example:stop -> read_example:start
 	read_example:res -> println:data
-	[
-		println:res,
-		read_example:closed,
-	] -> :stop
+	println:res -> lock:sig
+	read_example:closed -> lock:data
+	lock:res -> :stop
 }
 
 def WriteExample(start any) (stop any, err error) {

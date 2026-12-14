@@ -1,24 +1,10 @@
 package typesystem
 
 import (
-	"errors"
-	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/nevalang/neva/pkg/core"
-)
-
-var (
-	ErrDiffKinds     = errors.New("subtype and supertype must both be either literals or instances")
-	ErrDiffRefs      = errors.New("subtype instance must have same ref as supertype")
-	ErrArgsCount     = errors.New("subtype instance must have >= args than supertype")
-	ErrArgNotSubtype = errors.New("subtype arg must be subtype of corresponding supertype arg")
-	ErrStructLen     = errors.New("subtype struct must contain >= fields than supertype")
-	ErrStructField   = errors.New("subtype struct field must be subtype of corresponding supertype field")
-	ErrStructNoField = errors.New("subtype struct is missing field of supertype")
-	ErrUnionArg      = errors.New("subtype must be union")
-	ErrUnionsLen     = errors.New("subtype union must be <= supertype union")
-	ErrUnions        = errors.New("subtype union element must be subtype of supertype union")
-	ErrDiffLitTypes  = errors.New("subtype and supertype lits must be of the same type")
 )
 
 type SubtypeChecker struct {
@@ -57,12 +43,7 @@ func (s SubtypeChecker) Check(
 	// if one is instance and other is literal, return ErrDiffKinds
 	// this covers cases like: int vs union{foo, bar} or union{foo, bar} vs int
 	if isExprInstance != isConstraintInstance {
-		return fmt.Errorf(
-			"%w: expression %v, constraint %v",
-			ErrDiffKinds,
-			expr.String(),
-			constr.String(),
-		)
+		return &Error{Kind: ErrDiffKinds, Got: &expr, Want: &constr}
 	}
 
 	if isConstraintInstance { // both expr and constr are insts
@@ -75,12 +56,12 @@ func (s SubtypeChecker) Check(
 func (s SubtypeChecker) checkInstSubtype(expr, constr *Expr, params *TerminatorParams) error {
 	isSubTypeRecursive, err := s.terminator.ShouldTerminate(params.SubtypeTrace, params.Scope)
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrTerminator, err)
+		return &Error{Kind: ErrTerminator, Cause: err}
 	}
 
 	isSuperTypeRecursive, err := s.terminator.ShouldTerminate(params.SupertypeTrace, params.Scope)
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrTerminator, err)
+		return &Error{Kind: ErrTerminator, Cause: err}
 	}
 
 	if isSubTypeRecursive && isSuperTypeRecursive { // e.g. t1 and t2 (with t1=list<t1> and t2=list<t2>)
@@ -88,20 +69,28 @@ func (s SubtypeChecker) checkInstSubtype(expr, constr *Expr, params *TerminatorP
 	}
 
 	if expr.Inst.Ref.String() != constr.Inst.Ref.String() {
-		return fmt.Errorf("%w: got %v, want %v", ErrDiffRefs, expr.Inst.Ref, constr.Inst.Ref)
+		return &Error{Kind: ErrDiffRefs, Got: expr, Want: constr}
 	}
 
 	if len(expr.Inst.Args) < len(constr.Inst.Args) {
-		return fmt.Errorf("%w: got %v, want %v", ErrArgsCount, len(expr.Inst.Args), len(constr.Inst.Args))
+		return &Error{
+			Kind:      ErrArgsCount,
+			Got:       expr,
+			Want:      constr,
+			GotCount:  len(expr.Inst.Args),
+			WantCount: len(constr.Inst.Args),
+		}
 	}
 
 	newTParams := s.getNewTerminatorParams(*params, expr.Inst.Ref, constr.Inst.Ref)
 	for i := range constr.Inst.Args {
 		if err := s.Check(expr.Inst.Args[i], constr.Inst.Args[i], newTParams); err != nil {
-			return errors.Join(
-				ErrArgNotSubtype,
-				fmt.Errorf("got %v, want %v: %w", expr.Inst.Args[i].String(), constr.Inst.Args[i].String(), err),
-			)
+			return &Error{
+				Kind:  ErrArgNotSubtype,
+				Got:   &expr.Inst.Args[i],
+				Want:  &constr.Inst.Args[i],
+				Cause: err,
+			}
 		}
 	}
 
@@ -112,12 +101,12 @@ func (s SubtypeChecker) checkLitSubtype(expr, constr *Expr, params *TerminatorPa
 	exprLitType := expr.Lit.Type()
 	constrLitType := constr.Lit.Type()
 	if constrLitType != UnionLitType && exprLitType != constrLitType { // if it's not union, expr must be same lit
-		return fmt.Errorf("%w: got %v, want %v", ErrDiffLitTypes, exprLitType, constrLitType)
+		return &Error{Kind: ErrDiffLitTypes, Got: expr, Want: constr}
 	}
 
 	switch constrLitType {
 	case EmptyLitType:
-		return fmt.Errorf("%w: empty literal", ErrDiffLitTypes)
+		return &Error{Kind: ErrDiffLitTypes, Got: expr, Want: constr}
 	case UnionLitType:
 		return s.checkUnionSubtype(expr, constr, params)
 	case StructLitType:
@@ -131,21 +120,28 @@ func (s SubtypeChecker) checkUnionSubtype(expr, constr *Expr, params *Terminator
 	// Both constraint and expression must be unions.
 	// In a type-system where unions are tagged it's impossible to do otherwise.
 	if expr.Lit == nil || expr.Lit.Union == nil {
-		return fmt.Errorf("%w: want union, got %v", ErrUnionArg, expr)
+		return &Error{Kind: ErrUnionArg, Got: expr, Want: constr}
 	}
 
 	// if both are unions, sub-type union must fit into super-type union
 	if len(expr.Lit.Union) > len(constr.Lit.Union) {
-		return fmt.Errorf("%w: got %d, want %d", ErrUnionsLen, len(expr.Lit.Union), len(constr.Lit.Union))
+		return &Error{
+			Kind:      ErrUnionsLen,
+			Got:       expr,
+			Want:      constr,
+			GotCount:  len(expr.Lit.Union),
+			WantCount: len(constr.Lit.Union),
+		}
 	}
 
 	// each tag in sub-type must exist in super-type,
 	// and, if tags has type expressions,
 	// then, the one from the sub-type must be subtype of the one from the super-type
-	for tag, exprTagType := range expr.Lit.Union {
+	for _, tag := range slices.Sorted(maps.Keys(expr.Lit.Union)) {
+		exprTagType := expr.Lit.Union[tag]
 		constrTagType, ok := constr.Lit.Union[tag]
 		if !ok {
-			return fmt.Errorf("%w: tag %s not found in constraint", ErrUnions, tag)
+			return &Error{Kind: ErrUnionTagNotFound, Name: tag, Got: expr, Want: constr}
 		}
 
 		// if both are tag-only (nil), no need to check further
@@ -156,7 +152,7 @@ func (s SubtypeChecker) checkUnionSubtype(expr, constr *Expr, params *Terminator
 		// A payload cannot be invented: a tag-only source is incompatible with
 		// a destination that requires a payload.
 		if exprTagType == nil {
-			return fmt.Errorf("%w: for tag %s: one has type, other doesn't", ErrUnions, tag)
+			return &Error{Kind: ErrUnionTagPayload, Name: tag, Got: expr, Want: constr}
 		}
 
 		// A tag-only destination observes only the tag, so a source payload is
@@ -167,7 +163,7 @@ func (s SubtypeChecker) checkUnionSubtype(expr, constr *Expr, params *Terminator
 
 		// both have types, check compatibility
 		if err := s.Check(*exprTagType, *constrTagType, *params); err != nil {
-			return errors.Join(ErrUnions, fmt.Errorf("for tag %s: %w", tag, err))
+			return &Error{Kind: ErrUnions, Name: tag, Got: exprTagType, Want: constrTagType, Cause: err}
 		}
 	}
 
@@ -177,12 +173,13 @@ func (s SubtypeChecker) checkUnionSubtype(expr, constr *Expr, params *Terminator
 func (s SubtypeChecker) checkStructSubtype(expr, constr *Expr, params *TerminatorParams) error {
 	// super type must fit into sub-type
 	if len(expr.Lit.Struct) < len(constr.Lit.Struct) {
-		return fmt.Errorf(
-			"%w: got %v, want %v",
-			ErrStructLen,
-			len(expr.Lit.Struct),
-			len(constr.Lit.Struct),
-		)
+		return &Error{
+			Kind:      ErrStructLen,
+			Got:       expr,
+			Want:      constr,
+			GotCount:  len(expr.Lit.Struct),
+			WantCount: len(constr.Lit.Struct),
+		}
 	}
 
 	checkParams := *params
@@ -201,14 +198,20 @@ func (s SubtypeChecker) checkStructSubtype(expr, constr *Expr, params *Terminato
 }
 
 func (s SubtypeChecker) checkStructFields(expr, constr *Expr, params *TerminatorParams) error {
-	for constrFieldName := range constr.Lit.Struct {
+	for _, constrFieldName := range slices.Sorted(maps.Keys(constr.Lit.Struct)) {
 		constrField := constr.Lit.Struct[constrFieldName]
 		exprField, ok := expr.Lit.Struct[constrFieldName]
 		if !ok {
-			return fmt.Errorf("%w: %v", ErrStructNoField, constrFieldName)
+			return &Error{Kind: ErrStructNoField, Name: constrFieldName, Got: expr, Want: constr}
 		}
 		if err := s.Check(exprField, constrField, *params); err != nil {
-			return errors.Join(ErrStructField, fmt.Errorf("field '%s': %w", constrFieldName, err))
+			return &Error{
+				Kind:  ErrStructField,
+				Name:  constrFieldName,
+				Got:   &exprField,
+				Want:  &constrField,
+				Cause: err,
+			}
 		}
 	}
 

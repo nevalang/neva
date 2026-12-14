@@ -78,7 +78,7 @@ Nevalang adheres to the following key principles:
 2. **Unsafe but efficient runtime**: Runtime assumes program correctness for speed and flexibility.
 3. **Compiler directives**: Powerful but unsafe tools for advanced users and language developers.
 4. **Visual programming ready**: Language design considers future visual programming tools.
-5. **Guiding diagnostics**: Compiler errors explain what broke, where it surfaced, and why the dataflow failed. Each message points to the failed assumption, the expected alternative, and how to proceed, offering structured clues without exposing compiler internals.
+5. **Guiding diagnostics**: Compiler errors explain what broke, where it surfaced, and why the dataflow failed. Each message points to the failed assumption, the expected alternative, and how to proceed, offering structured clues without exposing compiler internals. See the [compiler error policy](./compiler-errors.md).
 
 ## Internal Implementation Q&A
 
@@ -86,7 +86,7 @@ Here you'll find explanations for specific implementation choices.
 
 ### Why Go?
 
-It's a perfect match. Go has builtin green threads, scheduler and garbage collector. Even more than that - it has goroutines and channels that are 1-1 mappings to FBP's ports and connections. Last but not least is that it's a pretty fast compiled language. Having Go as a compile target allows to reuse its state of the art standart library and increase performance for free by just updating the underlaying compiler.
+It's a perfect match. Go has builtin green threads, scheduler and garbage collector. Even more than that - it has goroutines and channels that are 1-1 mappings to FBP's ports and connections. Last but not least is that it's a pretty fast compiled language. Having Go as a compile target allows to reuse its state of the art standard library and increase performance for free by just updating the underlying compiler.
 
 ### Why does the parser accept a compact import block when the formatter expands it?
 

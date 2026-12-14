@@ -1,6 +1,6 @@
 // Error has the same name as a type in the shapes package, but a different
 // shape, so the test notices a type looked up in the wrong package.
-type Error struct {
+pub type Error struct {
 	code int
 }
 

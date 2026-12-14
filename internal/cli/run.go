@@ -116,7 +116,8 @@ func newRunCmd(
 						ir_backend.NewBackend(emitIRFormat),
 					)
 					if _, err := irCompiler.Compile(ctx, input); err != nil {
-						return fmt.Errorf("emit IR: %w", err)
+						//nolint:wrapcheck // Compiler diagnostics are complete messages.
+						return err
 					}
 				}
 

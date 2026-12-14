@@ -12,6 +12,10 @@ type Error struct {
 	Meta    *core.Meta
 	cause   *compiler.Error
 	Message string
+	// Note states the language rule behind Message, if any.
+	Note string
+	// Help lists concrete fixes, one per entry.
+	Help []string
 }
 
 // Error returns a human-readable error message with location context when available.
@@ -27,6 +31,8 @@ func (e *Error) Error() string {
 	}
 	return (&compiler.Error{
 		Message: e.Message,
+		Note:    e.Note,
+		Help:    e.Help,
 		Meta:    e.Meta,
 	}).Error()
 }
@@ -48,6 +54,8 @@ func wrapCompilerError(err *compiler.Error) *Error {
 	deepest := err.Unwrap()
 	return &Error{
 		Message: deepest.Message,
+		Note:    deepest.Note,
+		Help:    deepest.Help,
 		Meta:    deepest.Meta,
 		cause:   deepest,
 	}

@@ -1,0 +1,2 @@
+// greeting is private and is used only by the private Greet in another file.
+const greeting string = 'Hello, World!'

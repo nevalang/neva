@@ -31,11 +31,36 @@ jobs:
     - name: test (unit and non-e2e integration)
       run: |
         go list ./... \
-          | grep -Ev '^github.com/nevalang/neva/(e2e|examples)(/|$)' \
+          | grep -Ev '^github.com/nevalang/neva/(e2e|examples|benchmarks)(/|$)' \
           | xargs -r go test -race -shuffle=on -count=1 -v
 
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      e2e: ${{ steps.filter.outputs.e2e }}
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+    - name: decide whether e2e is needed
+      id: filter
+      env:
+        EVENT: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # Pushes to main always run e2e; pull requests skip it when every change
+      # is covered by other jobs (see scripts/ci/needs-e2e.sh).
+      run: |
+        if [ "$EVENT" != "pull_request" ]; then
+          echo "e2e=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        git diff --name-only "$BASE_SHA...$HEAD_SHA" | tee changed.txt
+        echo "e2e=$(bash scripts/ci/needs-e2e.sh < changed.txt)" >> "$GITHUB_OUTPUT"
+
   e2e_tests:
-    needs: unit_tests
+    needs: [unit_tests, changes]
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
@@ -43,6 +68,7 @@ jobs:
       uses: actions/setup-go@v6
       with:
         go-version: '1.27.5'
-    - name: test (e2e and examples)
+    - name: test (e2e, examples, and benchmark compilation)
       # Run with default Go package parallelism; isolation hardening is tracked in #1064.
-      run: go test -v ./e2e/... ./examples/...
+      # ./benchmarks runs only TestBenchmarksCompile here; timed runs need -bench.
+      run: go test -v ./e2e/... ./examples/... ./benchmarks/...

@@ -6,6 +6,7 @@ import (
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
+	"github.com/nevalang/neva/pkg/core"
 )
 
 var (
@@ -103,8 +104,8 @@ func (a Analyzer) analyzePorts(
 	scope src.Scope,
 ) (map[string]src.Port, *compiler.Error) {
 	resolvedPorts := make(map[string]src.Port, len(ports))
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for name, port := range ports {
+	for _, name := range keysBySourceOrder(ports, metaOfPort) {
+		port := ports[name]
 		resolvedPort, err := a.analyzePort(params, port, scope)
 		if err != nil {
 			return nil, compiler.Error{
@@ -139,3 +140,6 @@ func (a Analyzer) analyzePort(params []ts.Param, port src.Port, scope src.Scope)
 		IsArray:  port.IsArray,
 	}, nil
 }
+
+//nolint:gocritic // value receiver mirrors map value type used by keysBySourceOrder.
+func metaOfPort(p src.Port) core.Meta { return p.Meta }

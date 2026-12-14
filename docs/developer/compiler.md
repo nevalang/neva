@@ -62,7 +62,14 @@ directives such as `#extern`, `#bind`, and `#autoports` require analysis that
 cannot be expressed solely in Neva source. Keep that knowledge explicit and
 narrowly scoped; do not disguise it as a component-specific language exception.
 
-`#bind_type(TypeExpr)` is the corresponding generic static-metadata contract.
+The analyzer also rejects unused imports and unused private entities
+(`analyzer/unused.go`). It runs per package after every entity has been
+analyzed, walks the source AST rather than resolved types, and mirrors the
+`src.Scope` lookup rules: an unqualified name is local when the package declares
+it, and a type parameter shadows an entity of the same name. When the language
+gains a new kind of entity reference, extend that walk as well.
+
+`#bind_type(TypeExpr)` is a generic static-metadata contract of the same kind.
 It is allowed once on an `#extern` component only, and the analyzer checks its
 argument with each type parameter's constraint. At each native call, IR
 generation instantiates the expression with that node's type arguments and
@@ -110,9 +117,12 @@ and recursively emits the component graph. The result is `ir.Program`, a list
 of function calls plus a connection map between concrete port addresses.
 
 IR generation may rely on analyzer invariants. An impossible cross-stage state
-is an internal error, not a user diagnostic. Conversely, a malformed user
+is an internal error, not a user diagnostic: report it with
+`compiler.NewInternalError`. `Compiler.Compile` and the workspace scanner also
+recover panics and report them as internal errors. Conversely, a malformed user
 program must fail in parser or analyzer with `*compiler.Error` before it reaches
-IR generation.
+IR generation. The content of those errors follows the
+[compiler error policy](./compiler-errors.md).
 
 ## Backends
 
@@ -125,6 +135,33 @@ The IR backend is an inspection backend, not a separate lowering path: it
 serializes the same `ir.Program` as JSON, YAML, DOT, Mermaid, or ThreeJS. Use it
 to inspect graph lowering or support visualization tooling without conflating
 that representation with generated Go.
+
+## Logical And Physical Graph
+
+The source graph is the program's meaning; the generated graph is only one way
+to execute it (see [Declarative Nature](../user/book/about.md#declarative-nature)). Lowering may change the
+shape of the graph: IR generation inlines components, and the Go backend
+removes intermediate connections. Future passes, such as merging chains of
+native nodes into one goroutine, follow the same contract:
+
+- every execution of the transformed program must be an execution the source
+  graph allows;
+- a transformation must not introduce a deadlock, for example by merging nodes
+  on a cycle;
+- the source graph stays what users see in text, the visual editor, and
+  diagnostics. Debug builds may disable a transformation that hides it.
+
+Merging nodes is only worth it where a connection costs more than the work it
+separates, and it is only safe where no observable concurrency is lost. A merge
+candidate is therefore a linear chain of native nodes whose runtime functions
+are known to be pure and non-blocking. Never merge across a blocking function
+(I/O, network, timers), a fan-in, a fan-out, or a cycle. A native function
+without that knowledge, including user Go interop, is treated as blocking.
+Because IR generation inlines every Neva component, user components benefit
+without annotations of their own.
+
+The standard library must not work around execution cost with duplicate APIs;
+fix the cost in the compiler or runtime instead.
 
 ## Type-System Changes
 
