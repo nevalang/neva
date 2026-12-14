@@ -57,6 +57,14 @@ jobs:
           only-new-issues: true
           args: --config=.golangci.yml
 
+  typos:
+    name: typos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: typos
+        uses: crate-ci/typos@v1.53.0
+
   govulncheck:
     name: govulncheck
     runs-on: ubuntu-latest

@@ -29,6 +29,11 @@ Follow the [engineering guide](../../AGENTS.md) for repository routing,
 canonical documentation, and validation expectations. Use the matching skill
 for Go, Neva, or review work.
 
+CI also runs [typos](https://github.com/crate-ci/typos) as a spell check over
+the whole repository (`make typos`; install with `cargo install typos-cli` or
+`pip install typos`). Fix the misspelling; add a word to the allowlist in
+`_typos.toml` only if it is a real domain term or a third-party name.
+
 ## Releasing a new version
 
 Follow these steps to publish a new Nevalang release:
@@ -86,7 +91,7 @@ Here you'll find explanations for specific implementation choices.
 
 ### Why Go?
 
-It's a perfect match. Go has builtin green threads, scheduler and garbage collector. Even more than that - it has goroutines and channels that are 1-1 mappings to FBP's ports and connections. Last but not least is that it's a pretty fast compiled language. Having Go as a compile target allows to reuse its state of the art standart library and increase performance for free by just updating the underlaying compiler.
+It's a perfect match. Go has builtin green threads, scheduler and garbage collector. Even more than that - it has goroutines and channels that are 1-1 mappings to FBP's ports and connections. Last but not least is that it's a pretty fast compiled language. Having Go as a compile target allows to reuse its state of the art standard library and increase performance for free by just updating the underlying compiler.
 
 ### Why does the parser accept a compact import block when the formatter expands it?
 

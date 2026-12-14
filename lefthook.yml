@@ -31,6 +31,8 @@ pre-push:
       run: make neva-fmt-check
     lint:
       run: make lint
+    typos:
+      run: make typos
     test-unit:
       run: make test-unit
     vulncheck:
