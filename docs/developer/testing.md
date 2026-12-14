@@ -49,6 +49,11 @@ standard-library boundaries.
 compile, so examples must remain readable, deterministic where their topology
 requires it, and suitable as user documentation.
 
+CI runs the e2e job on every push to `main`. On a pull request it skips the job
+when every changed path is covered by other jobs: documentation, lint and local
+tooling configuration, installers, and Go unit tests with their fixtures.
+`scripts/ci/needs-e2e.sh` owns that list; a path it does not know runs e2e.
+
 ## Benchmarks
 
 Benchmarks have three tiers:
