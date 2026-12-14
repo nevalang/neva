@@ -76,7 +76,8 @@ is an internal error, not a user diagnostic: report it with
 `compiler.NewInternalError`. `Compiler.Compile` and the workspace scanner also
 recover panics and report them as internal errors. Conversely, a malformed user
 program must fail in parser or analyzer with `*compiler.Error` before it reaches
-IR generation.
+IR generation. The content of those errors follows the
+[compiler error policy](./compiler-errors.md).
 
 ## Backends
 
