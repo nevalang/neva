@@ -29,11 +29,6 @@ Follow the [engineering guide](../../AGENTS.md) for repository routing,
 canonical documentation, and validation expectations. Use the matching skill
 for Go, Neva, or review work.
 
-CI also runs [typos](https://github.com/crate-ci/typos) as a spell check over
-the whole repository (`make typos`; install with `cargo install typos-cli` or
-`pip install typos`). Fix the misspelling; add a word to the allowlist in
-`_typos.toml` only if it is a real domain term or a third-party name.
-
 ## Releasing a new version
 
 Follow these steps to publish a new Nevalang release:

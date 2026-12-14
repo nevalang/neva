@@ -1,3 +1,6 @@
+# Spell check config for crate-ci/typos. Fix misspellings; allow a word only
+# if it is a Neva term or a third-party name.
+
 [files]
 extend-exclude = [
   # ANTLR output, not hand-written.
