@@ -3,8 +3,6 @@
 // valid standalone stream program.
 import {
 	lists
-}
-import {
 	streams
 }
 
