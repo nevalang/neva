@@ -207,8 +207,7 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 
 	entity, fileName, err := mod.Entity(ref)
 	if err != nil {
-		var lookupErr *LookupError
-		if errors.As(err, &lookupErr) {
+		if lookupErr, ok := errors.AsType[*LookupError](err); ok {
 			lookupErr.Pkg = entityRef.Pkg
 			if lookupErr.Kind == LookupUnknownPackage {
 				lookupErr.Name = pkgImport.Package

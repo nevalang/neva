@@ -3,6 +3,7 @@ package analyzer
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -222,12 +223,7 @@ func similarEntityHelp(name string, candidates []src.Candidate, wantKinds []src.
 }
 
 func containsKind(kinds []src.EntityKind, kind src.EntityKind) bool {
-	for _, k := range kinds {
-		if k == kind {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(kinds, kind)
 }
 
 // unknownNodeError reports a port address whose node is not declared.
