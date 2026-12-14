@@ -78,7 +78,7 @@ Nevalang adheres to the following key principles:
 2. **Unsafe but efficient runtime**: Runtime assumes program correctness for speed and flexibility.
 3. **Compiler directives**: Powerful but unsafe tools for advanced users and language developers.
 4. **Visual programming ready**: Language design considers future visual programming tools.
-5. **Guiding diagnostics**: Compiler errors explain what broke, where it surfaced, and why the dataflow failed. Each message points to the failed assumption, the expected alternative, and how to proceed, offering structured clues without exposing compiler internals.
+5. **Guiding diagnostics**: Compiler errors explain what broke, where it surfaced, and why the dataflow failed. Each message points to the failed assumption, the expected alternative, and how to proceed, offering structured clues without exposing compiler internals. See the [compiler error policy](./compiler-errors.md).
 
 ## Internal Implementation Q&A
 

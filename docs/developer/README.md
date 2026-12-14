@@ -8,6 +8,7 @@ rules.
 - **[Contributing](./contributing.md)** - Local setup, release flow, and design rationale.
 - **[Runtime Functions](./runtime-functions.md)** - Native component contracts.
 - **[Compiler](./compiler.md)** - Compiler stages and implementation boundaries.
+- **[Compiler Errors](./compiler-errors.md)** - Error message policy.
 - **[Testing](./testing.md)** - Unit, e2e, example, and benchmark coverage.
 - **[Generative AI Policy](./generative-ai-policy.md)** - Contribution
   responsibility for AI-assisted changes.
