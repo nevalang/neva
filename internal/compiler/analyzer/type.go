@@ -20,14 +20,25 @@ func (a Analyzer) analyzeType(def ts.Def, scope src.Scope, params analyzeTypeDef
 		}
 	}
 
-	// Note that we only resolve params. Body is resolved each time there's an expression that refers to it.
-	// We can't resolve body without args. And don't worry about unused bodies. Unused entities are error themselves.
-	resolvedParams, _, err := a.resolver.ResolveParams(def.Params, scope)
+	// Params are resolved first. Their frame is then used to resolve the body, so that every
+	// reference in the definition must exist in scope even if the type is never used.
+	// Resolved body is not stored: it is resolved again, with args, wherever the type is referred to.
+	resolvedParams, frame, err := a.resolver.ResolveParams(def.Params, scope)
 	if err != nil {
 		meta := def.Meta
 		return ts.Def{}, &compiler.Error{
 			Message: err.Error(),
 			Meta:    &meta,
+		}
+	}
+
+	if def.BodyExpr != nil {
+		if _, err := a.resolver.ResolveExprWithFrame(*def.BodyExpr, frame, scope); err != nil {
+			meta := def.BodyExpr.Meta
+			return ts.Def{}, &compiler.Error{
+				Message: err.Error(),
+				Meta:    &meta,
+			}
 		}
 	}
 
