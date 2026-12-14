@@ -146,10 +146,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		scope,
 	)
 	if err != nil {
-		return src.Node{}, foundInterface{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &node.Meta,
-		}
+		return src.Node{}, foundInterface{}, typeResolutionError(err, node.Meta)
 	}
 
 	// Now when we have frame made of parent type parameters constraints
@@ -161,10 +158,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		scope,
 	)
 	if err != nil {
-		return src.Node{}, foundInterface{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &node.Meta,
-		}
+		return src.Node{}, foundInterface{}, typeResolutionError(err, node.Meta)
 	}
 
 	var (
@@ -213,19 +207,15 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		nodeIface.TypeParams.Params,
 		scope,
 	); err != nil {
-		return src.Node{}, foundInterface{}, &compiler.Error{
-			Message: fmt.Sprintf("%s: %s", node.EntityRef.Name, err.Error()),
-			Meta:    &node.Meta,
-		}
+		return src.Node{}, foundInterface{}, nodeTypeArgsError(
+			err, nodeEntity.Kind, &node, nodeIface.TypeParams.Params,
+		)
 	}
 
 	if a.isUnionNode(node) {
 		firstResolvedNodeArg := resolvedNodeArgs[0]
 		if firstResolvedNodeArg.Lit == nil || firstResolvedNodeArg.Lit.Union == nil {
-			return src.Node{}, foundInterface{}, &compiler.Error{
-				Message: "Union<T> expects union type argument",
-				Meta:    &node.Meta,
-			}
+			return src.Node{}, foundInterface{}, unionTypeArgError(node, firstResolvedNodeArg)
 		}
 	}
 
@@ -358,10 +348,7 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 
 	resolvedTypeParamConstr, err := a.resolver.ResolveExpr(versionIface.TypeParams.Params[0].Constr, scope)
 	if err != nil {
-		return src.Interface{}, nil, &compiler.Error{
-			Message: err.Error(),
-			Meta:    entity.Meta(),
-		}
+		return src.Interface{}, nil, typeResolutionError(err, *entity.Meta())
 	}
 
 	if resolvedTypeParamConstr.Lit == nil || resolvedTypeParamConstr.Lit.Struct == nil {
@@ -380,10 +367,7 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 
 	resolvedNodeArg, err := a.resolver.ResolveExpr(resolvedNodeArgs[0], scope)
 	if err != nil {
-		return src.Interface{}, nil, &compiler.Error{
-			Message: err.Error(),
-			Meta:    entity.Meta(),
-		}
+		return src.Interface{}, nil, typeResolutionError(err, firstMeta(node.Meta, *entity.Meta()))
 	}
 
 	if resolvedNodeArg.Lit == nil || resolvedNodeArg.Lit.Struct == nil {
@@ -1238,7 +1222,7 @@ func (a Analyzer) getPossibleSenderTypes( //nolint:cyclop,funlen,gocognit,lll //
 			)
 			//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 			for _, headType := range headTypes {
-				resolvedSelectorType, err := a.getSelectorsSenderType(headType, sender.StructSelector, scope)
+				resolvedSelectorType, err := a.getSelectorsSenderType(headType, sender.StructSelector, scope, sender.Meta)
 				if err != nil {
 					continue
 				}

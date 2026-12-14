@@ -1,16 +1,10 @@
 package analyzer
 
 import (
-	"errors"
-
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
-)
-
-var (
-	ErrInterfaceTypeParams = errors.New("cannot resolve interface type parameters")
 )
 
 type analyzeInterfaceParams struct {
@@ -25,20 +19,14 @@ func (a Analyzer) analyzeInterface(
 	scope src.Scope,
 	params analyzeInterfaceParams,
 ) (src.Interface, *compiler.Error) {
-	resolvedParams, err := a.analyzeTypeParams(iface.TypeParams.Params, scope)
+	resolvedParams, err := a.analyzeTypeParams(iface.TypeParams.Params, scope, iface.Meta)
 	if err != nil {
-		return src.Interface{}, compiler.Error{
-			Message: ErrInterfaceTypeParams.Error(),
-			Meta:    &iface.Meta,
-		}.Wrap(err)
+		return src.Interface{}, err
 	}
 
 	resolvedIO, err := a.analyzeIO(resolvedParams, iface.IO, scope, params)
 	if err != nil {
-		return src.Interface{}, compiler.Error{
-			Message: ErrInterfaceTypeParams.Error(),
-			Meta:    &iface.Meta,
-		}.Wrap(err)
+		return src.Interface{}, err
 	}
 
 	typeParams := src.TypeParams{
@@ -63,32 +51,28 @@ func (a Analyzer) analyzeIO(
 ) (src.IO, *compiler.Error) {
 	if !params.allowEmptyInports && len(io.In) == 0 {
 		return src.IO{}, &compiler.Error{
-			Message: "Interface must have inports",
+			Message: "interface has no inports",
+			Note:    "An interface must declare at least one inport.",
 			Meta:    &io.Meta,
 		}
 	}
 
 	if !params.allowEmptyOutports && len(io.Out) == 0 {
 		return src.IO{}, &compiler.Error{
-			Message: "Interface must have outports",
+			Message: "interface has no outports",
+			Note:    "An interface must declare at least one outport.",
 			Meta:    &io.Meta,
 		}
 	}
 
 	resolvedIn, err := a.analyzePorts(typeParams, io.In, scope)
 	if err != nil {
-		return src.IO{}, compiler.Error{
-			Message: "Invalid inports",
-			Meta:    &io.Meta,
-		}.Wrap(err)
+		return src.IO{}, err
 	}
 
 	resolvedOut, err := a.analyzePorts(typeParams, io.Out, scope)
 	if err != nil {
-		return src.IO{}, compiler.Error{
-			Message: "Invalid outports",
-			Meta:    &io.Meta,
-		}.Wrap(err)
+		return src.IO{}, err
 	}
 
 	return src.IO{
@@ -108,9 +92,7 @@ func (a Analyzer) analyzePorts(
 		port := ports[name]
 		resolvedPort, err := a.analyzePort(params, port, scope)
 		if err != nil {
-			return nil, compiler.Error{
-				Meta: &port.Meta,
-			}.Wrap(err)
+			return nil, err
 		}
 		resolvedPorts[name] = resolvedPort
 	}
@@ -124,13 +106,12 @@ func (a Analyzer) analyzePort(params []ts.Param, port src.Port, scope src.Scope)
 		ts.Def{
 			Params:   params,
 			BodyExpr: &port.TypeExpr,
+			Meta:     port.Meta,
 		},
 		scope, analyzeTypeDefParams{allowEmptyBody: false},
 	)
 	if err != nil {
-		return src.Port{}, compiler.Error{
-			Meta: &port.Meta,
-		}.Wrap(err)
+		return src.Port{}, err
 	}
 
 	return src.Port{

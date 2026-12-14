@@ -18,7 +18,7 @@ func TestAnalyzeNodeRequiresExplicitTypeArgs(t *testing.T) {
 	require.NotNil(t, err)
 	msg := err.Error()
 	require.True(t,
-		strings.Contains(msg, "wrong number of type arguments: want 1, got 0") ||
+		strings.Contains(msg, "component `Generic` takes 1 type argument, but 0 were given") ||
 			strings.Contains(msg, "Referenced node not found"),
 		"unexpected analyzer error: %s", msg,
 	)

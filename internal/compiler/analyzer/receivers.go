@@ -171,13 +171,13 @@ func (a Analyzer) analyzePortAddrReceiver(
 		}
 
 		if err := a.resolver.IsSubtypeOf(*resolvedSenderType, typeExpr, scope); err != nil {
-			return &compiler.Error{
-				Message: fmt.Sprintf(
-					"Incompatible types: %v -> %v: %v",
-					analyzedSenders[senderIndex], portAddr, err.Error(),
-				),
-				Meta: &portAddr.Meta,
-			}
+			return typeMismatchError(err, &mismatchContext{
+				meta:     firstMeta(analyzedSenders[senderIndex].Meta, portAddr.Meta),
+				from:     senderText(analyzedSenders[senderIndex]),
+				to:       portAddrText(resolvedPortAddr),
+				fromType: *resolvedSenderType,
+				toType:   typeExpr,
+			})
 		}
 	}
 
@@ -286,14 +286,37 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 			}
 		}
 
-		if err := a.resolver.IsSubtypeOf(*resolvedSenderType, chainHeadType, scope); err != nil {
-			return src.Connection{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Incompatible types: %v -> %v: %v",
-					analyzedSenders[senderIndex], chainHeadSender, err.Error(),
-				),
-				Meta: &chainedConn.Meta,
+		// A selector head reads a field of the sender: check the field itself first,
+		// because the head's input type is only a synthetic struct.
+		if chainHeadSender.PortAddr == nil && len(chainHeadSender.StructSelector) > 0 {
+			_, selectorErr := a.getSelectorsSenderType(
+				*resolvedSenderType,
+				chainHeadSender.StructSelector,
+				scope,
+				firstMeta(chainHeadSender.Meta, chainedConn.Meta),
+			)
+			if selectorErr != nil {
+				return src.Connection{}, selectorErr
 			}
+		}
+
+		if err := a.resolver.IsSubtypeOf(*resolvedSenderType, chainHeadType, scope); err != nil {
+			// The head may omit its port name; show the port the sender is sent to.
+			headText := senderText(chainHeadSender)
+			if chainHeadSender.PortAddr != nil {
+				resolvedHead, _, _, headErr := a.getNodeInportType(*chainHeadSender.PortAddr, nodes, nodesIfaces, scope)
+				if headErr == nil {
+					headText = portAddrText(resolvedHead)
+				}
+			}
+
+			return src.Connection{}, typeMismatchError(err, &mismatchContext{
+				meta:     firstMeta(analyzedSenders[senderIndex].Meta, chainedConn.Meta),
+				from:     senderText(analyzedSenders[senderIndex]),
+				to:       headText,
+				fromType: *resolvedSenderType,
+				toType:   chainHeadType,
+			})
 		}
 	}
 
@@ -387,10 +410,7 @@ func (a Analyzer) getReceiverPortType(
 			scope,
 		)
 		if err != nil {
-			return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &receiverSide.Meta,
-			}
+			return src.PortAddr{}, ts.Expr{}, false, typeResolutionError(err, receiverSide.Meta)
 		}
 
 		return receiverSide, resolvedOutportType, outport.IsArray, nil

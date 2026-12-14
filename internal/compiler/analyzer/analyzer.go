@@ -213,7 +213,7 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		resolvedTypeDef, err := a.analyzeType(
 			entity.Type,
 			scope,
-			analyzeTypeDefParams{allowEmptyBody: isStd},
+			analyzeTypeDefParams{allowEmptyBody: isStd, name: entityName},
 		)
 		if err != nil {
 			meta := entity.Type.Meta
