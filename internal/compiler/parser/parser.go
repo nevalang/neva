@@ -4,9 +4,7 @@ package parser
 
 import (
 	"cmp"
-	"fmt"
 	"maps"
-	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -123,13 +121,9 @@ func walkTree(listener antlr.ParseTreeListener, tree antlr.ParseTree) (err *comp
 				err = compilerErr
 				return
 			}
-			err = &compiler.Error{
-				Message: fmt.Sprintf(
-					"%v: %v",
-					e,
-					string(debug.Stack()),
-				),
-			}
+			// The listener panics only on a parse tree the grammar never
+			// produces, which is a compiler bug.
+			err = compiler.NewInternalErrorFromPanic(e)
 		}
 	}()
 

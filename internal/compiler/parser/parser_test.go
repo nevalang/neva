@@ -59,7 +59,7 @@ func TestParser_ParseFile_SingleSenderMultipleExpressionRejected(t *testing.T) {
 
 	require.Empty(t, got.Entities)
 	require.NotNil(t, err)
-	require.Contains(t, err.Message, "Multiple sender expression must contain at least two senders")
+	require.Contains(t, err.Message, "list of senders has only one sender")
 }
 
 // List, dict and struct literals have no type of their own, so they must not reach
@@ -85,12 +85,11 @@ func TestParser_ParseFile_ComplexLiteralSendersRejected(t *testing.T) {
 			_, err := p.parseFile(location.ModRef, location.Package, location.Filename, text)
 
 			require.NotNil(t, err)
-			require.Equal(
-				t,
-				"List, dict and struct literals cannot be used as network senders; "+
-					"declare a constant and send it with $<name>",
-				err.Message,
-			)
+			require.Equal(t, "list, dict and struct literals can't be used as senders", err.Message)
+			require.Equal(t, []string{
+				"declare it: `const name type = <literal>`",
+				"send it by name: `$name -> ...`",
+			}, err.Help)
 			require.NotNil(t, err.Meta)
 			require.Equal(t, test.text, err.Meta.Text)
 		})
@@ -137,7 +136,8 @@ func TestParser_ParseFile_RejectsMultipleImportStatements(t *testing.T) {
 	`))
 
 	require.NotNil(t, err)
-	require.Equal(t, "file must contain at most one import statement", err.Message)
+	require.Equal(t, "file has more than one `import` block", err.Message)
+	require.Equal(t, []string{"move these imports into the first `import` block"}, err.Help)
 }
 
 func TestParser_ParseFile_AllowsCompactImportBlock(t *testing.T) {
@@ -274,8 +274,8 @@ func TestParser_ParseFile_ReservedArrayBypassIdx(t *testing.T) {
 
 	_, err := p.parseFile(location.ModRef, location.Package, location.Filename, text)
 	require.NotNil(t, err)
-	require.Contains(t, err.Message, "reserved by the compiler")
-	require.Contains(t, err.Message, "maximum allowed index is 254")
+	require.Equal(t, "port index `255` is reserved", err.Message)
+	require.Contains(t, err.Note, "range from 0 to 254")
 }
 
 func TestParser_ParseFile_LonelyPorts(t *testing.T) {
@@ -484,7 +484,7 @@ func TestParser_ParseFile_EntityCommentsUnknownPortFails(t *testing.T) {
 	p := New()
 	_, err := p.parseFile(location.ModRef, location.Package, location.Filename, text)
 	require.NotNil(t, err)
-	require.Contains(t, err.Message, "unknown @inport reference")
+	require.Contains(t, err.Message, "`@inport` refers to inport `missing`, which is not declared")
 }
 
 func TestParser_ParseFile_EntityCommentsAnonymousInterfacePorts(t *testing.T) {
@@ -516,7 +516,7 @@ func TestParser_ParseFile_EntityCommentsAnonymousPortMarkerRequiresAnonymousPort
 	p := New()
 	_, err := p.parseFile(location.ModRef, location.Package, location.Filename, text)
 	require.NotNil(t, err)
-	require.Contains(t, err.Message, "'_' may document only a single anonymous port")
+	require.Contains(t, err.Message, "`@inport _` has no single unnamed port to refer to")
 }
 
 func TestParser_ParseFile_Directives(t *testing.T) {
@@ -633,23 +633,23 @@ func TestParser_ParseFile_InvalidDirectiveSyntax(t *testing.T) {
 	}{
 		"unknown directive": {
 			source:  "#unknown\ndef C() ()\n",
-			message: "unknown compiler directive #unknown",
+			message: "unknown directive `#unknown`",
 		},
 		"missing identifier": {
 			source:  "#extern\ndef C() ()\n",
-			message: "#extern requires an identifier argument",
+			message: "directive `#extern` needs a name",
 		},
 		"non-identifier argument": {
 			source:  "#bind(list<int>)\ndef C() ()\n",
-			message: "#bind requires an identifier argument",
+			message: "directive `#bind` needs a name",
 		},
 		"unexpected autoports argument": {
 			source:  "#autoports(value)\ndef C() ()\n",
-			message: "#autoports does not accept an argument",
+			message: "directive `#autoports` has an argument",
 		},
 		"missing type expression": {
 			source:  "#bind_type()\ndef C() ()\n",
-			message: "mismatched input ')' expecting",
+			message: "unexpected `)`, expected a type",
 		},
 	}
 
@@ -1312,7 +1312,7 @@ func TestTreeShapeListener_ParseReceiverSide_NilContextReturnsCompilerError(t *t
 	receivers, err := listener.parseReceiverSide(nil)
 	require.Nil(t, receivers)
 	require.NotNil(t, err)
-	require.Equal(t, "missing receiver side", err.Message)
+	require.Equal(t, "internal compiler error: connection has no receiver side", err.Message)
 	require.NotNil(t, err.Meta)
 	require.Equal(t, location, err.Meta.Location)
 }

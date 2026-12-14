@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/nevalang/neva/internal/compiler"
@@ -33,7 +35,7 @@ func (s *treeShapeListener) parseLeadingComments(
 	}
 
 	textBuf := make([]string, 0, len(lines))
-	for _, line := range lines {
+	for idx, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" {
 			s.flushTextBlock(comments, textBuf)
@@ -50,7 +52,7 @@ func (s *treeShapeListener) parseLeadingComments(
 		textBuf = textBuf[:0]
 
 		tagName, tagValue := splitTag(trimmed[1:])
-		if err := s.consumeTag(comments, ports, startLine, tagName, tagValue); err != nil {
+		if err := s.consumeTag(comments, ports, startLine+idx, tagName, tagValue); err != nil {
 			return nil, err
 		}
 	}
@@ -74,7 +76,7 @@ func (s *treeShapeListener) parseLeadingComments(
 func (s *treeShapeListener) consumeTag(
 	comments *src.Comments,
 	ports *src.IO,
-	startLine int,
+	tagLine int,
 	tagName string,
 	tagValue string,
 ) *compiler.Error {
@@ -82,32 +84,52 @@ func (s *treeShapeListener) consumeTag(
 	case "inport":
 		portName, desc := splitFirstWord(tagValue)
 		if portName == "" {
-			return s.commentParseError("invalid @inport tag: port name is required", startLine)
+			return s.commentParseError(
+				"`@inport` tag has no port name",
+				"A port tag is written `@inport name description`.",
+				[]string{"write the port name after the tag: `@inport name description`"},
+				tagLine,
+			)
 		}
 		if ports != nil {
 			var err *compiler.Error
-			portName, err = s.resolveCommentPortReference(ports.In, portName, "inport", startLine)
+			portName, err = s.resolveCommentPortReference(ports.In, portName, "inport", tagLine)
 			if err != nil {
 				return err
 			}
 			if _, ok := ports.In[portName]; !ok {
-				return s.commentParseError("unknown @inport reference: "+portName, startLine)
+				return s.commentParseError(
+					fmt.Sprintf("`@inport` refers to inport %#q, which is not declared", portName),
+					"A port tag must name a port of the declaration right below the comment.",
+					declaredPortsHelp(ports.In, "inport"),
+					tagLine,
+				)
 			}
 		}
 		comments.Inports[portName] = desc
 	case "outport":
 		portName, desc := splitFirstWord(tagValue)
 		if portName == "" {
-			return s.commentParseError("invalid @outport tag: port name is required", startLine)
+			return s.commentParseError(
+				"`@outport` tag has no port name",
+				"A port tag is written `@outport name description`.",
+				[]string{"write the port name after the tag: `@outport name description`"},
+				tagLine,
+			)
 		}
 		if ports != nil {
 			var err *compiler.Error
-			portName, err = s.resolveCommentPortReference(ports.Out, portName, "outport", startLine)
+			portName, err = s.resolveCommentPortReference(ports.Out, portName, "outport", tagLine)
 			if err != nil {
 				return err
 			}
 			if _, ok := ports.Out[portName]; !ok {
-				return s.commentParseError("unknown @outport reference: "+portName, startLine)
+				return s.commentParseError(
+					fmt.Sprintf("`@outport` refers to outport %#q, which is not declared", portName),
+					"A port tag must name a port of the declaration right below the comment.",
+					declaredPortsHelp(ports.Out, "outport"),
+					tagLine,
+				)
 			}
 		}
 		comments.Outports[portName] = desc
@@ -130,7 +152,7 @@ func (s *treeShapeListener) resolveCommentPortReference(
 	ports map[string]src.Port,
 	portName string,
 	tagName string,
-	startLine int,
+	tagLine int,
 ) (string, *compiler.Error) {
 	if portName != "_" {
 		return portName, nil
@@ -143,8 +165,10 @@ func (s *treeShapeListener) resolveCommentPortReference(
 	}
 
 	return "", s.commentParseError(
-		"invalid @"+tagName+" _: '_' may document only a single anonymous port",
-		startLine,
+		fmt.Sprintf("`@%s _` has no single unnamed port to refer to", tagName),
+		"`_` stands for the single unnamed port of a side; every other port is documented by its name.",
+		[]string{fmt.Sprintf("write the port name instead: `@%s name description`", tagName)},
+		tagLine,
 	)
 }
 
@@ -204,13 +228,36 @@ func splitFirstWord(text string) (string, string) {
 	return name, rest
 }
 
-func (s *treeShapeListener) commentParseError(message string, line int) *compiler.Error {
+// declaredPortsHelp suggests the ports a tag can refer to.
+func declaredPortsHelp(ports map[string]src.Port, tagName string) []string {
+	names := make([]string, 0, len(ports))
+	for name := range ports {
+		if name != "" {
+			names = append(names, fmt.Sprintf("`@%s %s`", tagName, name))
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	sort.Strings(names)
+	return []string{"use a declared port: " + strings.Join(names, ", ")}
+}
+
+// commentParseError reports a problem in the tag on the given line. It points
+// at the `@` of the tag.
+func (s *treeShapeListener) commentParseError(message, note string, help []string, line int) *compiler.Error {
+	column := 0
+	if line >= 1 && line <= len(s.sourceLines) {
+		column = max(strings.Index(s.sourceLines[line-1], "@"), 0)
+	}
 	return &compiler.Error{
 		Message: message,
+		Note:    note,
+		Help:    help,
 		Meta: &core.Meta{
 			Start: core.Position{
 				Line:   line,
-				Column: 0,
+				Column: column,
 			},
 			Location: core.Location{
 				ModRef:   s.loc.ModRef,

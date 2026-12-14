@@ -12,7 +12,7 @@ import (
 func (p Parser) ParseManifest(raw []byte) (src.ModuleManifest, error) {
 	var manifest src.ModuleManifest
 	if err := yaml.Unmarshal(raw, &manifest); err != nil {
-		return src.ModuleManifest{}, fmt.Errorf("yaml unmarshal: %w", err)
+		return src.ModuleManifest{}, fmt.Errorf("manifest is not valid yaml: %w", err)
 	}
 	return processParsedManifest(manifest), nil
 }

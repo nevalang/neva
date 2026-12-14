@@ -14,7 +14,9 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:15:11: error: List, dict and struct literals cannot be used as network senders; "+
-			"declare a constant and send it with $<name>",
+		"main/main.neva:15:11: error: list, dict and struct literals can't be used as senders\n"+
+			"  note: Only a constant has a declared type, so these literals must be declared as constants first.\n"+
+			"  help: declare it: `const name type = <literal>`\n"+
+			"  help: send it by name: `$name -> ...`",
 	)
 }
