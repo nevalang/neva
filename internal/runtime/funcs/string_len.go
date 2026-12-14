@@ -2,7 +2,6 @@ package funcs
 
 import (
 	"context"
-	"unicode/utf8"
 
 	"github.com/nevalang/neva/internal/runtime"
 	"github.com/nevalang/neva/internal/runtime/messages"
@@ -31,7 +30,7 @@ func (p stringlen) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Conte
 				return
 			}
 
-			l := utf8.RuneCountInString(dataMsg.Str())
+			l := messages.StringLen(dataMsg)
 
 			// The number is derived from the message just read, so it carries it as its cause.
 			if !resOut.Send(ctx, messages.NewIntMsg(int64(l)), dataMsg) {

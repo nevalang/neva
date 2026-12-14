@@ -27,18 +27,22 @@ func TestStringLenKeepsTheInputCause(t *testing.T) {
 	tracer := runtime.TracerFromIO(io)
 	cause := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "data"}, messages.NewStringMsg("héllo"), dataIn)
 
+	// The send records its trace hop after it hands the message over, so the
+	// handler is stopped before the trace is read.
+	var out runtime.OrderedMsg
 	select {
-	case out := <-resOut:
-		if !messages.Equal(out.Msg, messages.NewIntMsg(5)) {
-			t.Fatalf("payload = %v, want 5", out)
-		}
-		assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{cause})
+	case out = <-resOut:
 	case <-time.After(time.Second):
 		t.Fatal("timeout waiting result")
 	}
 
 	cancel()
 	<-done
+
+	if !messages.Equal(out.Msg, messages.NewIntMsg(5)) {
+		t.Fatalf("payload = %v, want 5", out)
+	}
+	assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{cause})
 }
 
 func TestMapLenKeepsTheInputCause(t *testing.T) {
@@ -56,16 +60,18 @@ func TestMapLenKeepsTheInputCause(t *testing.T) {
 	cause := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "data"},
 		messages.NewDictMsg(map[string]messages.Msg{"a": messages.NewIntMsg(1), "b": messages.NewIntMsg(2)}), dataIn)
 
+	var out runtime.OrderedMsg
 	select {
-	case out := <-resOut:
-		if !messages.Equal(out.Msg, messages.NewIntMsg(2)) {
-			t.Fatalf("payload = %v, want 2", out)
-		}
-		assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{cause})
+	case out = <-resOut:
 	case <-time.After(time.Second):
 		t.Fatal("timeout waiting result")
 	}
 
 	cancel()
 	<-done
+
+	if !messages.Equal(out.Msg, messages.NewIntMsg(2)) {
+		t.Fatalf("payload = %v, want 2", out)
+	}
+	assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{cause})
 }
