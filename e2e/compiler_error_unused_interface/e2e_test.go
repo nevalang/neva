@@ -13,6 +13,6 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:5:10: private interface 'IUnused' is never used; use it in this package, export it with 'pub', or remove it",
+		"main/main.neva:5:10: error: private interface `IUnused` is never used",
 	)
 }

@@ -49,6 +49,8 @@ func validateUnused(pkg src.Package) *compiler.Error {
 
 	return &compiler.Error{
 		Message: first.message,
+		Note:    first.note,
+		Help:    first.help,
 		Meta:    &first.meta,
 	}
 }
@@ -99,7 +101,8 @@ func fileUnusedProblems(
 		problems = append(problems, unusedProblem{
 			fileName: fileName,
 			meta:     file.Imports[alias].Meta,
-			message:  fmt.Sprintf("import '%s' is never used; remove it", alias),
+			message:  fmt.Sprintf("import %#q is never used", alias),
+			help:     []string{"remove it"},
 		})
 	}
 
@@ -114,11 +117,7 @@ func fileUnusedProblems(
 		if _, ok := usedEntities[entityName]; ok {
 			continue
 		}
-		problems = append(problems, unusedProblem{
-			fileName: fileName,
-			meta:     *entity.Meta(),
-			message:  unusedEntityMessage(entity.Kind, entityName),
-		})
+		problems = append(problems, unusedEntityProblem(fileName, &entity, entityName))
 	}
 
 	return problems
@@ -127,6 +126,8 @@ func fileUnusedProblems(
 type unusedProblem struct {
 	fileName string
 	message  string
+	note     string
+	help     []string
 	meta     core.Meta
 }
 
@@ -143,23 +144,28 @@ func (p *unusedProblem) before(other *unusedProblem) bool {
 	return p.message < other.message
 }
 
-func unusedEntityMessage(kind src.EntityKind, name string) string {
-	var kindName string
-	switch kind {
+func unusedEntityProblem(fileName string, entity *src.Entity, name string) unusedProblem {
+	var kindName, keyword string
+	switch entity.Kind {
 	case src.TypeEntity:
-		kindName = "type"
+		kindName, keyword = "type", "type"
 	case src.ConstEntity:
-		kindName = "const"
+		kindName, keyword = "constant", "const"
 	case src.InterfaceEntity:
-		kindName = "interface"
+		kindName, keyword = "interface", "interface"
 	case src.ComponentEntity:
-		kindName = "component"
+		kindName, keyword = "component", "def"
 	}
-	return fmt.Sprintf(
-		"private %s '%s' is never used; use it in this package, export it with 'pub', or remove it",
-		kindName,
-		name,
-	)
+	return unusedProblem{
+		fileName: fileName,
+		meta:     *entity.Meta(),
+		message:  fmt.Sprintf("private %s %#q is never used", kindName, name),
+		note:     "Every entity without `pub` must be used in its own package.",
+		help: []string{
+			fmt.Sprintf("export it: `pub %s %s`", keyword, name),
+			"remove it",
+		},
+	}
 }
 
 // entityRefCollector records the package entities and import aliases that one

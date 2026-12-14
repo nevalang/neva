@@ -13,6 +13,6 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:1:6: private const 'unused' is never used; use it in this package, export it with 'pub', or remove it",
+		"main/main.neva:1:6: error: private constant `unused` is never used",
 	)
 }

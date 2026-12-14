@@ -13,6 +13,6 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:2:1: import 'fmt' is never used; remove it",
+		"main/main.neva:2:1: error: import `fmt` is never used",
 	)
 }

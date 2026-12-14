@@ -41,7 +41,7 @@ func TestValidateUnusedReportsUnusedDeclarations(t *testing.T) {
 def Main(start any) (stop any) {
 	:start -> :stop
 }`,
-			message:  "import 'fmt' is never used; remove it",
+			message:  "import `fmt` is never used",
 			wantLine: 2,
 		},
 		{
@@ -51,7 +51,7 @@ def Main(start any) (stop any) {
 def Main(start any) (stop any) {
 	:start -> :stop
 }`,
-			message:  "private type 'X' is never used; use it in this package, export it with 'pub', or remove it",
+			message:  "private type `X` is never used",
 			wantLine: 1,
 		},
 		{
@@ -61,7 +61,7 @@ def Main(start any) (stop any) {
 def Main(start any) (stop any) {
 	:start -> :stop
 }`,
-			message:  "private const 'x' is never used; use it in this package, export it with 'pub', or remove it",
+			message:  "private constant `x` is never used",
 			wantLine: 1,
 		},
 		{
@@ -71,7 +71,7 @@ def Main(start any) (stop any) {
 def Main(start any) (stop any) {
 	:start -> :stop
 }`,
-			message:  "private interface 'IFoo' is never used; use it in this package, export it with 'pub', or remove it",
+			message:  "private interface `IFoo` is never used",
 			wantLine: 1,
 		},
 		{
@@ -83,7 +83,7 @@ def Main(start any) (stop any) {
 def Foo(data any) (res any) {
 	:data -> :res
 }`,
-			message:  "private component 'Foo' is never used; use it in this package, export it with 'pub', or remove it",
+			message:  "private component `Foo` is never used",
 			wantLine: 5,
 		},
 	}
@@ -259,7 +259,7 @@ pub def Pass<T>(data T) (res T) {
 	require.NotNil(t, err)
 	require.Equal(
 		t,
-		"private type 'T' is never used; use it in this package, export it with 'pub', or remove it",
+		"private type `T` is never used",
 		err.Message,
 	)
 }
@@ -283,7 +283,7 @@ def Loop(data any) (res any) {
 	require.NotNil(t, err)
 	require.Equal(
 		t,
-		"private type 'List' is never used; use it in this package, export it with 'pub', or remove it",
+		"private type `List` is never used",
 		err.Message,
 	)
 }
@@ -309,7 +309,7 @@ def Outer(data any) (res any) {
 	require.NotNil(t, err)
 	require.Equal(
 		t,
-		"private component 'Outer' is never used; use it in this package, export it with 'pub', or remove it",
+		"private component `Outer` is never used",
 		err.Message,
 	)
 }
@@ -353,7 +353,7 @@ pub def Foo(data any) (res any) {
 		err := validateUnused(pkg)
 
 		require.NotNil(t, err)
-		require.Equal(t, "import 'fmt' is never used; remove it", err.Message)
+		require.Equal(t, "import `fmt` is never used", err.Message)
 		require.Equal(t, "b.neva", err.Meta.Location.Filename)
 	})
 }
@@ -376,8 +376,28 @@ type Later int`,
 		require.NotNil(t, err)
 		require.Equal(
 			t,
-			"private type 'Late' is never used; use it in this package, export it with 'pub', or remove it",
+			"private type `Late` is never used",
 			err.Message,
 		)
 	}
+}
+
+// An unused private entity explains the rule and shows the code that exports it.
+func TestValidateUnusedNoteAndHelp(t *testing.T) {
+	pkg := parseTestPackage(t, map[string]string{
+		"main.neva": `def Main(start any) (stop any) {
+	:start -> :stop
+}
+
+def Foo(data any) (res any) {
+	:data -> :res
+}`,
+	})
+
+	err := validateUnused(pkg)
+
+	require.NotNil(t, err)
+	require.Equal(t, "private component `Foo` is never used", err.Message)
+	require.Equal(t, "Every entity without `pub` must be used in its own package.", err.Note)
+	require.Equal(t, []string{"export it: `pub def Foo`", "remove it"}, err.Help)
 }
