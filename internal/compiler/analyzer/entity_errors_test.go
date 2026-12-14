@@ -64,7 +64,7 @@ func TestMainSpecificPkgValidation(t *testing.T) {
 				"Main": {
 					Kind:      src.ComponentEntity,
 					IsPublic:  true,
-					Component: []src.Component{{Meta: componentMeta, Interface: src.Interface{IO: validIO}}},
+					Component: []src.Component{{Meta: componentMeta, IO: validIO}},
 				},
 			},
 			wantMessage: "component `Main` is exported with `pub`",
@@ -77,7 +77,7 @@ func TestMainSpecificPkgValidation(t *testing.T) {
 			entities: map[string]src.Entity{
 				"Main": {
 					Kind:      src.ComponentEntity,
-					Component: []src.Component{{Meta: componentMeta, Interface: src.Interface{IO: validIO}}},
+					Component: []src.Component{{Meta: componentMeta, IO: validIO}},
 				},
 				"Limit": {Kind: src.ConstEntity, IsPublic: true, Const: src.Const{Meta: typeMeta}},
 			},
@@ -212,10 +212,10 @@ func TestAnalyzeComponentExternWithBody(t *testing.T) {
 	externMeta := core.Meta{Start: core.Position{Line: 2, Column: 0}}
 	component := src.Component{
 		Directives: src.Directives{{Extern: &src.ExternDirective{Ref: "x"}, Meta: externMeta}},
-		Interface: src.Interface{IO: src.IO{
+		IO: src.IO{
 			In:  map[string]src.Port{"data": anyPort(&core.Meta{})},
 			Out: map[string]src.Port{"res": anyPort(&core.Meta{})},
-		}},
+		},
 		Nodes: map[string]src.Node{"n": {}},
 	}
 
@@ -238,10 +238,10 @@ func TestAnalyzeComponentRequiresInportsAndNetwork(t *testing.T) {
 
 	t.Run("no inports", func(t *testing.T) {
 		component := src.Component{
-			Interface: src.Interface{IO: src.IO{
+			IO: src.IO{
 				Out:  map[string]src.Port{"res": anyPort(&core.Meta{})},
 				Meta: meta,
-			}},
+			},
 		}
 
 		_, err := testAnalyzer(t).analyzeComponent("Foo", component, scope)
@@ -255,10 +255,10 @@ func TestAnalyzeComponentRequiresInportsAndNetwork(t *testing.T) {
 
 	t.Run("no network", func(t *testing.T) {
 		component := src.Component{
-			Interface: src.Interface{IO: src.IO{
+			IO: src.IO{
 				In:  map[string]src.Port{"data": anyPort(&core.Meta{})},
 				Out: map[string]src.Port{"res": anyPort(&core.Meta{})},
-			}},
+			},
 			Meta: meta,
 		}
 

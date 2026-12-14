@@ -141,7 +141,7 @@ func validateCommentPortsAreComplete(owner string, comments *src.Comments, entit
 			continue
 		}
 
-		return undocumentedPortError(owner, "inport", portName, ptr(entityIO.In[portName]))
+		return undocumentedPortError(owner, "inport", portName, new(entityIO.In[portName]))
 	}
 
 	for _, portName := range slices.Sorted(maps.Keys(entityIO.Out)) {
@@ -149,7 +149,7 @@ func validateCommentPortsAreComplete(owner string, comments *src.Comments, entit
 			continue
 		}
 
-		return undocumentedPortError(owner, "outport", portName, ptr(entityIO.Out[portName]))
+		return undocumentedPortError(owner, "outport", portName, new(entityIO.Out[portName]))
 	}
 
 	return nil
@@ -163,5 +163,3 @@ func undocumentedPortError(owner, portKind, portName string, port *src.Port) *co
 		Meta:    &port.Meta,
 	}
 }
-
-func ptr[T any](v T) *T { return &v }
