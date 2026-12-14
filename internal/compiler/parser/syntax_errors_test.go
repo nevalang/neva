@@ -188,7 +188,7 @@ func TestParser_SyntaxErrors(t *testing.T) {
 			source:  "def Main(start any) (stop any) {\n\t:start -> :stop;\n}\n",
 			pos:     core.Position{Line: 2, Column: 16},
 			message: "unexpected character `;`",
-			note:    "Neva has no statement terminators: a statement ends at the end of its line.",
+			note:    "Neva doesn't use `;`: a line break ends a declaration, a node, or a connection.",
 			help:    []string{"remove `;`"},
 		},
 		{
@@ -244,7 +244,7 @@ func TestParser_SyntaxErrors(t *testing.T) {
 			pos:     core.Position{Line: 1, Column: 9},
 			message: "missing port list before `{`",
 			note:    "A component declares inports and outports: `def Name(inports) (outports) { ... }`.",
-			help:    []string{"add the port list, `()` if there are none: `def Main(start any) (stop any) {`"},
+			help:    []string{"add the inports and outports: `def Main(start any) (stop any) {`"},
 		},
 		{
 			name:    "component without outports",
@@ -252,7 +252,7 @@ func TestParser_SyntaxErrors(t *testing.T) {
 			pos:     core.Position{Line: 1, Column: 20},
 			message: "missing port list before `{`",
 			note:    "A component declares inports and outports: `def Name(inports) (outports) { ... }`.",
-			help:    []string{"add the port list, `()` if there are none: `def Main(start any) (stop any) {`"},
+			help:    []string{"add the inports and outports: `def Main(start any) (stop any) {`"},
 		},
 		{
 			name:    "constant without equals sign",

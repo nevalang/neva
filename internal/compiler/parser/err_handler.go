@@ -89,7 +89,7 @@ func describeLexerError(msg string) *compiler.Error {
 	if char == ';' {
 		return &compiler.Error{
 			Message: "unexpected character `;`",
-			Note:    "Neva has no statement terminators: a statement ends at the end of its line.",
+			Note:    "Neva doesn't use `;`: a line break ends a declaration, a node, or a connection.",
 			Help:    []string{"remove `;`"},
 		}
 	}
@@ -341,7 +341,7 @@ func syntaxPorts(problem *syntaxProblem) *compiler.Error {
 		return &compiler.Error{
 			Message: "missing port list before `{`",
 			Note:    "A component declares inports and outports: `def Name(inports) (outports) { ... }`.",
-			Help:    []string{"add the port list, `()` if there are none: `def Main(start any) (stop any) {`"},
+			Help:    []string{"add the inports and outports: `def Main(start any) (stop any) {`"},
 		}
 	case has(problem.expected, tokRParen) && has(problem.expected, tokComma):
 		diag := &compiler.Error{
