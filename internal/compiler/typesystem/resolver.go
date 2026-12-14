@@ -141,8 +141,14 @@ func (r Resolver) CheckArgsCompatibility(args []Expr, params []Param, scope Scop
 			resolvedSup,
 			TerminatorParams{Scope: scope},
 		); err != nil {
-			//nolint:wrapcheck // The checker error is the user-facing subtype diagnostic.
-			return err
+			return &Error{
+				Kind:  ErrIncompatArg,
+				Name:  param.Name,
+				Got:   &resolvedSub,
+				Want:  &resolvedSup,
+				Meta:  arg.Meta,
+				Cause: err,
+			}
 		}
 	}
 
@@ -166,7 +172,7 @@ func (r Resolver) resolveExpr(
 	trace *Trace, // how did we get here
 ) (Expr, error) {
 	if err := r.validator.Validate(expr); err != nil {
-		return Expr{}, &Error{Kind: ErrInvalidExpr, Got: &expr, Cause: err}
+		return Expr{}, &Error{Kind: ErrInvalidExpr, Got: &expr, Meta: expr.Meta, Cause: err}
 	}
 
 	if expr.Lit != nil {
@@ -184,13 +190,13 @@ func (r Resolver) resolveLitExpr(
 ) (Expr, error) {
 	switch expr.Lit.Type() {
 	case EmptyLitType:
-		return Expr{}, &Error{Kind: ErrInvalidExpr, Got: expr}
+		return Expr{}, &Error{Kind: ErrInvalidExpr, Got: expr, Meta: expr.Meta}
 	case UnionLitType:
 		return r.resolveUnionLitExpr(expr, scope, frame, trace)
 	case StructLitType:
 		return r.resolveStructLitExpr(expr, scope, frame, trace)
 	default:
-		return Expr{}, &Error{Kind: ErrInvalidExpr, Got: expr}
+		return Expr{}, &Error{Kind: ErrInvalidExpr, Got: expr, Meta: expr.Meta}
 	}
 }
 
@@ -214,7 +220,7 @@ func (r Resolver) resolveUnionLitExpr(
 		}
 		resolvedEl, err := r.resolveExpr(*unionEl, scope, frame, trace)
 		if err != nil {
-			return Expr{}, &Error{Kind: ErrUnionUnresolvedEl, Name: unionElName, Cause: err}
+			return Expr{}, &Error{Kind: ErrUnionUnresolvedEl, Name: unionElName, Meta: unionEl.Meta, Cause: err}
 		}
 		resolvedUnion[unionElName] = &resolvedEl
 	}
@@ -238,7 +244,12 @@ func (r Resolver) resolveStructLitExpr(
 		}
 		resolvedFieldExpr, err := r.resolveExpr(expr.Lit.Struct[field], scope, frame, &newTrace)
 		if err != nil {
-			return Expr{}, &Error{Kind: ErrRecFieldUnresolved, Name: field, Cause: err}
+			return Expr{}, &Error{
+				Kind:  ErrRecFieldUnresolved,
+				Name:  field,
+				Meta:  expr.Lit.Struct[field].Meta,
+				Cause: err,
+			}
 		}
 		resolvedStruct[field] = resolvedFieldExpr
 	}
@@ -252,19 +263,21 @@ func (r Resolver) resolveInstExpr(
 	frame map[string]Def,
 	trace *Trace,
 ) (Expr, error) {
-	def, scopeWhereDefFound, err := r.getDef(expr.Inst.Ref, frame, scope)
+	def, scopeWhereDefFound, err := r.getDef(expr.Inst.Ref, expr.Meta, frame, scope)
 	if err != nil {
 		return Expr{}, err
 	}
 
 	if err := r.validator.ValidateDef(def); err != nil {
-		return Expr{}, &Error{Kind: ErrInvalidDef, Name: expr.Inst.Ref.String(), Cause: err}
+		return Expr{}, &Error{Kind: ErrInvalidDef, Name: expr.Inst.Ref.String(), Meta: expr.Meta, Cause: err}
 	}
 
 	if len(def.Params) != len(expr.Inst.Args) { // args must not be > than params to avoid bad case with constraint.
 		return Expr{}, &Error{
 			Kind:      ErrInstArgsCount,
 			Name:      expr.Inst.Ref.String(),
+			Got:       expr,
+			Meta:      expr.Meta,
 			GotCount:  len(expr.Inst.Args),
 			WantCount: len(def.Params),
 		}
@@ -277,7 +290,7 @@ func (r Resolver) resolveInstExpr(
 
 	reachedRecursiveBackEdge, err := r.terminator.ShouldTerminate(newTrace, scope)
 	if err != nil {
-		return Expr{}, &Error{Kind: ErrTerminator, Cause: err}
+		return Expr{}, &Error{Kind: ErrTerminator, Meta: expr.Meta, Cause: err}
 	} else if reachedRecursiveBackEdge {
 		// Keep the reference instead of expanding its definition again. The
 		// surrounding resolved type will point back to this recursive position.
@@ -305,7 +318,7 @@ func (r Resolver) resolveInstArgs(
 		param := &params[i]
 		resolvedArg, err := r.resolveExpr(args[i], scope, frame, newTrace)
 		if err != nil {
-			return nil, nil, &Error{Kind: ErrUnresolvedArg, Got: &args[i], Cause: err}
+			return nil, nil, &Error{Kind: ErrUnresolvedArg, Got: &args[i], Meta: args[i].Meta, Cause: err}
 		}
 
 		newFrame[param.Name] = Def{BodyExpr: &resolvedArg} // no params for generics.
@@ -314,7 +327,7 @@ func (r Resolver) resolveInstArgs(
 		// We pass newFrame because constr can refer to type parameters.
 		resolvedConstr, err := r.resolveExpr(param.Constr, scope, newFrame, newTrace)
 		if err != nil {
-			return nil, nil, &Error{Kind: ErrConstr, Name: param.Name, Cause: err}
+			return nil, nil, &Error{Kind: ErrConstr, Name: param.Name, Meta: args[i].Meta, Cause: err}
 		}
 
 		terminatorParams := TerminatorParams{
@@ -328,6 +341,7 @@ func (r Resolver) resolveInstArgs(
 				Name:  param.Name,
 				Got:   &resolvedArg,
 				Want:  &resolvedConstr,
+				Meta:  args[i].Meta,
 				Cause: err,
 			}
 		}
@@ -355,6 +369,8 @@ func (r Resolver) resolveInstBaseOrBody(
 func (Resolver) getDef(
 	//nolint:gocritic // EntityRef is a value object used as a scope lookup key.
 	ref core.EntityRef,
+	//nolint:gocritic // Meta is a small value object throughout the type system.
+	exprMeta core.Meta, // Used when the reference itself has no location.
 	frame map[string]Def,
 	scope Scope,
 ) (Def, Scope, error) {
@@ -366,7 +382,11 @@ func (Resolver) getDef(
 
 	def, scope, err := scope.GetType(ref)
 	if err != nil {
-		return Def{}, nil, &Error{Kind: ErrScope, Name: strRef, Cause: err}
+		meta := ref.Meta
+		if meta.Start.Line == 0 {
+			meta = exprMeta
+		}
+		return Def{}, nil, &Error{Kind: ErrScope, Name: strRef, Meta: meta, Cause: err}
 	}
 
 	return def, scope, nil
