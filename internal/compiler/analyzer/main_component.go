@@ -86,8 +86,8 @@ func (Analyzer) analyzeMainComponentNodes(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
 ) *compiler.Error {
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for _, node := range nodes {
+	for _, nodeName := range keysBySourceOrder(nodes, metaOfNode) {
+		node := nodes[nodeName]
 		if _, err := scope.GetComponent(node.EntityRef); err != nil {
 			return &compiler.Error{
 				Message: err.Error(),

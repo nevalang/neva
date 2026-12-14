@@ -2,6 +2,8 @@ package typesystem
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 
 	"github.com/nevalang/neva/pkg/core"
@@ -227,7 +229,7 @@ func (r Resolver) resolveStructLitExpr(
 	trace *Trace,
 ) (Expr, error) {
 	resolvedStruct := make(map[string]Expr, len(expr.Lit.Struct))
-	for field := range expr.Lit.Struct {
+	for _, field := range slices.Sorted(maps.Keys(expr.Lit.Struct)) {
 		// We create new trace with virtual ref "struct" (it's safe because it's reserved word).
 		// Otherwise recursive definitions (e.g. error -> maybe<error>) will be direct recursion for terminator.
 		newTrace := Trace{

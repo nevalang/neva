@@ -7,6 +7,8 @@ package analyzer
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -434,7 +436,7 @@ func (a Analyzer) analyzeNetPortsUsage( //nolint:cyclop,funlen,gocognit,lll // T
 		}
 	}
 
-	for outportName := range iface.IO.Out {
+	for _, outportName := range keysBySourceOrder(iface.IO.Out, metaOfPort) {
 		if _, ok := outportsUsage.In[outportName]; ok { // self outports are inports in network
 			continue
 		}
@@ -450,8 +452,8 @@ func (a Analyzer) analyzeNetPortsUsage( //nolint:cyclop,funlen,gocognit,lll // T
 	}
 
 	// 3. check sub-nodes usage in network
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for nodeName, nodeIface := range nodesIfaces {
+	for _, nodeName := range sortKeysBySourceOrder(slices.Collect(maps.Keys(nodesIfaces)), func(k string) core.Meta { return nodes[k].Meta }) {
+		nodeIface := nodesIfaces[nodeName]
 		nodeMeta := nodes[nodeName].Meta
 
 		// every sub-node must be used
@@ -464,7 +466,7 @@ func (a Analyzer) analyzeNetPortsUsage( //nolint:cyclop,funlen,gocognit,lll // T
 		}
 
 		// every sub-node's inport must be used
-		for inportName := range nodeIface.iface.IO.In {
+		for _, inportName := range keysBySourceOrder(nodeIface.iface.IO.In, metaOfPort) {
 			if _, ok := nodeUsage.In[inportName]; ok {
 				continue
 			}
@@ -490,7 +492,7 @@ func (a Analyzer) analyzeNetPortsUsage( //nolint:cyclop,funlen,gocognit,lll // T
 
 		// :err outport must always be used + at least one outport must be used in general
 		atLeastOneOutportIsUsed := false
-		for outportName := range nodeIface.iface.IO.Out {
+		for _, outportName := range keysBySourceOrder(nodeIface.iface.IO.Out, metaOfPort) {
 			if _, ok := nodeUsage.Out[outportName]; ok {
 				atLeastOneOutportIsUsed = true
 				continue
@@ -516,10 +518,12 @@ func (a Analyzer) analyzeNetPortsUsage( //nolint:cyclop,funlen,gocognit,lll // T
 	}
 
 	// 4. check that array ports are used correctly (from 0 and without holes)
-	for nodeName, nodeUsage := range nodesUsage {
+	for _, nodeName := range sortKeysBySourceOrder(slices.Collect(maps.Keys(nodesUsage)), func(k string) core.Meta { return nodes[k].Meta }) {
+		nodeUsage := nodesUsage[nodeName]
 		nodeMeta := nodes[nodeName].Meta
 
-		for portName, usedSlots := range nodeUsage.In {
+		for _, portName := range slices.Sorted(maps.Keys(nodeUsage.In)) {
+			usedSlots := nodeUsage.In[portName]
 			if usedSlots == nil {
 				continue // skip non-array ports
 			}
@@ -547,7 +551,8 @@ func (a Analyzer) analyzeNetPortsUsage( //nolint:cyclop,funlen,gocognit,lll // T
 			}
 		}
 
-		for portName, usedSlots := range nodeUsage.Out {
+		for _, portName := range slices.Sorted(maps.Keys(nodeUsage.Out)) {
+			usedSlots := nodeUsage.Out[portName]
 			if usedSlots == nil {
 				continue // skip non-array ports
 			}
@@ -658,7 +663,7 @@ func (a Analyzer) resolveUnnamedPort(
 
 	// for output ports with error guard, skip the 'err' port and select the first non-error port
 	if !isInput && node.ErrGuard {
-		for name := range ports {
+		for _, name := range slices.Sorted(maps.Keys(ports)) {
 			if name != "err" {
 				portAddr.Port = name
 				break

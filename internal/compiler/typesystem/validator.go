@@ -1,5 +1,10 @@
 package typesystem
 
+import (
+	"maps"
+	"slices"
+)
+
 type Validator struct{}
 
 // ValidateDef makes sure that type supports recursion only if it's base type and that parameters are valid
@@ -39,7 +44,8 @@ func (v Validator) Validate(expr Expr) error {
 	}
 
 	if expr.Lit.Type() == UnionLitType {
-		for tag, tagExpr := range expr.Lit.Union {
+		for _, tag := range slices.Sorted(maps.Keys(expr.Lit.Union)) {
+			tagExpr := expr.Lit.Union[tag]
 			if tagExpr == nil {
 				continue
 			}
