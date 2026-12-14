@@ -9,8 +9,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"sort"
-	"strings"
 
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
@@ -141,8 +139,11 @@ func (a Analyzer) analyzeConnection(
 	// At this point any remaining [*] means only one side used array-bypass or it appears in a non-1:1 connection.
 	if bypassAddr := arrayBypassPortAddr(conn); bypassAddr != nil {
 		return src.Connection{}, &compiler.Error{
-			Message: "Array-bypass requires [*] on both sides of a single connection",
-			Meta:    &bypassAddr.Meta,
+			Message: describeBypassPort(bypassAddr, conn) + " uses `[*]` outside of an array-bypass connection",
+			Note: "Array-bypass connects all slots of an array port to all slots of another one, " +
+				"so it needs `[*]` on both sides of a connection with one sender and one receiver.",
+			Help: []string{"put `[*]` on both ports of a single connection: `a[*] -> b[*]`"},
+			Meta: &bypassAddr.Meta,
 		}
 	}
 
@@ -333,10 +334,7 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		}.Wrap(err)
 	}
 	if !isArray {
-		return &compiler.Error{
-			Message: "Non-array outport in array-bypass connection",
-			Meta:    &senderPort.Meta,
-		}
+		return notArrayBypassPortError(senderPort, true)
 	}
 
 	_, receiverType, isArray, err := a.getReceiverPortType(
@@ -352,10 +350,7 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		}.Wrap(err)
 	}
 	if !isArray {
-		return &compiler.Error{
-			Message: "Non-array outport in array-bypass connection",
-			Meta:    &senderPort.Meta,
-		}
+		return notArrayBypassPortError(receiverPort, false)
 	}
 
 	if err := a.resolver.IsSubtypeOf(
@@ -373,25 +368,19 @@ func (a Analyzer) analyzeArrayBypassConnection(
 	}
 
 	if err := netNodesUsage(nodesUsage).trackOutportUsage(senderPort); err != nil {
-		return &compiler.Error{
-			Message: err.Error(),
-			Meta:    &connMeta,
-		}
+		return err
 	}
 
 	if err := netNodesUsage(nodesUsage).trackInportUsage(receiverPort); err != nil {
-		return &compiler.Error{
-			Message: err.Error(),
-			Meta:    &connMeta,
-		}
+		return err
 	}
 
 	return nil
 }
 
-//nolint:gocyclo // Network port usage covers multiple connection kinds.
-//nolint:cyclop,funlen,gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a Analyzer) analyzeNetPortsUsage( //nolint:cyclop,funlen,gocognit,lll // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+// analyzeNetPortsUsage checks that every port that must be connected is connected:
+// ports of the component itself, ports of its nodes, and slots of array ports.
+func (a Analyzer) analyzeNetPortsUsage(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	iface src.Interface, // resolved interface of the component that contains the network
 	nodesIfaces map[string]foundInterface, // resolved interfaces of the nodes in the network
@@ -399,197 +388,311 @@ func (a Analyzer) analyzeNetPortsUsage( //nolint:cyclop,funlen,gocognit,lll // T
 	nodesUsage map[string]netNodeUsage,
 	nodes map[string]src.Node,
 ) *compiler.Error {
-	// 1. every self inport must be used
-	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	inportsUsage, ok := nodesUsage["in"]
-	if !ok {
-		allInports := make([]string, 0, len(iface.IO.In))
-		for inportName := range iface.IO.In {
-			allInports = append(allInports, inportName)
-		}
+	if err := checkSelfInportsUsage(iface, nodesUsage); err != nil {
+		return err
+	}
+	if err := checkSelfOutportsUsage(iface, hasGuard, nodesUsage); err != nil {
+		return err
+	}
+	if err := checkNodesPortsUsage(iface, nodesIfaces, nodesUsage, nodes); err != nil {
+		return err
+	}
+	return checkArraySlotsUsage(nodesUsage, nodes)
+}
 
+// checkSelfInportsUsage checks that every inport of the component is used.
+// Note that inports of the component are outports for its network.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func checkSelfInportsUsage(iface src.Interface, nodesUsage map[string]netNodeUsage) *compiler.Error {
+	used := nodesUsage["in"].Out
+	for _, name := range keysBySourceOrder(iface.IO.In, metaOfPort) {
+		if _, ok := used[name]; ok {
+			continue
+		}
+		port := iface.IO.In[name]
 		return &compiler.Error{
-			Message: unusedPortsMessage("inport", allInports),
-			Meta:    &iface.Meta,
+			Message: fmt.Sprintf("inport %#q is not used", ":"+name),
+			Note:    "Every inport of a component must be used in its network.",
+			Help:    []string{fmt.Sprintf("send it somewhere: `:%s -> ...`", name)},
+			Meta:    &port.Meta,
 		}
 	}
+	return nil
+}
 
-	unusedInports := make([]string, 0, len(iface.IO.In))
-	for inportName := range iface.IO.In {
-		if _, ok := inportsUsage.Out[inportName]; !ok { // note that self inports are outports for the network
-			unusedInports = append(unusedInports, inportName)
-		}
-	}
-	if len(unusedInports) > 0 {
-		return &compiler.Error{
-			Message: unusedPortsMessage("inport", unusedInports),
-			Meta:    &iface.Meta,
-		}
-	}
-
-	// 2. every self-outport must be used
-	outportsUsage, ok := nodesUsage["out"]
-	if !ok {
-		return &compiler.Error{
-			Message: "Component must use its outports",
-			Meta:    &iface.Meta,
-		}
-	}
-
-	for _, outportName := range keysBySourceOrder(iface.IO.Out, metaOfPort) {
-		if _, ok := outportsUsage.In[outportName]; ok { // self outports are inports in network
+// checkSelfOutportsUsage checks that every outport of the component is connected.
+// Note that outports of the component are inports for its network.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func checkSelfOutportsUsage(iface src.Interface, hasGuard bool, nodesUsage map[string]netNodeUsage) *compiler.Error {
+	used := nodesUsage["out"].In
+	for _, name := range keysBySourceOrder(iface.IO.Out, metaOfPort) {
+		if _, ok := used[name]; ok {
 			continue
 		}
 
-		// err outport is allowed to be unused if parent uses guard
-		if outportName == "err" && hasGuard {
+		// err outport is allowed to be unused if some node uses guard
+		if name == "err" && hasGuard {
 			continue
 		}
 
-		return &compiler.Error{
-			Message: fmt.Sprintf("Unused outport: %v", outportName),
+		port := iface.IO.Out[name]
+		err := &compiler.Error{
+			Message: fmt.Sprintf("outport %#q is not connected", ":"+name),
+			Note:    "Every outport of a component must receive messages from its network.",
+			Help:    []string{fmt.Sprintf("connect it: `... -> :%s`", name)},
+			Meta:    &port.Meta,
 		}
+		if name == "err" {
+			err.Note = "Neva doesn't allow dropping errors: every `:err` outport must be handled."
+			err.Help = append(err.Help, "add `?` to a node to pass its error to this `:err`")
+		}
+		return err
 	}
+	return nil
+}
 
-	// 3. check sub-nodes usage in network
+// checkNodesPortsUsage checks that every node is used, that every inport of a node
+// receives messages, that errors are handled and that some outport of a node is used.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func checkNodesPortsUsage(
+	iface src.Interface,
+	nodesIfaces map[string]foundInterface,
+	nodesUsage map[string]netNodeUsage,
+	nodes map[string]src.Node,
+) *compiler.Error {
 	for _, nodeName := range sortKeysBySourceOrder(slices.Collect(maps.Keys(nodesIfaces)), func(k string) core.Meta { return nodes[k].Meta }) {
-		nodeIface := nodesIfaces[nodeName]
-		nodeMeta := nodes[nodeName].Meta
-
-		// every sub-node must be used
 		nodeUsage, ok := nodesUsage[nodeName]
 		if !ok {
+			nodeMeta := nodes[nodeName].Meta
 			return &compiler.Error{
-				Message: fmt.Sprintf("Unused node found: %v", nodeName),
-				Meta:    &nodeMeta,
-			}
-		}
-
-		// every sub-node's inport must be used
-		for _, inportName := range keysBySourceOrder(nodeIface.iface.IO.In, metaOfPort) {
-			if _, ok := nodeUsage.In[inportName]; ok {
-				continue
-			}
-
-			_, portless := nodeUsage.In[""]
-			if portless && len(nodeIface.iface.IO.In) == 1 {
-				continue
-			}
-
-			return &compiler.Error{
-				Message: fmt.Sprintf(
-					"Unused node inport: %v:%v",
-					nodeName,
-					inportName,
-				),
+				Message: fmt.Sprintf("node %#q is not connected", nodeName),
+				Note:    "Every node must be used in the network.",
+				Help: []string{
+					fmt.Sprintf("connect its ports: `... -> %s`", nodeName),
+					"remove the node",
+				},
 				Meta: &nodeMeta,
 			}
 		}
 
-		if len(nodeIface.iface.IO.Out) == 0 { // e.g. Del
-			continue
-		}
-
-		// :err outport must always be used + at least one outport must be used in general
-		atLeastOneOutportIsUsed := false
-		for _, outportName := range keysBySourceOrder(nodeIface.iface.IO.Out, metaOfPort) {
-			if _, ok := nodeUsage.Out[outportName]; ok {
-				atLeastOneOutportIsUsed = true
-				continue
-			}
-
-			if outportName == "err" && !nodes[nodeName].ErrGuard {
-				return &compiler.Error{
-					Message: fmt.Sprintf("unhandled error: %v:err", nodeName),
-					Meta:    &nodeMeta,
-				}
-			}
-		}
-
-		if !atLeastOneOutportIsUsed {
-			if _, ok := nodeUsage.Out[""]; ok && len(nodeIface.iface.IO.Out) == 1 {
-				continue
-			}
-			return &compiler.Error{
-				Message: fmt.Sprintf("All node's outports are unused: %v", nodeName),
-				Meta:    &nodeMeta,
-			}
-		}
-	}
-
-	// 4. check that array ports are used correctly (from 0 and without holes)
-	for _, nodeName := range sortKeysBySourceOrder(slices.Collect(maps.Keys(nodesUsage)), func(k string) core.Meta { return nodes[k].Meta }) {
-		nodeUsage := nodesUsage[nodeName]
-		nodeMeta := nodes[nodeName].Meta
-
-		for _, portName := range slices.Sorted(maps.Keys(nodeUsage.In)) {
-			usedSlots := nodeUsage.In[portName]
-			if usedSlots == nil {
-				continue // skip non-array ports
-			}
-
-			maxSlot := uint8(0)
-			for slot := range usedSlots {
-				if slot > maxSlot {
-					maxSlot = slot
-				}
-			}
-
-			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for i := uint8(0); i <= maxSlot; i++ {
-				if _, ok := usedSlots[i]; !ok {
-					return &compiler.Error{
-						Message: fmt.Sprintf(
-							"array inport '%s:%s' is used incorrectly: slot %d is missing",
-							nodeName,
-							portName,
-							i,
-						),
-						Meta: &nodeMeta,
-					}
-				}
-			}
-		}
-
-		for _, portName := range slices.Sorted(maps.Keys(nodeUsage.Out)) {
-			usedSlots := nodeUsage.Out[portName]
-			if usedSlots == nil {
-				continue // skip non-array ports
-			}
-
-			maxSlot := uint8(0)
-			for slot := range usedSlots {
-				if slot > maxSlot {
-					maxSlot = slot
-				}
-			}
-
-			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for i := uint8(0); i <= maxSlot; i++ {
-				if _, ok := usedSlots[i]; !ok {
-					return &compiler.Error{
-						Message: fmt.Sprintf(
-							"array outport '%s:%s' is used incorrectly: slot %d is missing",
-							nodeName,
-							portName,
-							i,
-						),
-						Meta: &nodeMeta,
-					}
-				}
-			}
+		if err := checkNodePortsUsage(iface, nodeName, nodes[nodeName], nodesIfaces[nodeName], nodeUsage); err != nil {
+			return err
 		}
 	}
 
 	return nil
 }
 
-func unusedPortsMessage(portType string, ports []string) string {
-	sort.Strings(ports)
-	if len(ports) == 1 {
-		return fmt.Sprintf("Unused %s: %s", portType, ports[0])
+// checkNodePortsUsage checks ports of a single node that is used in the network.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func checkNodePortsUsage(
+	iface src.Interface,
+	nodeName string,
+	node src.Node,
+	nodeIface foundInterface,
+	nodeUsage netNodeUsage,
+) *compiler.Error {
+	nodeMeta := node.Meta
+
+	// every sub-node's inport must be used
+	if err := checkNodeInportsUsage(nodeName, nodeMeta, nodeIface, nodeUsage); err != nil {
+		return err
 	}
-	return fmt.Sprintf("Unused %ss: %s", portType, strings.Join(ports, ", "))
+
+	if len(nodeIface.iface.IO.Out) == 0 { // e.g. Del
+		return nil
+	}
+
+	// :err outport must always be used + at least one outport must be used in general
+	atLeastOneOutportIsUsed := false
+	for _, outportName := range keysBySourceOrder(nodeIface.iface.IO.Out, metaOfPort) {
+		if _, ok := nodeUsage.Out[outportName]; ok {
+			atLeastOneOutportIsUsed = true
+			continue
+		}
+
+		if outportName == "err" && !node.ErrGuard {
+			return unhandledErrorOutportError(iface, nodeName, nodeMeta)
+		}
+	}
+
+	if atLeastOneOutportIsUsed {
+		return nil
+	}
+	if _, ok := nodeUsage.Out[""]; ok && len(nodeIface.iface.IO.Out) == 1 {
+		return nil
+	}
+	return &compiler.Error{
+		Message: fmt.Sprintf("no outport of node %#q is connected", nodeName),
+		Note:    "At least one outport of every node must be connected, otherwise its result is dropped.",
+		Help:    []string{fmt.Sprintf("connect an outport: `%s -> ...`", firstResultOutport(nodeName, nodeIface))},
+		Meta:    &nodeMeta,
+	}
+}
+
+// checkNodeInportsUsage checks that every inport of the node receives messages.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func checkNodeInportsUsage(
+	nodeName string,
+	nodeMeta core.Meta,
+	nodeIface foundInterface,
+	nodeUsage netNodeUsage,
+) *compiler.Error {
+	for _, inportName := range keysBySourceOrder(nodeIface.iface.IO.In, metaOfPort) {
+		if _, ok := nodeUsage.In[inportName]; ok {
+			continue
+		}
+
+		_, portless := nodeUsage.In[""]
+		if portless && len(nodeIface.iface.IO.In) == 1 {
+			continue
+		}
+
+		return &compiler.Error{
+			Message: fmt.Sprintf("inport %#q is not connected", nodeName+":"+inportName),
+			Note:    "Every inport of a node must receive messages from a sender.",
+			Help:    []string{fmt.Sprintf("connect it: `... -> %s:%s`", nodeName, inportName)},
+			Meta:    &nodeMeta,
+		}
+	}
+	return nil
+}
+
+// unhandledErrorOutportError reports `:err` outport of a node that is neither connected nor guarded with `?`.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func unhandledErrorOutportError(iface src.Interface, nodeName string, nodeMeta core.Meta) *compiler.Error {
+	err := &compiler.Error{
+		Message: fmt.Sprintf("outport %#q is not connected", nodeName+":err"),
+		Note:    "Neva doesn't allow dropping errors: every `:err` outport must be handled.",
+		Help:    []string{fmt.Sprintf("connect it: `%s:err -> ...`", nodeName)},
+		Meta:    &nodeMeta,
+	}
+	if _, ok := iface.IO.Out["err"]; ok {
+		err.Help = append(err.Help, "add `?` to the node to pass the error to the parent's `:err`")
+	}
+	return err
+}
+
+// firstResultOutport returns the address of the first outport of the node
+// that is not `err`, or the node name if it has no such outport.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func firstResultOutport(nodeName string, nodeIface foundInterface) string {
+	for _, outportName := range keysBySourceOrder(nodeIface.iface.IO.Out, metaOfPort) {
+		if outportName != "err" {
+			return nodeName + ":" + outportName
+		}
+	}
+	return nodeName
+}
+
+// checkArraySlotsUsage checks that array ports are used from slot 0 and without holes.
+func checkArraySlotsUsage(nodesUsage map[string]netNodeUsage, nodes map[string]src.Node) *compiler.Error {
+	nodeNames := sortKeysBySourceOrder(
+		slices.Collect(maps.Keys(nodesUsage)),
+		func(k string) core.Meta { return nodes[k].Meta },
+	)
+	for _, nodeName := range nodeNames {
+		usage := nodesUsage[nodeName]
+		if err := checkSlotHoles(nodeName, usage.In, usage.inSlots, false); err != nil {
+			return err
+		}
+		if err := checkSlotHoles(nodeName, usage.Out, usage.outSlots, true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkSlotHoles reports the first unused slot below the highest used one.
+// The error points at the next used slot, the connection that leaves the hole behind it.
+func checkSlotHoles(
+	nodeName string,
+	usage portsUsage,
+	slotsMeta map[string]map[uint8]core.Meta,
+	asSender bool,
+) *compiler.Error {
+	for _, portName := range slices.Sorted(maps.Keys(usage)) {
+		hole, next, found := firstSlotHole(usage[portName])
+		if !found {
+			continue
+		}
+
+		port := src.PortAddr{Node: nodeName, Port: portName}
+		holeAddr := port
+		holeAddr.Idx = &hole
+		help := fmt.Sprintf("connect it: `... -> %s`", portAddrText(holeAddr))
+		if asSender {
+			help = fmt.Sprintf("connect it: `%s -> ...`", portAddrText(holeAddr))
+		}
+		nextMeta := slotsMeta[portName][next]
+		return &compiler.Error{
+			Message: fmt.Sprintf("slot %d of array %s is not connected", hole, describePort(port, asSender)),
+			Note:    "Slots of an array port must be used in order, starting from `[0]` and without gaps.",
+			Help:    []string{help},
+			Meta:    &nextMeta,
+		}
+	}
+	return nil
+}
+
+// firstSlotHole returns the first unused slot below the highest used one
+// and the next used slot after it. Single (non-array) ports have nil slots.
+func firstSlotHole(usedSlots map[uint8]struct{}) (uint8, uint8, bool) {
+	if usedSlots == nil {
+		return 0, 0, false
+	}
+
+	maxSlot := slices.Max(slices.Collect(maps.Keys(usedSlots)))
+	for hole := range maxSlot {
+		if _, ok := usedSlots[hole]; ok {
+			continue
+		}
+		next := hole + 1
+		for {
+			if _, ok := usedSlots[next]; ok {
+				return hole, next, true
+			}
+			next++
+		}
+	}
+	return 0, 0, false
+}
+
+// selfPortDirectionNote is the start of the rule about direction of the component's own ports.
+const selfPortDirectionNote = "A component receives messages through its inports and sends them through its outports, " +
+	"so inside its network "
+
+// describeBypassPort names the array-bypass port of the connection by its side.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func describeBypassPort(addr *src.PortAddr, conn src.Connection) string {
+	for _, sender := range conn.Senders {
+		if sender.PortAddr == addr {
+			return describePort(*addr, true)
+		}
+	}
+	return describePort(*addr, false)
+}
+
+// notArrayBypassPortError reports `[*]` used with a port that has no slots.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func notArrayBypassPortError(addr src.PortAddr, asSender bool) *compiler.Error {
+	withoutIdx := addr
+	withoutIdx.Idx = nil
+	return &compiler.Error{
+		Message: describePort(withoutIdx, asSender) + " is not an array port and can't be used with `[*]`",
+		Note:    "Array-bypass `[*]` connects slots, so both of its ports must be array ports.",
+		Help:    []string{fmt.Sprintf("remove `[*]`: `%s`", portAddrText(withoutIdx))},
+		Meta:    &addr.Meta,
+	}
 }
 
 // getResolvedPortType returns resolved port-addr, type expr and isArray bool.
@@ -652,12 +755,10 @@ func (a Analyzer) resolveUnnamedPort(
 			kind = "inports"
 		}
 		return src.PortAddr{}, &compiler.Error{
-			Message: fmt.Sprintf(
-				"node '%v' has multiple %s - port name must be specified",
-				portAddr.Node,
-				kind,
-			),
-			Meta: &portAddr.Meta,
+			Message: fmt.Sprintf("node %#q has several %s, so the port name is required", portAddr.Node, kind),
+			Note:    "The port name can be omitted only when the node has a single port on that side.",
+			Help:    []string{fmt.Sprintf("write the port name: `%s:<port>`", portAddr.Node)},
+			Meta:    &portAddr.Meta,
 		}
 	}
 
@@ -802,7 +903,9 @@ func (a Analyzer) getPortSenderType(
 ) (src.PortAddr, ts.Expr, bool, *compiler.Error) {
 	if senderSidePortAddr.Node == "out" {
 		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: "Component cannot read from self outport",
+			Message: fmt.Sprintf("outport %#q can't be a sender", portAddrText(senderSidePortAddr)),
+			Note:    selfPortDirectionNote + "an outport can only be a receiver.",
+			Help:    []string{fmt.Sprintf("send to it instead: `... -> %s`", portAddrText(senderSidePortAddr))},
 			Meta:    &senderSidePortAddr.Meta,
 		}
 	}

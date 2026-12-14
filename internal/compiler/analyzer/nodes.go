@@ -194,13 +194,20 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 	if node.ErrGuard {
 		if _, ok := iface.IO.Out["err"]; !ok {
 			return src.Node{}, foundInterface{}, &compiler.Error{
-				Message: "Error-guard operator '?' can only be used in components with ':err' outport to propagate errors",
-				Meta:    &node.Meta,
+				Message: fmt.Sprintf("node %#q uses `?`, but its component has no `:err` outport", name),
+				Note:    "The `?` operator passes the error of a node to the `:err` outport of the component that contains it.",
+				Help: []string{
+					"add an `err error` outport to the component",
+					fmt.Sprintf("remove `?` and handle `%s:err` yourself", name),
+				},
+				Meta: &node.Meta,
 			}
 		}
 		if _, ok := nodeIface.IO.Out["err"]; !ok {
 			return src.Node{}, foundInterface{}, &compiler.Error{
-				Message: "Error-guard operator '?' requires node to have ':err' outport to propagate errors",
+				Message: fmt.Sprintf("node %#q uses `?`, but it has no `:err` outport", name),
+				Note:    "The `?` operator passes the `:err` outport of a node to the parent's `:err`, so the node must have one.",
+				Help:    []string{fmt.Sprintf("remove `?` from node %#q", name)},
 				Meta:    &node.Meta,
 			}
 		}

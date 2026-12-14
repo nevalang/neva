@@ -106,7 +106,7 @@ func (a Analyzer) analyzeReceiver(
 	}
 
 	return nil, &compiler.Error{
-		Message: "Connection must have receiver-side",
+		Message: "connection has no receiver",
 		Meta:    &receiver.Meta,
 	}
 }
@@ -140,17 +140,11 @@ func (a Analyzer) analyzePortAddrReceiver(
 	}
 
 	if !isArrPort && portAddr.Idx != nil {
-		return &compiler.Error{
-			Message: "Index for non-array port",
-			Meta:    &portAddr.Meta,
-		}
+		return nonArrayPortIndexError(portAddr)
 	}
 
 	if isArrPort && portAddr.Idx == nil {
-		return &compiler.Error{
-			Message: "Index needed for array inport",
-			Meta:    &portAddr.Meta,
-		}
+		return missingSlotIndexError(portAddr, false)
 	}
 
 	// Validate all outer senders that feed the chain head (fan-in into the chain start).
@@ -198,10 +192,8 @@ func (a Analyzer) analyzePortAddrReceiver(
 	// but it's important not to return it, so syntax sugar remains untouched
 	// otherwise desugarer won't be able to properly desugar such port-addresses
 	if err := netNodesUsage(nodesUsage).trackInportUsage(resolvedPortAddr); err != nil {
-		return &compiler.Error{
-			Message: err.Error(),
-			Meta:    &portAddr.Meta,
-		}
+		err.Meta = &portAddr.Meta
+		return err
 	}
 
 	return nil
@@ -251,9 +243,15 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 ) (src.Connection, *compiler.Error) {
 	// Chain head fan-in is intentionally disallowed to keep semantics simple.
 	if len(chainedConn.Senders) != 1 {
+		meta := chainedConn.Meta
+		if len(chainedConn.Senders) > 1 {
+			meta = chainedConn.Senders[1].Meta
+		}
 		return src.Connection{}, &compiler.Error{
-			Message: "chained connection head must have exactly one sender (fan-in is not supported there yet)",
-			Meta:    &chainedConn.Meta,
+			Message: "chained connection starts with several senders",
+			Note:    "A chain continues from exactly one sender, so fan-in can't start it.",
+			Help:    []string{"write a separate connection for each sender"},
+			Meta:    &meta,
 		}
 	}
 
@@ -328,10 +326,8 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 
 	if chainHeadSender.PortAddr != nil {
 		if err := netNodesUsage(nodesUsage).trackInportUsage(*chainHeadSender.PortAddr); err != nil {
-			return src.Connection{}, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &chainedConn.Meta,
-			}
+			err.Meta = &chainHeadSender.PortAddr.Meta
+			return src.Connection{}, err
 		}
 	}
 
@@ -365,7 +361,9 @@ func (a Analyzer) getReceiverPortType(
 ) (src.PortAddr, ts.Expr, bool, *compiler.Error) {
 	if receiverSide.Node == "in" {
 		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: "Component cannot read from self inport",
+			Message: fmt.Sprintf("inport %#q can't be a receiver", portAddrText(receiverSide)),
+			Note:    selfPortDirectionNote + "an inport can only be a sender.",
+			Help:    []string{fmt.Sprintf("send from it instead: `%s -> ...`", portAddrText(receiverSide))},
 			Meta:    &receiverSide.Meta,
 		}
 	}

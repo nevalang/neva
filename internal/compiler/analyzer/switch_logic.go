@@ -61,7 +61,9 @@ func (a Analyzer) getSwitchCaseOutportType(
 	tag, tagErr := a.getUnionTagFromSender(*inputSender, scope)
 	if tagErr != nil {
 		return nil, &compiler.Error{
-			Message: "Switch case input must be a Union pattern when T passed to Switch<T> is a union",
+			Message: fmt.Sprintf("switch case %#q is not a union tag", inputSender.String()),
+			Note:    "When a switch matches a union value, every case must be a tag of that union, like `Day::Friday`.",
+			Help:    []string{"write a union tag as the case"},
 			Meta:    &inputSender.Meta,
 		}
 	}
@@ -163,8 +165,13 @@ func (a Analyzer) findSenderForSwitchCaseInput(
 	}
 
 	return nil, &compiler.Error{
-		Message: "sender for switch case inport not found",
-		Meta:    &switchPort.Meta,
+		Message: fmt.Sprintf(
+			"outport %#q is used, but inport %#q has no sender",
+			portAddrText(switchPort), portAddrText(switchPort),
+		),
+		Note: "A `Switch` over a union takes the type of every `case` outport from the tag sent to the same `case` inport.",
+		Help: []string{fmt.Sprintf("send a union tag to it: `:start -> Tag -> %s`", portAddrText(switchPort))},
+		Meta: &switchPort.Meta,
 	}
 }
 
@@ -188,10 +195,7 @@ func (a Analyzer) findSenderForSwitchCaseInportInConn(
 		// Receiver is `... -> switch:case[i]`
 		if a.isSwitchCaseReceiver(receiver, nodeName, idx) {
 			if len(conn.Senders) != 1 {
-				return nil, &compiler.Error{
-					Message: "switch case connection must have exactly one sender when its union tag",
-					Meta:    &conn.Meta,
-				}
+				return nil, switchCaseFanInError(conn, nodeName, idx)
 			}
 			return &conn.Senders[0], nil
 		}
@@ -204,10 +208,7 @@ func (a Analyzer) findSenderForSwitchCaseInportInConn(
 				chainHead := receiver.ChainedConnection.Senders[0]
 				if a.isSwitchCaseSender(chainHead, nodeName, idx) {
 					if len(conn.Senders) != 1 {
-						return nil, &compiler.Error{
-							Message: "switch case connection must have exactly one sender when its union tag",
-							Meta:    &conn.Meta,
-						}
+						return nil, switchCaseFanInError(conn, nodeName, idx)
 					}
 					// Found the connection! (Switch case is head of chain)
 					return &conn.Senders[0], nil
@@ -258,4 +259,20 @@ func isSwitchCasePort(portAddr src.PortAddr, nodes map[string]src.Node) bool {
 		return false
 	}
 	return node.EntityRef.Name == "Switch" && portAddr.Port == "case"
+}
+
+// switchCaseFanInError reports several senders in a connection to the case of a switch over a union.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func switchCaseFanInError(conn src.Connection, nodeName string, idx *uint8) *compiler.Error {
+	meta := conn.Meta
+	if len(conn.Senders) > 1 {
+		meta = conn.Senders[1].Meta
+	}
+	return &compiler.Error{
+		Message: fmt.Sprintf("switch case %#q has several senders", portAddrText(src.PortAddr{Node: nodeName, Port: "case", Idx: idx})),
+		Note:    "When a switch matches a union value, every case is a single union tag, so it can't have fan-in.",
+		Help:    []string{"send one union tag to each case"},
+		Meta:    &meta,
+	}
 }
