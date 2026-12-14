@@ -47,7 +47,7 @@ func (a Analyzer) Analyze(build src.Build, mainPkgName string) (src.Build, *comp
 
 	if _, ok := entryMod.Packages[mainPkgName]; !ok {
 		return src.Build{}, &compiler.Error{
-			Message: fmt.Sprintf("package %#q is not found in module %#q", mainPkgName, build.EntryModRef),
+			Message: fmt.Sprintf("package %#q is not found in %s", mainPkgName, moduleName(build.EntryModRef)),
 			Note:    mainPkgNote + " It must be a package of the current module.",
 			Help:    []string{"pass the path of a package that defines `Main`: `neva run <package>`"},
 			Meta:    &meta,
@@ -112,7 +112,7 @@ func (a Analyzer) analyzeModule(modRef core.ModuleRef, build src.Build) (map[str
 
 	if len(mod.Packages) == 0 {
 		return nil, &compiler.Error{
-			Message: fmt.Sprintf("module %#q has no packages", modRef),
+			Message: moduleName(modRef) + " has no packages",
 			Note:    "A module consists of packages: directories with `.neva` files.",
 			Meta: &core.Meta{
 				Location: location,
