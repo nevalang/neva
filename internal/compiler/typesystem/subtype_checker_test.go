@@ -198,7 +198,7 @@ var compatCheckerTests = []compatCheckerTestcase{
 		wantErr: ts.ErrUnionTagNotFound,
 	},
 	{
-		name:      "subtype and supertype unions, subtype not bigger and all reqired els are the same",
+		name:      "subtype and supertype unions, subtype not bigger and all required els are the same",
 		subType:   h.Union(map[string]*ts.Expr{"a": nil, "b": nil}),
 		superType: h.Union(map[string]*ts.Expr{"a": nil, "b": nil, "c": nil}),
 		terminator: func(mtmr *MockrecursionTerminatorMockRecorder) {

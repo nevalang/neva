@@ -121,7 +121,7 @@ func (Desugarer) handleNode(
 	}
 
 	// autoports are only used for struct-builders
-	// and those have one type-paremeter, that must be struct
+	// and those have one type-parameter, that must be struct
 	structFields := node.TypeArgs[0].Lit.Struct // it's safe to assume that type-argument is resolved
 
 	// if node of the component with #autoports was used without struct type argument,

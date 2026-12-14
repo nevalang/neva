@@ -22,7 +22,7 @@ The difference is that Go's paradigm is mixed - control-flow plus dataflow subse
 
 ## Neva vs Erlang/Elixir
 
-People often compare Neva to BEAM langauges because of message-passing, immutability, concurrency and stream-processing:
+People often compare Neva to BEAM languages because of message-passing, immutability, concurrency and stream-processing:
 
 | **Feature**            | **Neva**                                                            | **Erlang/Elixir**                                             |
 | ---------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -33,7 +33,7 @@ People often compare Neva to BEAM langauges because of message-passing, immutabi
 | **Syntax**             | C-like syntax with curly-braces                                     | Esoteric (Erlang) / Ruby-like (Elixir)                        |
 | **Error Tolerance**    | Everything must be type-safe; Errors must be explicitly handled     | "Let it crash"                                                |
 | **Visual Programming** | Aims for hybrid programming with Visual Editor (WIP)                | Textual language, very little visual tooling support          |
-| **Interop**            | Aims for interopability with Golang (WIP)                           | Interopable with BEAM-compatible family (Erlang/Elixir/Gleam) |
+| **Interop**            | Aims for interoperability with Golang (WIP)                           | Interopable with BEAM-compatible family (Erlang/Elixir/Gleam) |
 
 ## Neva vs Gleam
 
@@ -44,5 +44,5 @@ BEAM family includes language that is even closer to Neva because of static type
 | **Paradigm**           | Pure Dataflow - no functions, no call-stack; Just message-passing   | Mixed - control-flow (FP) with dataflow subset (actors)       |
 | **Subtyping**          | Structural - types are equal by their shape                         | Nominal - types are equal by their name                       |
 | **Execution Model**    | Compiles to machine code and can be deployed as a single executable | Needs Virtual-Machine (BEAM) to be installed on the server    |
-| **Interop**            | Aims for interopability with Golang (WIP)                           | Interopable with BEAM-compatible family (Erlang/Elixir/Gleam) |
+| **Interop**            | Aims for interoperability with Golang (WIP)                           | Interopable with BEAM-compatible family (Erlang/Elixir/Gleam) |
 | **Visual Programming** | Aims for hybrid programming with Visual Editor (WIP)                | Textual language, very little visual tooling support          |
