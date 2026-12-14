@@ -48,7 +48,7 @@ lint:
 .PHONY: test-unit
 test-unit:
 	go list ./... \
-		| grep -Ev '^github.com/nevalang/neva/(e2e|examples)(/|$$)' \
+		| grep -Ev '^github.com/nevalang/neva/(e2e|examples|benchmarks)(/|$$)' \
 		| xargs -r go test -race -shuffle=on -count=1 -v
 
 .PHONY: vulncheck

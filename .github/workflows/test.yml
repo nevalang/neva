@@ -31,7 +31,7 @@ jobs:
     - name: test (unit and non-e2e integration)
       run: |
         go list ./... \
-          | grep -Ev '^github.com/nevalang/neva/(e2e|examples)(/|$)' \
+          | grep -Ev '^github.com/nevalang/neva/(e2e|examples|benchmarks)(/|$)' \
           | xargs -r go test -race -shuffle=on -count=1 -v
 
   e2e_tests:
@@ -43,6 +43,7 @@ jobs:
       uses: actions/setup-go@v6
       with:
         go-version: '1.27.5'
-    - name: test (e2e and examples)
+    - name: test (e2e, examples, and benchmark compilation)
       # Run with default Go package parallelism; isolation hardening is tracked in #1064.
-      run: go test -v ./e2e/... ./examples/...
+      # ./benchmarks runs only TestBenchmarksCompile here; timed runs need -bench.
+      run: go test -v ./e2e/... ./examples/... ./benchmarks/...

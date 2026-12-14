@@ -42,6 +42,26 @@ func BenchmarkRuntimeE2E(b *testing.B) {
 	}
 }
 
+// TestBenchmarksCompile checks that every benchmark program still compiles.
+// CI runs it on every change; it generates Go code but skips the Go build and
+// the timed runs, so it is fast and catches benchmarks broken by language or
+// standard-library changes.
+func TestBenchmarksCompile(t *testing.T) {
+	repoRoot := e2e.FindRepoRoot(t)
+	nevaBin := e2e.BuildNevaBinary(t, repoRoot)
+
+	benchPkgs, err := discoverBenchmarkPkgs(repoRoot)
+	if err != nil {
+		t.Fatalf("discover runtime benchmark packages: %v", err)
+	}
+
+	for _, benchPkg := range benchPkgs {
+		t.Run(strings.ReplaceAll(benchPkg, string(filepath.Separator), "_"), func(t *testing.T) {
+			buildBenchmarkPkg(t, repoRoot, nevaBin, benchPkg, "--target", "go")
+		})
+	}
+}
+
 // discoverBenchmarkPkgs finds all benchmark packages under benchmark tiers.
 //
 //nolint:gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -89,40 +109,71 @@ func discoverBenchmarkPkgs(repoRoot string) ([]string, error) {
 func buildProgramOnce(b *testing.B, repoRoot, nevaBin, pkgName string) string {
 	b.Helper()
 
+	moduleDir := buildBenchmarkPkg(b, repoRoot, nevaBin, pkgName)
+	return filepath.Join(moduleDir, "output")
+}
+
+// buildBenchmarkPkg copies one benchmark package into an isolated module,
+// runs `neva build` on it with extraArgs, and returns the module directory.
+func buildBenchmarkPkg(tb testing.TB, repoRoot, nevaBin, pkgName string, extraArgs ...string) string {
+	tb.Helper()
+
 	// e2e.BuildNevaBinary caches the shared CLI, but each benchmark fixture still
 	// needs its own compiled output binary because the input package differs.
 	// Create an isolated temp module workspace for one benchmark package.
-	tmpDir := b.TempDir()
+	tmpDir := tb.TempDir()
 	homeDir := filepath.Join(tmpDir, "home")
 	moduleDir := filepath.Join(tmpDir, "bench-module")
 	progDir := filepath.Join(moduleDir, pkgName)
 	if err := e2e.PrepareIsolatedNevaHome(repoRoot, homeDir); err != nil {
-		b.Fatalf("prepare benchmark home: %v", err)
+		tb.Fatalf("prepare benchmark home: %v", err)
 	}
 
 	// Copy benchmark module config plus the whole benchmark package fixture tree.
 	configPath := filepath.Join(repoRoot, "benchmarks", "neva.yml")
 	configInfo, err := os.Stat(configPath)
 	if err != nil {
-		b.Fatalf("stat benchmark module config: %v", err)
+		tb.Fatalf("stat benchmark module config: %v", err)
 	}
 	if err := nevaos.CopyFile(configPath, filepath.Join(moduleDir, "neva.yml"), configInfo.Mode()); err != nil {
-		b.Fatalf("copy benchmark module config: %v", err)
+		tb.Fatalf("copy benchmark module config: %v", err)
 	}
 	if err := nevaos.CopyDir(filepath.Join(repoRoot, "benchmarks", pkgName), progDir); err != nil {
-		b.Fatalf("copy benchmark package fixture: %v", err)
+		tb.Fatalf("copy benchmark package fixture: %v", err)
 	}
 
-	// Compile the benchmark program once and return its output binary.
+	// Compile the benchmark program.
+	args := append([]string{"build"}, extraArgs...)
+	args = append(args, pkgName)
 	//nolint:noctx // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	buildProg := exec.Command(nevaBin, "build", pkgName)
+	buildProg := exec.Command(nevaBin, args...)
 	buildProg.Dir = moduleDir
+	// The isolated HOME keeps the Neva home separate, but Go derives its build
+	// and module caches from HOME too. Keep the real ones, otherwise every
+	// benchmark is built from a cold cache.
 	buildProg.Env = append(os.Environ(), "HOME="+homeDir)
+	buildProg.Env = append(buildProg.Env, goCacheEnv(tb)...)
 	if output, err := buildProg.CombinedOutput(); err != nil {
-		b.Fatalf("build benchmark program: %v\n%s", err, output)
+		tb.Fatalf("build benchmark program: %v\n%s", err, output)
 	}
 
-	return filepath.Join(moduleDir, "output")
+	return moduleDir
+}
+
+// goCacheEnv returns GOCACHE and GOMODCACHE as resolved for the real HOME.
+func goCacheEnv(tb testing.TB) []string {
+	tb.Helper()
+
+	//nolint:noctx // Short local query of the Go toolchain configuration.
+	out, err := exec.Command("go", "env", "GOCACHE", "GOMODCACHE").Output()
+	if err != nil {
+		tb.Fatalf("go env GOCACHE GOMODCACHE: %v", err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if len(lines) != 2 {
+		tb.Fatalf("unexpected go env output: %q", out)
+	}
+	return []string{"GOCACHE=" + lines[0], "GOMODCACHE=" + lines[1]}
 }
 
 // runProgramBinary executes one precompiled benchmark binary.
