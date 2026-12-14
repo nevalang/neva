@@ -10,5 +10,5 @@ import (
 func Test(t *testing.T) {
 	// A payload-bearing destination cannot receive a tag-only source.
 	_, stderr := e2e.Run(t, []string{"run", "main"}, e2e.WithCode(1))
-	require.Contains(t, stderr, "one has type, other doesn't")
+	require.Contains(t, stderr, "subtype union tag has no type but supertype union tag requires one")
 }

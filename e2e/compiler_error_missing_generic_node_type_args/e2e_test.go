@@ -9,5 +9,5 @@ import (
 
 func Test(t *testing.T) {
 	_, stderr := e2e.Run(t, []string{"run", "main"}, e2e.WithCode(1))
-	require.Contains(t, stderr, "count of arguments mismatch count of parameters, want 1 got 0")
+	require.Contains(t, stderr, "wrong number of type arguments: want 1, got 0")
 }
