@@ -21,23 +21,6 @@ type CustomErrorListener struct {
 	Errors []*compiler.Error
 }
 
-// Names of ANTLR tokens, as they appear in the generated vocabulary.
-const (
-	tokIdentifier = "IDENTIFIER"
-	tokNewline    = "NEWLINE"
-	tokEOF        = "<EOF>"
-	tokDash3      = "'---'"
-	tokArrow      = "'->'"
-	tokLBrace     = "'{'"
-	tokRBrace     = "'}'"
-	tokLParen     = "'('"
-	tokRParen     = "')'"
-	tokComma      = "','"
-	tokEq         = "'='"
-	tokDef        = "'def'"
-	tokDollar     = "'$'"
-)
-
 func (c *CustomErrorListener) SyntaxError(
 	recognizer antlr.Recognizer,
 	offendingSymbol any,
@@ -107,8 +90,25 @@ type syntaxProblem struct {
 	offending antlr.Token
 	prev      antlr.Token
 	ctx       antlr.RuleContext
-	missing   string   // set when ANTLR says a single token is missing
-	expected  []string // ANTLR names, such as "'->'" or "IDENTIFIER"
+	expected  []int // token types the parser could accept at the offending token
+	missing   bool  // ANTLR reports that the expected token is missing before the offending one
+}
+
+// syntaxRule words a syntax error it recognizes and returns nil otherwise.
+type syntaxRule func(*syntaxProblem) *compiler.Error
+
+// syntaxRules are tried in order, and the first rule that recognizes the
+// problem words the error. Specific rules come before general ones.
+var syntaxRules = []syntaxRule{ //nolint:gochecknoglobals // read-only table.
+	syntaxMissingReceiver,
+	syntaxDash3,
+	syntaxMissingDash3,
+	syntaxUnclosedBracket,
+	syntaxImport,
+	syntaxTopLevel,
+	syntaxDeclarationName,
+	syntaxPorts,
+	syntaxMissingToken,
 }
 
 func describeParserError(parser antlr.Parser, offending antlr.Token, msg string) *compiler.Error {
@@ -123,29 +123,19 @@ func describeParserError(parser antlr.Parser, offending antlr.Token, msg string)
 	if expected := parser.GetExpectedTokens(); expected != nil {
 		for _, interval := range expected.GetIntervals() {
 			for t := interval.Start; t < interval.Stop; t++ {
-				problem.expected = append(problem.expected, tokenName(parser, t))
+				problem.expected = append(problem.expected, t)
 			}
 		}
 	}
-	if rest, ok := strings.CutPrefix(msg, "missing "); ok {
-		problem.missing, _, _ = strings.Cut(rest, " at ")
-	}
+	// ANTLR has no structured flag for a missing token: its error strategy
+	// reports it only as "missing <expected tokens> at <offending token>".
+	problem.missing = strings.HasPrefix(msg, "missing ")
 
 	if offending == nil {
 		return &compiler.Error{Message: "unexpected input"}
 	}
 
-	for _, rule := range []func(*syntaxProblem) *compiler.Error{
-		syntaxMissingReceiver,
-		syntaxDash3,
-		syntaxMissingDash3,
-		syntaxUnclosedBracket,
-		syntaxImport,
-		syntaxTopLevel,
-		syntaxDeclarationName,
-		syntaxPorts,
-		syntaxMissingToken,
-	} {
+	for _, rule := range syntaxRules {
 		if diag := rule(&problem); diag != nil {
 			return diag
 		}
@@ -156,7 +146,7 @@ func describeParserError(parser antlr.Parser, offending antlr.Token, msg string)
 
 // syntaxMissingReceiver handles a connection that ends right after `->`.
 func syntaxMissingReceiver(problem *syntaxProblem) *compiler.Error {
-	if problem.prev == nil || tokenName(problem.parser, problem.prev.GetTokenType()) != tokArrow {
+	if problem.prev == nil || problem.prev.GetTokenType() != generated.NevaParserARROW {
 		return nil
 	}
 	return &compiler.Error{
@@ -168,7 +158,7 @@ func syntaxMissingReceiver(problem *syntaxProblem) *compiler.Error {
 
 // syntaxDash3 handles `---` where no node can precede it.
 func syntaxDash3(problem *syntaxProblem) *compiler.Error {
-	if tokenName(problem.parser, problem.offending.GetTokenType()) != tokDash3 {
+	if problem.offending.GetTokenType() != generated.NevaParserDASH3 {
 		return nil
 	}
 	return &compiler.Error{
@@ -236,13 +226,13 @@ func syntaxImport(problem *syntaxProblem) *compiler.Error {
 		return nil
 	}
 	switch {
-	case has(problem.expected, tokLBrace) && !has(problem.expected, tokRBrace):
+	case has(problem.expected, generated.NevaParserLBRACE) && !has(problem.expected, generated.NevaParserRBRACE):
 		return &compiler.Error{
 			Message: fmt.Sprintf("unexpected %s after `import`, expected `{`", describeToken(problem.offending)),
 			Note:    "Imports are written as a block, one import per line.",
 			Help:    []string{"wrap the imports in braces: `import { fmt }`"},
 		}
-	case tokenName(problem.parser, problem.offending.GetTokenType()) == tokComma:
+	case problem.offending.GetTokenType() == generated.NevaParserCOMMA:
 		return &compiler.Error{
 			Message: "unexpected `,` in the import block",
 			Note:    "Imports are separated by new lines, not by commas.",
@@ -268,20 +258,20 @@ var declarationHints = map[string]string{ //nolint:gochecknoglobals // read-only
 // syntaxTopLevel handles tokens that cannot start a declaration.
 func syntaxTopLevel(problem *syntaxProblem) *compiler.Error {
 	if _, ok := problem.ctx.(generated.IProgContext); !ok {
-		if _, isStmt := problem.ctx.(generated.IStmtContext); !isStmt || !has(problem.expected, tokDef) {
+		if _, isStmt := problem.ctx.(generated.IStmtContext); !isStmt || !has(problem.expected, generated.NevaParserDEF) {
 			return nil
 		}
 	}
 
 	text := problem.offending.GetText()
-	switch name := tokenName(problem.parser, problem.offending.GetTokenType()); {
-	case name == tokRBrace || name == tokRParen:
+	switch tokenType := problem.offending.GetTokenType(); {
+	case tokenType == generated.NevaParserRBRACE || tokenType == generated.NevaParserRPAREN:
 		return &compiler.Error{
 			Message: fmt.Sprintf("unexpected %s, there is nothing to close", describeToken(problem.offending)),
 			Note:    "Every closing bracket must match an opening one.",
 			Help:    []string{"remove " + describeToken(problem.offending)},
 		}
-	case name == tokIdentifier && declarationHints[text] != "":
+	case tokenType == generated.NevaParserIDENTIFIER && declarationHints[text] != "":
 		hint := declarationHints[text]
 		diag := &compiler.Error{
 			Message: fmt.Sprintf("unexpected %s, Neva has no such declaration", describeToken(problem.offending)),
@@ -303,20 +293,19 @@ func syntaxTopLevel(problem *syntaxProblem) *compiler.Error {
 
 // syntaxDeclarationName handles a keyword that is not followed by a name.
 func syntaxDeclarationName(problem *syntaxProblem) *compiler.Error {
-	nameExpected := len(problem.expected) == 1 && problem.expected[0] == tokIdentifier || problem.missing == tokIdentifier
-	if !nameExpected || problem.prev == nil {
+	if !slices.Equal(problem.expected, []int{generated.NevaParserIDENTIFIER}) || problem.prev == nil {
 		return nil
 	}
 
 	var keyword, example string
-	switch tokenName(problem.parser, problem.prev.GetTokenType()) {
-	case tokDef:
+	switch problem.prev.GetTokenType() {
+	case generated.NevaParserDEF:
 		keyword, example = "def", "def Main(start any) (stop any)"
-	case "'type'":
+	case generated.NevaParserTYPE:
 		keyword, example = "type", "type Id int"
-	case "'const'":
+	case generated.NevaParserCONST:
 		keyword, example = "const", "const answer int = 42"
-	case "'interface'":
+	case generated.NevaParserINTERFACE:
 		keyword, example = "interface", "interface Pass(data any) (data any)"
 	default:
 		return nil
@@ -335,21 +324,21 @@ func syntaxPorts(problem *syntaxProblem) *compiler.Error {
 	if !inPorts && !inHeader {
 		return nil
 	}
-	offendingName := tokenName(problem.parser, problem.offending.GetTokenType())
+	offendingType := problem.offending.GetTokenType()
 
 	switch {
-	case has(problem.expected, tokLParen) && offendingName == tokLBrace:
+	case has(problem.expected, generated.NevaParserLPAREN) && offendingType == generated.NevaParserLBRACE:
 		return &compiler.Error{
 			Message: "missing port list before `{`",
 			Note:    "A component declares inports and outports: `def Name(inports) (outports) { ... }`.",
 			Help:    []string{"add the inports and outports: `def Main(start any) (stop any) {`"},
 		}
-	case has(problem.expected, tokRParen) && has(problem.expected, tokComma):
+	case has(problem.expected, generated.NevaParserRPAREN) && has(problem.expected, generated.NevaParserCOMMA):
 		diag := &compiler.Error{
 			Message: fmt.Sprintf("unexpected %s in the port list, expected `,` or `)`", describeToken(problem.offending)),
 			Note:    "Ports are separated by `,` and the list is closed with `)`.",
 		}
-		if offendingName == tokLBrace {
+		if offendingType == generated.NevaParserLBRACE {
 			diag.Help = []string{"close the port list with `)` before `{`"}
 		}
 		return diag
@@ -358,26 +347,26 @@ func syntaxPorts(problem *syntaxProblem) *compiler.Error {
 	}
 }
 
-// syntaxMissingToken handles ANTLR's "missing X at Y" where X is a single token.
+// syntaxMissingToken handles a connection or constant where the parser
+// expected exactly one token: `->` or `=`.
 func syntaxMissingToken(problem *syntaxProblem) *compiler.Error {
-	want := problem.missing
-	if want == "" && len(problem.expected) == 1 {
-		want = problem.expected[0]
+	if len(problem.expected) != 1 {
+		return nil
 	}
-	switch want {
-	case tokArrow:
+	switch problem.expected[0] {
+	case generated.NevaParserARROW:
 		diag := &compiler.Error{
 			Message: "connection is missing `->`",
 			Note:    "A connection is written `sender -> receiver`.",
 		}
-		if problem.missing == tokArrow {
+		if problem.missing {
 			diag.Help = []string{"write `->` between the sender and the receiver"}
 		} else {
 			diag.Message = fmt.Sprintf("unexpected %s in a connection, expected `->`", describeToken(problem.offending))
 			diag.Help = []string{"write `->` between the sender and the receiver"}
 		}
 		return diag
-	case tokEq:
+	case generated.NevaParserEQ:
 		return &compiler.Error{
 			Message: "constant is missing `=`",
 			Note:    "A constant is declared as `const name type = value`.",
@@ -390,14 +379,15 @@ func syntaxMissingToken(problem *syntaxProblem) *compiler.Error {
 
 // syntaxFallback words every error that has no dedicated message.
 func syntaxFallback(problem *syntaxProblem) *compiler.Error {
-	if problem.missing != "" {
+	expected := problem.describeExpected()
+	if problem.missing && expected != "" {
 		return &compiler.Error{
-			Message: fmt.Sprintf("missing %s before %s", describeName(problem.missing), describeToken(problem.offending)),
+			Message: fmt.Sprintf("missing %s before %s", expected, describeToken(problem.offending)),
 		}
 	}
 
 	message := "unexpected " + describeToken(problem.offending)
-	if expected := describeExpected(problem.expected); expected != "" {
+	if expected != "" {
 		message += ", expected " + expected
 	}
 	return &compiler.Error{Message: message}
@@ -420,43 +410,48 @@ func describeToken(token antlr.Token) string {
 	}
 }
 
-// describeName words an ANTLR token name such as "'->'" or "IDENTIFIER".
-func describeName(name string) string {
-	switch name {
-	case tokEOF:
+// describeTokenType words a token the parser could accept.
+func (p *syntaxProblem) describeTokenType(tokenType int) string {
+	switch tokenType {
+	case antlr.TokenEOF:
 		return "end of file"
-	case tokIdentifier:
+	case generated.NevaParserIDENTIFIER:
 		return "a name"
-	case tokNewline:
+	case generated.NevaParserNEWLINE:
 		return "a new line"
-	case "INT":
+	case generated.NevaParserINT:
 		return "an integer"
-	case "FLOAT":
+	case generated.NevaParserFLOAT:
 		return "a float"
-	case "STRING":
+	case generated.NevaParserSTRING:
 		return "a string"
-	case "COMMENT":
+	case generated.NevaParserCOMMENT:
 		return "a comment"
 	}
-	if unquoted, ok := strings.CutPrefix(name, "'"); ok {
-		return fmt.Sprintf("%#q", strings.TrimSuffix(unquoted, "'"))
+	// Keywords and punctuation have a literal name such as "'->'".
+	if literals := p.parser.GetLiteralNames(); tokenType < len(literals) && literals[tokenType] != "" {
+		return fmt.Sprintf("%#q", strings.Trim(literals[tokenType], "'"))
 	}
-	return strings.ToLower(name)
+	return "a token"
 }
 
 // describeExpected lists what the parser could accept, when the list is short
 // enough to be useful. Long sets (a whole statement or expression) are omitted.
-func describeExpected(expected []string) string {
+func (p *syntaxProblem) describeExpected() string {
+	expected := p.expected
 	// A type starts with `struct`, `union` or a name.
-	if has(expected, "'struct'") && has(expected, "'union'") && has(expected, tokIdentifier) && len(expected) == 3 {
+	if len(expected) == 3 &&
+		has(expected, generated.NevaParserSTRUCT) &&
+		has(expected, generated.NevaParserUNION) &&
+		has(expected, generated.NevaParserIDENTIFIER) {
 		return "a type"
 	}
 	if len(expected) == 0 || len(expected) > 4 {
 		return ""
 	}
 	words := make([]string, 0, len(expected))
-	for _, name := range expected {
-		words = append(words, describeName(name))
+	for _, tokenType := range expected {
+		words = append(words, p.describeTokenType(tokenType))
 	}
 	if len(words) == 1 {
 		return words[0]
@@ -464,23 +459,8 @@ func describeExpected(expected []string) string {
 	return strings.Join(words[:len(words)-1], ", ") + " or " + words[len(words)-1]
 }
 
-func has(names []string, name string) bool {
-	return slices.Contains(names, name)
-}
-
-func tokenName(parser antlr.Parser, tokenType int) string {
-	if tokenType == antlr.TokenEOF {
-		return tokEOF
-	}
-	literals := parser.GetLiteralNames()
-	if tokenType < len(literals) && literals[tokenType] != "" {
-		return literals[tokenType]
-	}
-	symbolic := parser.GetSymbolicNames()
-	if tokenType < len(symbolic) {
-		return symbolic[tokenType]
-	}
-	return ""
+func has(tokenTypes []int, tokenType int) bool {
+	return slices.Contains(tokenTypes, tokenType)
 }
 
 //nolint:ireturn // the ANTLR token is only available as an interface.
