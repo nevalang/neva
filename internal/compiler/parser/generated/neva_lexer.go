@@ -1,4 +1,4 @@
-// Code generated from ./neva.g4 by ANTLR 4.13.2. DO NOT EDIT.
+// Code generated from ./Neva.g4 by ANTLR 4.13.2. DO NOT EDIT.
 
 package parsing
 
@@ -14,7 +14,7 @@ var _ = fmt.Printf
 var _ = sync.Once{}
 var _ = unicode.IsLetter
 
-type nevaLexer struct {
+type NevaLexer struct {
 	*antlr.BaseLexer
 	channelNames []string
 	modeNames    []string
@@ -180,19 +180,19 @@ func nevalexerLexerInit() {
 	}
 }
 
-// nevaLexerInit initializes any static state used to implement nevaLexer. By default the
+// NevaLexerInit initializes any static state used to implement NevaLexer. By default the
 // static state used to implement the lexer is lazily initialized during the first call to
-// NewnevaLexer(). You can call this function if you wish to initialize the static state ahead
+// NewNevaLexer(). You can call this function if you wish to initialize the static state ahead
 // of time.
 func NevaLexerInit() {
 	staticData := &NevaLexerLexerStaticData
 	staticData.once.Do(nevalexerLexerInit)
 }
 
-// NewnevaLexer produces a new lexer instance for the optional input antlr.CharStream.
-func NewnevaLexer(input antlr.CharStream) *nevaLexer {
+// NewNevaLexer produces a new lexer instance for the optional input antlr.CharStream.
+func NewNevaLexer(input antlr.CharStream) *NevaLexer {
 	NevaLexerInit()
-	l := new(nevaLexer)
+	l := new(NevaLexer)
 	l.BaseLexer = antlr.NewBaseLexer(input)
 	staticData := &NevaLexerLexerStaticData
 	l.Interpreter = antlr.NewLexerATNSimulator(l, staticData.atn, staticData.decisionToDFA, staticData.PredictionContextCache)
@@ -201,51 +201,51 @@ func NewnevaLexer(input antlr.CharStream) *nevaLexer {
 	l.RuleNames = staticData.RuleNames
 	l.LiteralNames = staticData.LiteralNames
 	l.SymbolicNames = staticData.SymbolicNames
-	l.GrammarFileName = "neva.g4"
+	l.GrammarFileName = "Neva.g4"
 	// TODO: l.EOF = antlr.TokenEOF
 
 	return l
 }
 
-// nevaLexer tokens.
+// NevaLexer tokens.
 const (
-	nevaLexerPUB        = 1
-	nevaLexerTYPE       = 2
-	nevaLexerSTRUCT     = 3
-	nevaLexerUNION      = 4
-	nevaLexerINTERFACE  = 5
-	nevaLexerCONST      = 6
-	nevaLexerDEF        = 7
-	nevaLexerIMPORT     = 8
-	nevaLexerTRUE       = 9
-	nevaLexerFALSE      = 10
-	nevaLexerMINUS      = 11
-	nevaLexerSLASH      = 12
-	nevaLexerEQ         = 13
-	nevaLexerLT         = 14
-	nevaLexerGT         = 15
-	nevaLexerLPAREN     = 16
-	nevaLexerRPAREN     = 17
-	nevaLexerLBRACE     = 18
-	nevaLexerRBRACE     = 19
-	nevaLexerLBRACK     = 20
-	nevaLexerRBRACK     = 21
-	nevaLexerCOMMA      = 22
-	nevaLexerCOLON      = 23
-	nevaLexerDOT        = 24
-	nevaLexerQUEST      = 25
-	nevaLexerDOLLAR     = 26
-	nevaLexerAT         = 27
-	nevaLexerHASH       = 28
-	nevaLexerDCOLON     = 29
-	nevaLexerARROW      = 30
-	nevaLexerSTAR       = 31
-	nevaLexerDASH3      = 32
-	nevaLexerIDENTIFIER = 33
-	nevaLexerINT        = 34
-	nevaLexerFLOAT      = 35
-	nevaLexerSTRING     = 36
-	nevaLexerCOMMENT    = 37
-	nevaLexerNEWLINE    = 38
-	nevaLexerWS         = 39
+	NevaLexerPUB        = 1
+	NevaLexerTYPE       = 2
+	NevaLexerSTRUCT     = 3
+	NevaLexerUNION      = 4
+	NevaLexerINTERFACE  = 5
+	NevaLexerCONST      = 6
+	NevaLexerDEF        = 7
+	NevaLexerIMPORT     = 8
+	NevaLexerTRUE       = 9
+	NevaLexerFALSE      = 10
+	NevaLexerMINUS      = 11
+	NevaLexerSLASH      = 12
+	NevaLexerEQ         = 13
+	NevaLexerLT         = 14
+	NevaLexerGT         = 15
+	NevaLexerLPAREN     = 16
+	NevaLexerRPAREN     = 17
+	NevaLexerLBRACE     = 18
+	NevaLexerRBRACE     = 19
+	NevaLexerLBRACK     = 20
+	NevaLexerRBRACK     = 21
+	NevaLexerCOMMA      = 22
+	NevaLexerCOLON      = 23
+	NevaLexerDOT        = 24
+	NevaLexerQUEST      = 25
+	NevaLexerDOLLAR     = 26
+	NevaLexerAT         = 27
+	NevaLexerHASH       = 28
+	NevaLexerDCOLON     = 29
+	NevaLexerARROW      = 30
+	NevaLexerSTAR       = 31
+	NevaLexerDASH3      = 32
+	NevaLexerIDENTIFIER = 33
+	NevaLexerINT        = 34
+	NevaLexerFLOAT      = 35
+	NevaLexerSTRING     = 36
+	NevaLexerCOMMENT    = 37
+	NevaLexerNEWLINE    = 38
+	NevaLexerWS         = 39
 )

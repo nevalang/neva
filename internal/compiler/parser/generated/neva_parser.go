@@ -1,6 +1,6 @@
-// Code generated from ./neva.g4 by ANTLR 4.13.2. DO NOT EDIT.
+// Code generated from ./Neva.g4 by ANTLR 4.13.2. DO NOT EDIT.
 
-package parsing // neva
+package parsing // Neva
 import (
 	"fmt"
 	"strconv"
@@ -14,7 +14,7 @@ var _ = fmt.Printf
 var _ = strconv.Itoa
 var _ = sync.Once{}
 
-type nevaParser struct {
+type NevaParser struct {
 	*antlr.BaseParser
 }
 
@@ -539,157 +539,157 @@ func nevaParserInit() {
 	}
 }
 
-// nevaParserInit initializes any static state used to implement nevaParser. By default the
+// NevaParserInit initializes any static state used to implement NevaParser. By default the
 // static state used to implement the parser is lazily initialized during the first call to
-// NewnevaParser(). You can call this function if you wish to initialize the static state ahead
+// NewNevaParser(). You can call this function if you wish to initialize the static state ahead
 // of time.
 func NevaParserInit() {
 	staticData := &NevaParserStaticData
 	staticData.once.Do(nevaParserInit)
 }
 
-// NewnevaParser produces a new parser instance for the optional input antlr.TokenStream.
-func NewnevaParser(input antlr.TokenStream) *nevaParser {
+// NewNevaParser produces a new parser instance for the optional input antlr.TokenStream.
+func NewNevaParser(input antlr.TokenStream) *NevaParser {
 	NevaParserInit()
-	this := new(nevaParser)
+	this := new(NevaParser)
 	this.BaseParser = antlr.NewBaseParser(input)
 	staticData := &NevaParserStaticData
 	this.Interpreter = antlr.NewParserATNSimulator(this, staticData.atn, staticData.decisionToDFA, staticData.PredictionContextCache)
 	this.RuleNames = staticData.RuleNames
 	this.LiteralNames = staticData.LiteralNames
 	this.SymbolicNames = staticData.SymbolicNames
-	this.GrammarFileName = "neva.g4"
+	this.GrammarFileName = "Neva.g4"
 
 	return this
 }
 
-// nevaParser tokens.
+// NevaParser tokens.
 const (
-	nevaParserEOF        = antlr.TokenEOF
-	nevaParserPUB        = 1
-	nevaParserTYPE       = 2
-	nevaParserSTRUCT     = 3
-	nevaParserUNION      = 4
-	nevaParserINTERFACE  = 5
-	nevaParserCONST      = 6
-	nevaParserDEF        = 7
-	nevaParserIMPORT     = 8
-	nevaParserTRUE       = 9
-	nevaParserFALSE      = 10
-	nevaParserMINUS      = 11
-	nevaParserSLASH      = 12
-	nevaParserEQ         = 13
-	nevaParserLT         = 14
-	nevaParserGT         = 15
-	nevaParserLPAREN     = 16
-	nevaParserRPAREN     = 17
-	nevaParserLBRACE     = 18
-	nevaParserRBRACE     = 19
-	nevaParserLBRACK     = 20
-	nevaParserRBRACK     = 21
-	nevaParserCOMMA      = 22
-	nevaParserCOLON      = 23
-	nevaParserDOT        = 24
-	nevaParserQUEST      = 25
-	nevaParserDOLLAR     = 26
-	nevaParserAT         = 27
-	nevaParserHASH       = 28
-	nevaParserDCOLON     = 29
-	nevaParserARROW      = 30
-	nevaParserSTAR       = 31
-	nevaParserDASH3      = 32
-	nevaParserIDENTIFIER = 33
-	nevaParserINT        = 34
-	nevaParserFLOAT      = 35
-	nevaParserSTRING     = 36
-	nevaParserCOMMENT    = 37
-	nevaParserNEWLINE    = 38
-	nevaParserWS         = 39
+	NevaParserEOF        = antlr.TokenEOF
+	NevaParserPUB        = 1
+	NevaParserTYPE       = 2
+	NevaParserSTRUCT     = 3
+	NevaParserUNION      = 4
+	NevaParserINTERFACE  = 5
+	NevaParserCONST      = 6
+	NevaParserDEF        = 7
+	NevaParserIMPORT     = 8
+	NevaParserTRUE       = 9
+	NevaParserFALSE      = 10
+	NevaParserMINUS      = 11
+	NevaParserSLASH      = 12
+	NevaParserEQ         = 13
+	NevaParserLT         = 14
+	NevaParserGT         = 15
+	NevaParserLPAREN     = 16
+	NevaParserRPAREN     = 17
+	NevaParserLBRACE     = 18
+	NevaParserRBRACE     = 19
+	NevaParserLBRACK     = 20
+	NevaParserRBRACK     = 21
+	NevaParserCOMMA      = 22
+	NevaParserCOLON      = 23
+	NevaParserDOT        = 24
+	NevaParserQUEST      = 25
+	NevaParserDOLLAR     = 26
+	NevaParserAT         = 27
+	NevaParserHASH       = 28
+	NevaParserDCOLON     = 29
+	NevaParserARROW      = 30
+	NevaParserSTAR       = 31
+	NevaParserDASH3      = 32
+	NevaParserIDENTIFIER = 33
+	NevaParserINT        = 34
+	NevaParserFLOAT      = 35
+	NevaParserSTRING     = 36
+	NevaParserCOMMENT    = 37
+	NevaParserNEWLINE    = 38
+	NevaParserWS         = 39
 )
 
-// nevaParser rules.
+// NevaParser rules.
 const (
-	nevaParserRULE_prog                 = 0
-	nevaParserRULE_stmt                 = 1
-	nevaParserRULE_compilerDirectives   = 2
-	nevaParserRULE_compilerDirective    = 3
-	nevaParserRULE_compilerDirectiveArg = 4
-	nevaParserRULE_importStmt           = 5
-	nevaParserRULE_importBlockItem      = 6
-	nevaParserRULE_importDef            = 7
-	nevaParserRULE_importAlias          = 8
-	nevaParserRULE_importPath           = 9
-	nevaParserRULE_importPathMod        = 10
-	nevaParserRULE_importMod            = 11
-	nevaParserRULE_importModeDelim      = 12
-	nevaParserRULE_importPathPkg        = 13
-	nevaParserRULE_entityRef            = 14
-	nevaParserRULE_localEntityRef       = 15
-	nevaParserRULE_importedEntityRef    = 16
-	nevaParserRULE_pkgRef               = 17
-	nevaParserRULE_entityName           = 18
-	nevaParserRULE_typeStmt             = 19
-	nevaParserRULE_typeDef              = 20
-	nevaParserRULE_typeParams           = 21
-	nevaParserRULE_typeParamList        = 22
-	nevaParserRULE_typeParam            = 23
-	nevaParserRULE_typeExpr             = 24
-	nevaParserRULE_typeInstExpr         = 25
-	nevaParserRULE_typeArgs             = 26
-	nevaParserRULE_typeLitExpr          = 27
-	nevaParserRULE_structTypeExpr       = 28
-	nevaParserRULE_structFields         = 29
-	nevaParserRULE_structField          = 30
-	nevaParserRULE_unionTypeExpr        = 31
-	nevaParserRULE_unionFields          = 32
-	nevaParserRULE_unionField           = 33
-	nevaParserRULE_interfaceStmt        = 34
-	nevaParserRULE_interfaceDef         = 35
-	nevaParserRULE_inPortsDef           = 36
-	nevaParserRULE_outPortsDef          = 37
-	nevaParserRULE_portsDef             = 38
-	nevaParserRULE_portDef              = 39
-	nevaParserRULE_singlePortDef        = 40
-	nevaParserRULE_arrayPortDef         = 41
-	nevaParserRULE_constStmt            = 42
-	nevaParserRULE_constDef             = 43
-	nevaParserRULE_constLit             = 44
-	nevaParserRULE_bool                 = 45
-	nevaParserRULE_unionLit             = 46
-	nevaParserRULE_listLit              = 47
-	nevaParserRULE_listItems            = 48
-	nevaParserRULE_compositeItem        = 49
-	nevaParserRULE_structLit            = 50
-	nevaParserRULE_structValueFields    = 51
-	nevaParserRULE_structValueField     = 52
-	nevaParserRULE_compStmt             = 53
-	nevaParserRULE_compDef              = 54
-	nevaParserRULE_compBody             = 55
-	nevaParserRULE_compNodesDef         = 56
-	nevaParserRULE_compNodesDefBody     = 57
-	nevaParserRULE_compNodeDef          = 58
-	nevaParserRULE_nodeInst             = 59
-	nevaParserRULE_errGuard             = 60
-	nevaParserRULE_nodeDIArgs           = 61
-	nevaParserRULE_connDefList          = 62
-	nevaParserRULE_connDef              = 63
-	nevaParserRULE_senderSide           = 64
-	nevaParserRULE_multipleSenderSide   = 65
-	nevaParserRULE_singleSenderSide     = 66
-	nevaParserRULE_senderConstRef       = 67
-	nevaParserRULE_receiverSide         = 68
-	nevaParserRULE_chainedNormConn      = 69
-	nevaParserRULE_portAddr             = 70
-	nevaParserRULE_lonelySinglePortAddr = 71
-	nevaParserRULE_lonelyArrPortAddr    = 72
-	nevaParserRULE_singlePortAddr       = 73
-	nevaParserRULE_arrPortAddr          = 74
-	nevaParserRULE_portAddrNode         = 75
-	nevaParserRULE_portAddrPort         = 76
-	nevaParserRULE_portAddrIdx          = 77
-	nevaParserRULE_structSelectors      = 78
-	nevaParserRULE_singleReceiverSide   = 79
-	nevaParserRULE_multipleReceiverSide = 80
+	NevaParserRULE_prog                 = 0
+	NevaParserRULE_stmt                 = 1
+	NevaParserRULE_compilerDirectives   = 2
+	NevaParserRULE_compilerDirective    = 3
+	NevaParserRULE_compilerDirectiveArg = 4
+	NevaParserRULE_importStmt           = 5
+	NevaParserRULE_importBlockItem      = 6
+	NevaParserRULE_importDef            = 7
+	NevaParserRULE_importAlias          = 8
+	NevaParserRULE_importPath           = 9
+	NevaParserRULE_importPathMod        = 10
+	NevaParserRULE_importMod            = 11
+	NevaParserRULE_importModeDelim      = 12
+	NevaParserRULE_importPathPkg        = 13
+	NevaParserRULE_entityRef            = 14
+	NevaParserRULE_localEntityRef       = 15
+	NevaParserRULE_importedEntityRef    = 16
+	NevaParserRULE_pkgRef               = 17
+	NevaParserRULE_entityName           = 18
+	NevaParserRULE_typeStmt             = 19
+	NevaParserRULE_typeDef              = 20
+	NevaParserRULE_typeParams           = 21
+	NevaParserRULE_typeParamList        = 22
+	NevaParserRULE_typeParam            = 23
+	NevaParserRULE_typeExpr             = 24
+	NevaParserRULE_typeInstExpr         = 25
+	NevaParserRULE_typeArgs             = 26
+	NevaParserRULE_typeLitExpr          = 27
+	NevaParserRULE_structTypeExpr       = 28
+	NevaParserRULE_structFields         = 29
+	NevaParserRULE_structField          = 30
+	NevaParserRULE_unionTypeExpr        = 31
+	NevaParserRULE_unionFields          = 32
+	NevaParserRULE_unionField           = 33
+	NevaParserRULE_interfaceStmt        = 34
+	NevaParserRULE_interfaceDef         = 35
+	NevaParserRULE_inPortsDef           = 36
+	NevaParserRULE_outPortsDef          = 37
+	NevaParserRULE_portsDef             = 38
+	NevaParserRULE_portDef              = 39
+	NevaParserRULE_singlePortDef        = 40
+	NevaParserRULE_arrayPortDef         = 41
+	NevaParserRULE_constStmt            = 42
+	NevaParserRULE_constDef             = 43
+	NevaParserRULE_constLit             = 44
+	NevaParserRULE_bool                 = 45
+	NevaParserRULE_unionLit             = 46
+	NevaParserRULE_listLit              = 47
+	NevaParserRULE_listItems            = 48
+	NevaParserRULE_compositeItem        = 49
+	NevaParserRULE_structLit            = 50
+	NevaParserRULE_structValueFields    = 51
+	NevaParserRULE_structValueField     = 52
+	NevaParserRULE_compStmt             = 53
+	NevaParserRULE_compDef              = 54
+	NevaParserRULE_compBody             = 55
+	NevaParserRULE_compNodesDef         = 56
+	NevaParserRULE_compNodesDefBody     = 57
+	NevaParserRULE_compNodeDef          = 58
+	NevaParserRULE_nodeInst             = 59
+	NevaParserRULE_errGuard             = 60
+	NevaParserRULE_nodeDIArgs           = 61
+	NevaParserRULE_connDefList          = 62
+	NevaParserRULE_connDef              = 63
+	NevaParserRULE_senderSide           = 64
+	NevaParserRULE_multipleSenderSide   = 65
+	NevaParserRULE_singleSenderSide     = 66
+	NevaParserRULE_senderConstRef       = 67
+	NevaParserRULE_receiverSide         = 68
+	NevaParserRULE_chainedNormConn      = 69
+	NevaParserRULE_portAddr             = 70
+	NevaParserRULE_lonelySinglePortAddr = 71
+	NevaParserRULE_lonelyArrPortAddr    = 72
+	NevaParserRULE_singlePortAddr       = 73
+	NevaParserRULE_arrPortAddr          = 74
+	NevaParserRULE_portAddrNode         = 75
+	NevaParserRULE_portAddrPort         = 76
+	NevaParserRULE_portAddrIdx          = 77
+	NevaParserRULE_structSelectors      = 78
+	NevaParserRULE_singleReceiverSide   = 79
+	NevaParserRULE_multipleReceiverSide = 80
 )
 
 // IProgContext is an interface to support dynamic dispatch.
@@ -720,13 +720,13 @@ type ProgContext struct {
 func NewEmptyProgContext() *ProgContext {
 	var p = new(ProgContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_prog
+	p.RuleIndex = NevaParserRULE_prog
 	return p
 }
 
 func InitEmptyProgContext(p *ProgContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_prog
+	p.RuleIndex = NevaParserRULE_prog
 }
 
 func (*ProgContext) IsProgContext() {}
@@ -737,7 +737,7 @@ func NewProgContext(parser antlr.Parser, parent antlr.ParserRuleContext, invokin
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_prog
+	p.RuleIndex = NevaParserRULE_prog
 
 	return p
 }
@@ -745,23 +745,23 @@ func NewProgContext(parser antlr.Parser, parent antlr.ParserRuleContext, invokin
 func (s *ProgContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ProgContext) EOF() antlr.TerminalNode {
-	return s.GetToken(nevaParserEOF, 0)
+	return s.GetToken(NevaParserEOF, 0)
 }
 
 func (s *ProgContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *ProgContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *ProgContext) AllCOMMENT() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMENT)
+	return s.GetTokens(NevaParserCOMMENT)
 }
 
 func (s *ProgContext) COMMENT(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMENT, i)
+	return s.GetToken(NevaParserCOMMENT, i)
 }
 
 func (s *ProgContext) AllStmt() []IStmtContext {
@@ -814,20 +814,20 @@ func (s *ProgContext) ToStringTree(ruleNames []string, recog antlr.Recognizer) s
 }
 
 func (s *ProgContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterProg(s)
 	}
 }
 
 func (s *ProgContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitProg(s)
 	}
 }
 
-func (p *nevaParser) Prog() (localctx IProgContext) {
+func (p *NevaParser) Prog() (localctx IProgContext) {
 	localctx = NewProgContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 0, nevaParserRULE_prog)
+	p.EnterRule(localctx, 0, NevaParserRULE_prog)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -846,27 +846,27 @@ func (p *nevaParser) Prog() (localctx IProgContext) {
 		}
 
 		switch p.GetTokenStream().LA(1) {
-		case nevaParserNEWLINE:
+		case NevaParserNEWLINE:
 			{
 				p.SetState(162)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
 				}
 			}
 
-		case nevaParserCOMMENT:
+		case NevaParserCOMMENT:
 			{
 				p.SetState(163)
-				p.Match(nevaParserCOMMENT)
+				p.Match(NevaParserCOMMENT)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
 				}
 			}
 
-		case nevaParserPUB, nevaParserTYPE, nevaParserINTERFACE, nevaParserCONST, nevaParserDEF, nevaParserIMPORT, nevaParserHASH:
+		case NevaParserPUB, NevaParserTYPE, NevaParserINTERFACE, NevaParserCONST, NevaParserDEF, NevaParserIMPORT, NevaParserHASH:
 			{
 				p.SetState(164)
 				p.Stmt()
@@ -886,7 +886,7 @@ func (p *nevaParser) Prog() (localctx IProgContext) {
 	}
 	{
 		p.SetState(170)
-		p.Match(nevaParserEOF)
+		p.Match(NevaParserEOF)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -932,13 +932,13 @@ type StmtContext struct {
 func NewEmptyStmtContext() *StmtContext {
 	var p = new(StmtContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_stmt
+	p.RuleIndex = NevaParserRULE_stmt
 	return p
 }
 
 func InitEmptyStmtContext(p *StmtContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_stmt
+	p.RuleIndex = NevaParserRULE_stmt
 }
 
 func (*StmtContext) IsStmtContext() {}
@@ -949,7 +949,7 @@ func NewStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, invokin
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_stmt
+	p.RuleIndex = NevaParserRULE_stmt
 
 	return p
 }
@@ -1045,20 +1045,20 @@ func (s *StmtContext) ToStringTree(ruleNames []string, recog antlr.Recognizer) s
 }
 
 func (s *StmtContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterStmt(s)
 	}
 }
 
 func (s *StmtContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitStmt(s)
 	}
 }
 
-func (p *nevaParser) Stmt() (localctx IStmtContext) {
+func (p *NevaParser) Stmt() (localctx IStmtContext) {
 	localctx = NewStmtContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 2, nevaParserRULE_stmt)
+	p.EnterRule(localctx, 2, NevaParserRULE_stmt)
 	p.SetState(177)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -1143,13 +1143,13 @@ type CompilerDirectivesContext struct {
 func NewEmptyCompilerDirectivesContext() *CompilerDirectivesContext {
 	var p = new(CompilerDirectivesContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compilerDirectives
+	p.RuleIndex = NevaParserRULE_compilerDirectives
 	return p
 }
 
 func InitEmptyCompilerDirectivesContext(p *CompilerDirectivesContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compilerDirectives
+	p.RuleIndex = NevaParserRULE_compilerDirectives
 }
 
 func (*CompilerDirectivesContext) IsCompilerDirectivesContext() {}
@@ -1160,7 +1160,7 @@ func NewCompilerDirectivesContext(parser antlr.Parser, parent antlr.ParserRuleCo
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compilerDirectives
+	p.RuleIndex = NevaParserRULE_compilerDirectives
 
 	return p
 }
@@ -1209,11 +1209,11 @@ func (s *CompilerDirectivesContext) CompilerDirective(i int) ICompilerDirectiveC
 }
 
 func (s *CompilerDirectivesContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *CompilerDirectivesContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *CompilerDirectivesContext) GetRuleContext() antlr.RuleContext {
@@ -1225,20 +1225,20 @@ func (s *CompilerDirectivesContext) ToStringTree(ruleNames []string, recog antlr
 }
 
 func (s *CompilerDirectivesContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompilerDirectives(s)
 	}
 }
 
 func (s *CompilerDirectivesContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompilerDirectives(s)
 	}
 }
 
-func (p *nevaParser) CompilerDirectives() (localctx ICompilerDirectivesContext) {
+func (p *NevaParser) CompilerDirectives() (localctx ICompilerDirectivesContext) {
 	localctx = NewCompilerDirectivesContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 4, nevaParserRULE_compilerDirectives)
+	p.EnterRule(localctx, 4, NevaParserRULE_compilerDirectives)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -1249,14 +1249,14 @@ func (p *nevaParser) CompilerDirectives() (localctx ICompilerDirectivesContext) 
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for ok := true; ok; ok = _la == nevaParserHASH {
+	for ok := true; ok; ok = _la == NevaParserHASH {
 		{
 			p.SetState(179)
 			p.CompilerDirective()
 		}
 		{
 			p.SetState(180)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -1308,13 +1308,13 @@ type CompilerDirectiveContext struct {
 func NewEmptyCompilerDirectiveContext() *CompilerDirectiveContext {
 	var p = new(CompilerDirectiveContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compilerDirective
+	p.RuleIndex = NevaParserRULE_compilerDirective
 	return p
 }
 
 func InitEmptyCompilerDirectiveContext(p *CompilerDirectiveContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compilerDirective
+	p.RuleIndex = NevaParserRULE_compilerDirective
 }
 
 func (*CompilerDirectiveContext) IsCompilerDirectiveContext() {}
@@ -1325,7 +1325,7 @@ func NewCompilerDirectiveContext(parser antlr.Parser, parent antlr.ParserRuleCon
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compilerDirective
+	p.RuleIndex = NevaParserRULE_compilerDirective
 
 	return p
 }
@@ -1333,11 +1333,11 @@ func NewCompilerDirectiveContext(parser antlr.Parser, parent antlr.ParserRuleCon
 func (s *CompilerDirectiveContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *CompilerDirectiveContext) HASH() antlr.TerminalNode {
-	return s.GetToken(nevaParserHASH, 0)
+	return s.GetToken(NevaParserHASH, 0)
 }
 
 func (s *CompilerDirectiveContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *CompilerDirectiveContext) CompilerDirectiveArg() ICompilerDirectiveArgContext {
@@ -1365,26 +1365,26 @@ func (s *CompilerDirectiveContext) ToStringTree(ruleNames []string, recog antlr.
 }
 
 func (s *CompilerDirectiveContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompilerDirective(s)
 	}
 }
 
 func (s *CompilerDirectiveContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompilerDirective(s)
 	}
 }
 
-func (p *nevaParser) CompilerDirective() (localctx ICompilerDirectiveContext) {
+func (p *NevaParser) CompilerDirective() (localctx ICompilerDirectiveContext) {
 	localctx = NewCompilerDirectiveContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 6, nevaParserRULE_compilerDirective)
+	p.EnterRule(localctx, 6, NevaParserRULE_compilerDirective)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(186)
-		p.Match(nevaParserHASH)
+		p.Match(NevaParserHASH)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -1392,7 +1392,7 @@ func (p *nevaParser) CompilerDirective() (localctx ICompilerDirectiveContext) {
 	}
 	{
 		p.SetState(187)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -1405,7 +1405,7 @@ func (p *nevaParser) CompilerDirective() (localctx ICompilerDirectiveContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserLPAREN {
+	if _la == NevaParserLPAREN {
 		{
 			p.SetState(188)
 			p.CompilerDirectiveArg()
@@ -1450,13 +1450,13 @@ type CompilerDirectiveArgContext struct {
 func NewEmptyCompilerDirectiveArgContext() *CompilerDirectiveArgContext {
 	var p = new(CompilerDirectiveArgContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compilerDirectiveArg
+	p.RuleIndex = NevaParserRULE_compilerDirectiveArg
 	return p
 }
 
 func InitEmptyCompilerDirectiveArgContext(p *CompilerDirectiveArgContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compilerDirectiveArg
+	p.RuleIndex = NevaParserRULE_compilerDirectiveArg
 }
 
 func (*CompilerDirectiveArgContext) IsCompilerDirectiveArgContext() {}
@@ -1467,7 +1467,7 @@ func NewCompilerDirectiveArgContext(parser antlr.Parser, parent antlr.ParserRule
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compilerDirectiveArg
+	p.RuleIndex = NevaParserRULE_compilerDirectiveArg
 
 	return p
 }
@@ -1475,7 +1475,7 @@ func NewCompilerDirectiveArgContext(parser antlr.Parser, parent antlr.ParserRule
 func (s *CompilerDirectiveArgContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *CompilerDirectiveArgContext) LPAREN() antlr.TerminalNode {
-	return s.GetToken(nevaParserLPAREN, 0)
+	return s.GetToken(NevaParserLPAREN, 0)
 }
 
 func (s *CompilerDirectiveArgContext) TypeExpr() ITypeExprContext {
@@ -1495,7 +1495,7 @@ func (s *CompilerDirectiveArgContext) TypeExpr() ITypeExprContext {
 }
 
 func (s *CompilerDirectiveArgContext) RPAREN() antlr.TerminalNode {
-	return s.GetToken(nevaParserRPAREN, 0)
+	return s.GetToken(NevaParserRPAREN, 0)
 }
 
 func (s *CompilerDirectiveArgContext) GetRuleContext() antlr.RuleContext {
@@ -1507,24 +1507,24 @@ func (s *CompilerDirectiveArgContext) ToStringTree(ruleNames []string, recog ant
 }
 
 func (s *CompilerDirectiveArgContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompilerDirectiveArg(s)
 	}
 }
 
 func (s *CompilerDirectiveArgContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompilerDirectiveArg(s)
 	}
 }
 
-func (p *nevaParser) CompilerDirectiveArg() (localctx ICompilerDirectiveArgContext) {
+func (p *NevaParser) CompilerDirectiveArg() (localctx ICompilerDirectiveArgContext) {
 	localctx = NewCompilerDirectiveArgContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 8, nevaParserRULE_compilerDirectiveArg)
+	p.EnterRule(localctx, 8, NevaParserRULE_compilerDirectiveArg)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(191)
-		p.Match(nevaParserLPAREN)
+		p.Match(NevaParserLPAREN)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -1536,7 +1536,7 @@ func (p *nevaParser) CompilerDirectiveArg() (localctx ICompilerDirectiveArgConte
 	}
 	{
 		p.SetState(193)
-		p.Match(nevaParserRPAREN)
+		p.Match(NevaParserRPAREN)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -1584,13 +1584,13 @@ type ImportStmtContext struct {
 func NewEmptyImportStmtContext() *ImportStmtContext {
 	var p = new(ImportStmtContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importStmt
+	p.RuleIndex = NevaParserRULE_importStmt
 	return p
 }
 
 func InitEmptyImportStmtContext(p *ImportStmtContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importStmt
+	p.RuleIndex = NevaParserRULE_importStmt
 }
 
 func (*ImportStmtContext) IsImportStmtContext() {}
@@ -1601,7 +1601,7 @@ func NewImportStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importStmt
+	p.RuleIndex = NevaParserRULE_importStmt
 
 	return p
 }
@@ -1609,23 +1609,23 @@ func NewImportStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 func (s *ImportStmtContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ImportStmtContext) IMPORT() antlr.TerminalNode {
-	return s.GetToken(nevaParserIMPORT, 0)
+	return s.GetToken(NevaParserIMPORT, 0)
 }
 
 func (s *ImportStmtContext) LBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACE, 0)
+	return s.GetToken(NevaParserLBRACE, 0)
 }
 
 func (s *ImportStmtContext) RBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACE, 0)
+	return s.GetToken(NevaParserRBRACE, 0)
 }
 
 func (s *ImportStmtContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *ImportStmtContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *ImportStmtContext) AllImportBlockItem() []IImportBlockItemContext {
@@ -1678,20 +1678,20 @@ func (s *ImportStmtContext) ToStringTree(ruleNames []string, recog antlr.Recogni
 }
 
 func (s *ImportStmtContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportStmt(s)
 	}
 }
 
 func (s *ImportStmtContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportStmt(s)
 	}
 }
 
-func (p *nevaParser) ImportStmt() (localctx IImportStmtContext) {
+func (p *NevaParser) ImportStmt() (localctx IImportStmtContext) {
 	localctx = NewImportStmtContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 10, nevaParserRULE_importStmt)
+	p.EnterRule(localctx, 10, NevaParserRULE_importStmt)
 	var _la int
 
 	var _alt int
@@ -1699,7 +1699,7 @@ func (p *nevaParser) ImportStmt() (localctx IImportStmtContext) {
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(195)
-		p.Match(nevaParserIMPORT)
+		p.Match(NevaParserIMPORT)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -1712,10 +1712,10 @@ func (p *nevaParser) ImportStmt() (localctx IImportStmtContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(196)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -1731,7 +1731,7 @@ func (p *nevaParser) ImportStmt() (localctx IImportStmtContext) {
 	}
 	{
 		p.SetState(202)
-		p.Match(nevaParserLBRACE)
+		p.Match(NevaParserLBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -1750,7 +1750,7 @@ func (p *nevaParser) ImportStmt() (localctx IImportStmtContext) {
 		if _alt == 1 {
 			{
 				p.SetState(203)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -1798,10 +1798,10 @@ func (p *nevaParser) ImportStmt() (localctx IImportStmtContext) {
 				}
 				_la = p.GetTokenStream().LA(1)
 
-				for ok := true; ok; ok = _la == nevaParserNEWLINE {
+				for ok := true; ok; ok = _la == NevaParserNEWLINE {
 					{
 						p.SetState(210)
-						p.Match(nevaParserNEWLINE)
+						p.Match(NevaParserNEWLINE)
 						if p.HasError() {
 							// Recognition error - abort rule
 							goto errorExit
@@ -1840,10 +1840,10 @@ func (p *nevaParser) ImportStmt() (localctx IImportStmtContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(223)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -1859,7 +1859,7 @@ func (p *nevaParser) ImportStmt() (localctx IImportStmtContext) {
 	}
 	{
 		p.SetState(229)
-		p.Match(nevaParserRBRACE)
+		p.Match(NevaParserRBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -1902,13 +1902,13 @@ type ImportBlockItemContext struct {
 func NewEmptyImportBlockItemContext() *ImportBlockItemContext {
 	var p = new(ImportBlockItemContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importBlockItem
+	p.RuleIndex = NevaParserRULE_importBlockItem
 	return p
 }
 
 func InitEmptyImportBlockItemContext(p *ImportBlockItemContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importBlockItem
+	p.RuleIndex = NevaParserRULE_importBlockItem
 }
 
 func (*ImportBlockItemContext) IsImportBlockItemContext() {}
@@ -1919,7 +1919,7 @@ func NewImportBlockItemContext(parser antlr.Parser, parent antlr.ParserRuleConte
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importBlockItem
+	p.RuleIndex = NevaParserRULE_importBlockItem
 
 	return p
 }
@@ -1943,7 +1943,7 @@ func (s *ImportBlockItemContext) ImportDef() IImportDefContext {
 }
 
 func (s *ImportBlockItemContext) COMMENT() antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMENT, 0)
+	return s.GetToken(NevaParserCOMMENT, 0)
 }
 
 func (s *ImportBlockItemContext) GetRuleContext() antlr.RuleContext {
@@ -1955,20 +1955,20 @@ func (s *ImportBlockItemContext) ToStringTree(ruleNames []string, recog antlr.Re
 }
 
 func (s *ImportBlockItemContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportBlockItem(s)
 	}
 }
 
 func (s *ImportBlockItemContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportBlockItem(s)
 	}
 }
 
-func (p *nevaParser) ImportBlockItem() (localctx IImportBlockItemContext) {
+func (p *NevaParser) ImportBlockItem() (localctx IImportBlockItemContext) {
 	localctx = NewImportBlockItemContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 12, nevaParserRULE_importBlockItem)
+	p.EnterRule(localctx, 12, NevaParserRULE_importBlockItem)
 	p.SetState(233)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -1976,18 +1976,18 @@ func (p *nevaParser) ImportBlockItem() (localctx IImportBlockItemContext) {
 	}
 
 	switch p.GetTokenStream().LA(1) {
-	case nevaParserAT, nevaParserIDENTIFIER:
+	case NevaParserAT, NevaParserIDENTIFIER:
 		p.EnterOuterAlt(localctx, 1)
 		{
 			p.SetState(231)
 			p.ImportDef()
 		}
 
-	case nevaParserCOMMENT:
+	case NevaParserCOMMENT:
 		p.EnterOuterAlt(localctx, 2)
 		{
 			p.SetState(232)
-			p.Match(nevaParserCOMMENT)
+			p.Match(NevaParserCOMMENT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -2036,13 +2036,13 @@ type ImportDefContext struct {
 func NewEmptyImportDefContext() *ImportDefContext {
 	var p = new(ImportDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importDef
+	p.RuleIndex = NevaParserRULE_importDef
 	return p
 }
 
 func InitEmptyImportDefContext(p *ImportDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importDef
+	p.RuleIndex = NevaParserRULE_importDef
 }
 
 func (*ImportDefContext) IsImportDefContext() {}
@@ -2053,7 +2053,7 @@ func NewImportDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importDef
+	p.RuleIndex = NevaParserRULE_importDef
 
 	return p
 }
@@ -2093,7 +2093,7 @@ func (s *ImportDefContext) ImportAlias() IImportAliasContext {
 }
 
 func (s *ImportDefContext) COMMENT() antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMENT, 0)
+	return s.GetToken(NevaParserCOMMENT, 0)
 }
 
 func (s *ImportDefContext) GetRuleContext() antlr.RuleContext {
@@ -2105,20 +2105,20 @@ func (s *ImportDefContext) ToStringTree(ruleNames []string, recog antlr.Recogniz
 }
 
 func (s *ImportDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportDef(s)
 	}
 }
 
 func (s *ImportDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportDef(s)
 	}
 }
 
-func (p *nevaParser) ImportDef() (localctx IImportDefContext) {
+func (p *NevaParser) ImportDef() (localctx IImportDefContext) {
 	localctx = NewImportDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 14, nevaParserRULE_importDef)
+	p.EnterRule(localctx, 14, NevaParserRULE_importDef)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -2145,10 +2145,10 @@ func (p *nevaParser) ImportDef() (localctx IImportDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserCOMMENT {
+	if _la == NevaParserCOMMENT {
 		{
 			p.SetState(239)
-			p.Match(nevaParserCOMMENT)
+			p.Match(NevaParserCOMMENT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -2192,13 +2192,13 @@ type ImportAliasContext struct {
 func NewEmptyImportAliasContext() *ImportAliasContext {
 	var p = new(ImportAliasContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importAlias
+	p.RuleIndex = NevaParserRULE_importAlias
 	return p
 }
 
 func InitEmptyImportAliasContext(p *ImportAliasContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importAlias
+	p.RuleIndex = NevaParserRULE_importAlias
 }
 
 func (*ImportAliasContext) IsImportAliasContext() {}
@@ -2209,7 +2209,7 @@ func NewImportAliasContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importAlias
+	p.RuleIndex = NevaParserRULE_importAlias
 
 	return p
 }
@@ -2217,7 +2217,7 @@ func NewImportAliasContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 func (s *ImportAliasContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ImportAliasContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *ImportAliasContext) GetRuleContext() antlr.RuleContext {
@@ -2229,24 +2229,24 @@ func (s *ImportAliasContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *ImportAliasContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportAlias(s)
 	}
 }
 
 func (s *ImportAliasContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportAlias(s)
 	}
 }
 
-func (p *nevaParser) ImportAlias() (localctx IImportAliasContext) {
+func (p *NevaParser) ImportAlias() (localctx IImportAliasContext) {
 	localctx = NewImportAliasContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 16, nevaParserRULE_importAlias)
+	p.EnterRule(localctx, 16, NevaParserRULE_importAlias)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(242)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -2290,13 +2290,13 @@ type ImportPathContext struct {
 func NewEmptyImportPathContext() *ImportPathContext {
 	var p = new(ImportPathContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importPath
+	p.RuleIndex = NevaParserRULE_importPath
 	return p
 }
 
 func InitEmptyImportPathContext(p *ImportPathContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importPath
+	p.RuleIndex = NevaParserRULE_importPath
 }
 
 func (*ImportPathContext) IsImportPathContext() {}
@@ -2307,7 +2307,7 @@ func NewImportPathContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importPath
+	p.RuleIndex = NevaParserRULE_importPath
 
 	return p
 }
@@ -2347,7 +2347,7 @@ func (s *ImportPathContext) ImportPathMod() IImportPathModContext {
 }
 
 func (s *ImportPathContext) COLON() antlr.TerminalNode {
-	return s.GetToken(nevaParserCOLON, 0)
+	return s.GetToken(NevaParserCOLON, 0)
 }
 
 func (s *ImportPathContext) GetRuleContext() antlr.RuleContext {
@@ -2359,20 +2359,20 @@ func (s *ImportPathContext) ToStringTree(ruleNames []string, recog antlr.Recogni
 }
 
 func (s *ImportPathContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportPath(s)
 	}
 }
 
 func (s *ImportPathContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportPath(s)
 	}
 }
 
-func (p *nevaParser) ImportPath() (localctx IImportPathContext) {
+func (p *NevaParser) ImportPath() (localctx IImportPathContext) {
 	localctx = NewImportPathContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 18, nevaParserRULE_importPath)
+	p.EnterRule(localctx, 18, NevaParserRULE_importPath)
 	p.EnterOuterAlt(localctx, 1)
 	p.SetState(247)
 	p.GetErrorHandler().Sync(p)
@@ -2384,7 +2384,7 @@ func (p *nevaParser) ImportPath() (localctx IImportPathContext) {
 		}
 		{
 			p.SetState(245)
-			p.Match(nevaParserCOLON)
+			p.Match(NevaParserCOLON)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -2435,13 +2435,13 @@ type ImportPathModContext struct {
 func NewEmptyImportPathModContext() *ImportPathModContext {
 	var p = new(ImportPathModContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importPathMod
+	p.RuleIndex = NevaParserRULE_importPathMod
 	return p
 }
 
 func InitEmptyImportPathModContext(p *ImportPathModContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importPathMod
+	p.RuleIndex = NevaParserRULE_importPathMod
 }
 
 func (*ImportPathModContext) IsImportPathModContext() {}
@@ -2452,7 +2452,7 @@ func NewImportPathModContext(parser antlr.Parser, parent antlr.ParserRuleContext
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importPathMod
+	p.RuleIndex = NevaParserRULE_importPathMod
 
 	return p
 }
@@ -2460,7 +2460,7 @@ func NewImportPathModContext(parser antlr.Parser, parent antlr.ParserRuleContext
 func (s *ImportPathModContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ImportPathModContext) AT() antlr.TerminalNode {
-	return s.GetToken(nevaParserAT, 0)
+	return s.GetToken(NevaParserAT, 0)
 }
 
 func (s *ImportPathModContext) ImportMod() IImportModContext {
@@ -2488,20 +2488,20 @@ func (s *ImportPathModContext) ToStringTree(ruleNames []string, recog antlr.Reco
 }
 
 func (s *ImportPathModContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportPathMod(s)
 	}
 }
 
 func (s *ImportPathModContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportPathMod(s)
 	}
 }
 
-func (p *nevaParser) ImportPathMod() (localctx IImportPathModContext) {
+func (p *NevaParser) ImportPathMod() (localctx IImportPathModContext) {
 	localctx = NewImportPathModContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 20, nevaParserRULE_importPathMod)
+	p.EnterRule(localctx, 20, NevaParserRULE_importPathMod)
 	p.SetState(253)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -2509,18 +2509,18 @@ func (p *nevaParser) ImportPathMod() (localctx IImportPathModContext) {
 	}
 
 	switch p.GetTokenStream().LA(1) {
-	case nevaParserAT:
+	case NevaParserAT:
 		p.EnterOuterAlt(localctx, 1)
 		{
 			p.SetState(251)
-			p.Match(nevaParserAT)
+			p.Match(NevaParserAT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
 			}
 		}
 
-	case nevaParserIDENTIFIER:
+	case NevaParserIDENTIFIER:
 		p.EnterOuterAlt(localctx, 2)
 		{
 			p.SetState(252)
@@ -2570,13 +2570,13 @@ type ImportModContext struct {
 func NewEmptyImportModContext() *ImportModContext {
 	var p = new(ImportModContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importMod
+	p.RuleIndex = NevaParserRULE_importMod
 	return p
 }
 
 func InitEmptyImportModContext(p *ImportModContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importMod
+	p.RuleIndex = NevaParserRULE_importMod
 }
 
 func (*ImportModContext) IsImportModContext() {}
@@ -2587,7 +2587,7 @@ func NewImportModContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importMod
+	p.RuleIndex = NevaParserRULE_importMod
 
 	return p
 }
@@ -2595,11 +2595,11 @@ func NewImportModContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 func (s *ImportModContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ImportModContext) AllIDENTIFIER() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserIDENTIFIER)
+	return s.GetTokens(NevaParserIDENTIFIER)
 }
 
 func (s *ImportModContext) IDENTIFIER(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, i)
+	return s.GetToken(NevaParserIDENTIFIER, i)
 }
 
 func (s *ImportModContext) AllImportModeDelim() []IImportModeDelimContext {
@@ -2652,26 +2652,26 @@ func (s *ImportModContext) ToStringTree(ruleNames []string, recog antlr.Recogniz
 }
 
 func (s *ImportModContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportMod(s)
 	}
 }
 
 func (s *ImportModContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportMod(s)
 	}
 }
 
-func (p *nevaParser) ImportMod() (localctx IImportModContext) {
+func (p *NevaParser) ImportMod() (localctx IImportModContext) {
 	localctx = NewImportModContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 22, nevaParserRULE_importMod)
+	p.EnterRule(localctx, 22, NevaParserRULE_importMod)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(255)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -2684,14 +2684,14 @@ func (p *nevaParser) ImportMod() (localctx IImportModContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserSLASH || _la == nevaParserDOT {
+	for _la == NevaParserSLASH || _la == NevaParserDOT {
 		{
 			p.SetState(256)
 			p.ImportModeDelim()
 		}
 		{
 			p.SetState(257)
-			p.Match(nevaParserIDENTIFIER)
+			p.Match(NevaParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -2742,13 +2742,13 @@ type ImportModeDelimContext struct {
 func NewEmptyImportModeDelimContext() *ImportModeDelimContext {
 	var p = new(ImportModeDelimContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importModeDelim
+	p.RuleIndex = NevaParserRULE_importModeDelim
 	return p
 }
 
 func InitEmptyImportModeDelimContext(p *ImportModeDelimContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importModeDelim
+	p.RuleIndex = NevaParserRULE_importModeDelim
 }
 
 func (*ImportModeDelimContext) IsImportModeDelimContext() {}
@@ -2759,7 +2759,7 @@ func NewImportModeDelimContext(parser antlr.Parser, parent antlr.ParserRuleConte
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importModeDelim
+	p.RuleIndex = NevaParserRULE_importModeDelim
 
 	return p
 }
@@ -2767,11 +2767,11 @@ func NewImportModeDelimContext(parser antlr.Parser, parent antlr.ParserRuleConte
 func (s *ImportModeDelimContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ImportModeDelimContext) SLASH() antlr.TerminalNode {
-	return s.GetToken(nevaParserSLASH, 0)
+	return s.GetToken(NevaParserSLASH, 0)
 }
 
 func (s *ImportModeDelimContext) DOT() antlr.TerminalNode {
-	return s.GetToken(nevaParserDOT, 0)
+	return s.GetToken(NevaParserDOT, 0)
 }
 
 func (s *ImportModeDelimContext) GetRuleContext() antlr.RuleContext {
@@ -2783,20 +2783,20 @@ func (s *ImportModeDelimContext) ToStringTree(ruleNames []string, recog antlr.Re
 }
 
 func (s *ImportModeDelimContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportModeDelim(s)
 	}
 }
 
 func (s *ImportModeDelimContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportModeDelim(s)
 	}
 }
 
-func (p *nevaParser) ImportModeDelim() (localctx IImportModeDelimContext) {
+func (p *NevaParser) ImportModeDelim() (localctx IImportModeDelimContext) {
 	localctx = NewImportModeDelimContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 24, nevaParserRULE_importModeDelim)
+	p.EnterRule(localctx, 24, NevaParserRULE_importModeDelim)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -2804,7 +2804,7 @@ func (p *nevaParser) ImportModeDelim() (localctx IImportModeDelimContext) {
 		p.SetState(264)
 		_la = p.GetTokenStream().LA(1)
 
-		if !(_la == nevaParserSLASH || _la == nevaParserDOT) {
+		if !(_la == NevaParserSLASH || _la == NevaParserDOT) {
 			p.GetErrorHandler().RecoverInline(p)
 		} else {
 			p.GetErrorHandler().ReportMatch(p)
@@ -2850,13 +2850,13 @@ type ImportPathPkgContext struct {
 func NewEmptyImportPathPkgContext() *ImportPathPkgContext {
 	var p = new(ImportPathPkgContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importPathPkg
+	p.RuleIndex = NevaParserRULE_importPathPkg
 	return p
 }
 
 func InitEmptyImportPathPkgContext(p *ImportPathPkgContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importPathPkg
+	p.RuleIndex = NevaParserRULE_importPathPkg
 }
 
 func (*ImportPathPkgContext) IsImportPathPkgContext() {}
@@ -2867,7 +2867,7 @@ func NewImportPathPkgContext(parser antlr.Parser, parent antlr.ParserRuleContext
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importPathPkg
+	p.RuleIndex = NevaParserRULE_importPathPkg
 
 	return p
 }
@@ -2875,19 +2875,19 @@ func NewImportPathPkgContext(parser antlr.Parser, parent antlr.ParserRuleContext
 func (s *ImportPathPkgContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ImportPathPkgContext) AllIDENTIFIER() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserIDENTIFIER)
+	return s.GetTokens(NevaParserIDENTIFIER)
 }
 
 func (s *ImportPathPkgContext) IDENTIFIER(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, i)
+	return s.GetToken(NevaParserIDENTIFIER, i)
 }
 
 func (s *ImportPathPkgContext) AllSLASH() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserSLASH)
+	return s.GetTokens(NevaParserSLASH)
 }
 
 func (s *ImportPathPkgContext) SLASH(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserSLASH, i)
+	return s.GetToken(NevaParserSLASH, i)
 }
 
 func (s *ImportPathPkgContext) GetRuleContext() antlr.RuleContext {
@@ -2899,26 +2899,26 @@ func (s *ImportPathPkgContext) ToStringTree(ruleNames []string, recog antlr.Reco
 }
 
 func (s *ImportPathPkgContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportPathPkg(s)
 	}
 }
 
 func (s *ImportPathPkgContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportPathPkg(s)
 	}
 }
 
-func (p *nevaParser) ImportPathPkg() (localctx IImportPathPkgContext) {
+func (p *NevaParser) ImportPathPkg() (localctx IImportPathPkgContext) {
 	localctx = NewImportPathPkgContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 26, nevaParserRULE_importPathPkg)
+	p.EnterRule(localctx, 26, NevaParserRULE_importPathPkg)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(266)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -2931,10 +2931,10 @@ func (p *nevaParser) ImportPathPkg() (localctx IImportPathPkgContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserSLASH {
+	for _la == NevaParserSLASH {
 		{
 			p.SetState(267)
-			p.Match(nevaParserSLASH)
+			p.Match(NevaParserSLASH)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -2942,7 +2942,7 @@ func (p *nevaParser) ImportPathPkg() (localctx IImportPathPkgContext) {
 		}
 		{
 			p.SetState(268)
-			p.Match(nevaParserIDENTIFIER)
+			p.Match(NevaParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -2993,13 +2993,13 @@ type EntityRefContext struct {
 func NewEmptyEntityRefContext() *EntityRefContext {
 	var p = new(EntityRefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_entityRef
+	p.RuleIndex = NevaParserRULE_entityRef
 	return p
 }
 
 func InitEmptyEntityRefContext(p *EntityRefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_entityRef
+	p.RuleIndex = NevaParserRULE_entityRef
 }
 
 func (*EntityRefContext) IsEntityRefContext() {}
@@ -3010,7 +3010,7 @@ func NewEntityRefContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_entityRef
+	p.RuleIndex = NevaParserRULE_entityRef
 
 	return p
 }
@@ -3058,20 +3058,20 @@ func (s *EntityRefContext) ToStringTree(ruleNames []string, recog antlr.Recogniz
 }
 
 func (s *EntityRefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterEntityRef(s)
 	}
 }
 
 func (s *EntityRefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitEntityRef(s)
 	}
 }
 
-func (p *nevaParser) EntityRef() (localctx IEntityRefContext) {
+func (p *NevaParser) EntityRef() (localctx IEntityRefContext) {
 	localctx = NewEntityRefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 28, nevaParserRULE_entityRef)
+	p.EnterRule(localctx, 28, NevaParserRULE_entityRef)
 	p.SetState(276)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -3132,13 +3132,13 @@ type LocalEntityRefContext struct {
 func NewEmptyLocalEntityRefContext() *LocalEntityRefContext {
 	var p = new(LocalEntityRefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_localEntityRef
+	p.RuleIndex = NevaParserRULE_localEntityRef
 	return p
 }
 
 func InitEmptyLocalEntityRefContext(p *LocalEntityRefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_localEntityRef
+	p.RuleIndex = NevaParserRULE_localEntityRef
 }
 
 func (*LocalEntityRefContext) IsLocalEntityRefContext() {}
@@ -3149,7 +3149,7 @@ func NewLocalEntityRefContext(parser antlr.Parser, parent antlr.ParserRuleContex
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_localEntityRef
+	p.RuleIndex = NevaParserRULE_localEntityRef
 
 	return p
 }
@@ -3157,7 +3157,7 @@ func NewLocalEntityRefContext(parser antlr.Parser, parent antlr.ParserRuleContex
 func (s *LocalEntityRefContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *LocalEntityRefContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *LocalEntityRefContext) GetRuleContext() antlr.RuleContext {
@@ -3169,24 +3169,24 @@ func (s *LocalEntityRefContext) ToStringTree(ruleNames []string, recog antlr.Rec
 }
 
 func (s *LocalEntityRefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterLocalEntityRef(s)
 	}
 }
 
 func (s *LocalEntityRefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitLocalEntityRef(s)
 	}
 }
 
-func (p *nevaParser) LocalEntityRef() (localctx ILocalEntityRefContext) {
+func (p *NevaParser) LocalEntityRef() (localctx ILocalEntityRefContext) {
 	localctx = NewLocalEntityRefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 30, nevaParserRULE_localEntityRef)
+	p.EnterRule(localctx, 30, NevaParserRULE_localEntityRef)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(278)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -3230,13 +3230,13 @@ type ImportedEntityRefContext struct {
 func NewEmptyImportedEntityRefContext() *ImportedEntityRefContext {
 	var p = new(ImportedEntityRefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importedEntityRef
+	p.RuleIndex = NevaParserRULE_importedEntityRef
 	return p
 }
 
 func InitEmptyImportedEntityRefContext(p *ImportedEntityRefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_importedEntityRef
+	p.RuleIndex = NevaParserRULE_importedEntityRef
 }
 
 func (*ImportedEntityRefContext) IsImportedEntityRefContext() {}
@@ -3247,7 +3247,7 @@ func NewImportedEntityRefContext(parser antlr.Parser, parent antlr.ParserRuleCon
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_importedEntityRef
+	p.RuleIndex = NevaParserRULE_importedEntityRef
 
 	return p
 }
@@ -3271,7 +3271,7 @@ func (s *ImportedEntityRefContext) PkgRef() IPkgRefContext {
 }
 
 func (s *ImportedEntityRefContext) DOT() antlr.TerminalNode {
-	return s.GetToken(nevaParserDOT, 0)
+	return s.GetToken(NevaParserDOT, 0)
 }
 
 func (s *ImportedEntityRefContext) EntityName() IEntityNameContext {
@@ -3299,20 +3299,20 @@ func (s *ImportedEntityRefContext) ToStringTree(ruleNames []string, recog antlr.
 }
 
 func (s *ImportedEntityRefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterImportedEntityRef(s)
 	}
 }
 
 func (s *ImportedEntityRefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitImportedEntityRef(s)
 	}
 }
 
-func (p *nevaParser) ImportedEntityRef() (localctx IImportedEntityRefContext) {
+func (p *NevaParser) ImportedEntityRef() (localctx IImportedEntityRefContext) {
 	localctx = NewImportedEntityRefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 32, nevaParserRULE_importedEntityRef)
+	p.EnterRule(localctx, 32, NevaParserRULE_importedEntityRef)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(280)
@@ -3320,7 +3320,7 @@ func (p *nevaParser) ImportedEntityRef() (localctx IImportedEntityRefContext) {
 	}
 	{
 		p.SetState(281)
-		p.Match(nevaParserDOT)
+		p.Match(NevaParserDOT)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -3366,13 +3366,13 @@ type PkgRefContext struct {
 func NewEmptyPkgRefContext() *PkgRefContext {
 	var p = new(PkgRefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_pkgRef
+	p.RuleIndex = NevaParserRULE_pkgRef
 	return p
 }
 
 func InitEmptyPkgRefContext(p *PkgRefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_pkgRef
+	p.RuleIndex = NevaParserRULE_pkgRef
 }
 
 func (*PkgRefContext) IsPkgRefContext() {}
@@ -3383,7 +3383,7 @@ func NewPkgRefContext(parser antlr.Parser, parent antlr.ParserRuleContext, invok
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_pkgRef
+	p.RuleIndex = NevaParserRULE_pkgRef
 
 	return p
 }
@@ -3391,7 +3391,7 @@ func NewPkgRefContext(parser antlr.Parser, parent antlr.ParserRuleContext, invok
 func (s *PkgRefContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *PkgRefContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *PkgRefContext) GetRuleContext() antlr.RuleContext {
@@ -3403,24 +3403,24 @@ func (s *PkgRefContext) ToStringTree(ruleNames []string, recog antlr.Recognizer)
 }
 
 func (s *PkgRefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterPkgRef(s)
 	}
 }
 
 func (s *PkgRefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitPkgRef(s)
 	}
 }
 
-func (p *nevaParser) PkgRef() (localctx IPkgRefContext) {
+func (p *NevaParser) PkgRef() (localctx IPkgRefContext) {
 	localctx = NewPkgRefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 34, nevaParserRULE_pkgRef)
+	p.EnterRule(localctx, 34, NevaParserRULE_pkgRef)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(284)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -3462,13 +3462,13 @@ type EntityNameContext struct {
 func NewEmptyEntityNameContext() *EntityNameContext {
 	var p = new(EntityNameContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_entityName
+	p.RuleIndex = NevaParserRULE_entityName
 	return p
 }
 
 func InitEmptyEntityNameContext(p *EntityNameContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_entityName
+	p.RuleIndex = NevaParserRULE_entityName
 }
 
 func (*EntityNameContext) IsEntityNameContext() {}
@@ -3479,7 +3479,7 @@ func NewEntityNameContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_entityName
+	p.RuleIndex = NevaParserRULE_entityName
 
 	return p
 }
@@ -3487,7 +3487,7 @@ func NewEntityNameContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 func (s *EntityNameContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *EntityNameContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *EntityNameContext) GetRuleContext() antlr.RuleContext {
@@ -3499,24 +3499,24 @@ func (s *EntityNameContext) ToStringTree(ruleNames []string, recog antlr.Recogni
 }
 
 func (s *EntityNameContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterEntityName(s)
 	}
 }
 
 func (s *EntityNameContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitEntityName(s)
 	}
 }
 
-func (p *nevaParser) EntityName() (localctx IEntityNameContext) {
+func (p *NevaParser) EntityName() (localctx IEntityNameContext) {
 	localctx = NewEntityNameContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 36, nevaParserRULE_entityName)
+	p.EnterRule(localctx, 36, NevaParserRULE_entityName)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(286)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -3560,13 +3560,13 @@ type TypeStmtContext struct {
 func NewEmptyTypeStmtContext() *TypeStmtContext {
 	var p = new(TypeStmtContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeStmt
+	p.RuleIndex = NevaParserRULE_typeStmt
 	return p
 }
 
 func InitEmptyTypeStmtContext(p *TypeStmtContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeStmt
+	p.RuleIndex = NevaParserRULE_typeStmt
 }
 
 func (*TypeStmtContext) IsTypeStmtContext() {}
@@ -3577,7 +3577,7 @@ func NewTypeStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeStmt
+	p.RuleIndex = NevaParserRULE_typeStmt
 
 	return p
 }
@@ -3585,7 +3585,7 @@ func NewTypeStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 func (s *TypeStmtContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *TypeStmtContext) TYPE() antlr.TerminalNode {
-	return s.GetToken(nevaParserTYPE, 0)
+	return s.GetToken(NevaParserTYPE, 0)
 }
 
 func (s *TypeStmtContext) TypeDef() ITypeDefContext {
@@ -3605,7 +3605,7 @@ func (s *TypeStmtContext) TypeDef() ITypeDefContext {
 }
 
 func (s *TypeStmtContext) PUB() antlr.TerminalNode {
-	return s.GetToken(nevaParserPUB, 0)
+	return s.GetToken(NevaParserPUB, 0)
 }
 
 func (s *TypeStmtContext) GetRuleContext() antlr.RuleContext {
@@ -3617,20 +3617,20 @@ func (s *TypeStmtContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *TypeStmtContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeStmt(s)
 	}
 }
 
 func (s *TypeStmtContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeStmt(s)
 	}
 }
 
-func (p *nevaParser) TypeStmt() (localctx ITypeStmtContext) {
+func (p *NevaParser) TypeStmt() (localctx ITypeStmtContext) {
 	localctx = NewTypeStmtContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 38, nevaParserRULE_typeStmt)
+	p.EnterRule(localctx, 38, NevaParserRULE_typeStmt)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -3641,10 +3641,10 @@ func (p *nevaParser) TypeStmt() (localctx ITypeStmtContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserPUB {
+	if _la == NevaParserPUB {
 		{
 			p.SetState(288)
-			p.Match(nevaParserPUB)
+			p.Match(NevaParserPUB)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -3654,7 +3654,7 @@ func (p *nevaParser) TypeStmt() (localctx ITypeStmtContext) {
 	}
 	{
 		p.SetState(291)
-		p.Match(nevaParserTYPE)
+		p.Match(NevaParserTYPE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -3703,13 +3703,13 @@ type TypeDefContext struct {
 func NewEmptyTypeDefContext() *TypeDefContext {
 	var p = new(TypeDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeDef
+	p.RuleIndex = NevaParserRULE_typeDef
 	return p
 }
 
 func InitEmptyTypeDefContext(p *TypeDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeDef
+	p.RuleIndex = NevaParserRULE_typeDef
 }
 
 func (*TypeDefContext) IsTypeDefContext() {}
@@ -3720,7 +3720,7 @@ func NewTypeDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, invo
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeDef
+	p.RuleIndex = NevaParserRULE_typeDef
 
 	return p
 }
@@ -3728,7 +3728,7 @@ func NewTypeDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, invo
 func (s *TypeDefContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *TypeDefContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *TypeDefContext) TypeParams() ITypeParamsContext {
@@ -3764,7 +3764,7 @@ func (s *TypeDefContext) TypeExpr() ITypeExprContext {
 }
 
 func (s *TypeDefContext) COMMENT() antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMENT, 0)
+	return s.GetToken(NevaParserCOMMENT, 0)
 }
 
 func (s *TypeDefContext) GetRuleContext() antlr.RuleContext {
@@ -3776,26 +3776,26 @@ func (s *TypeDefContext) ToStringTree(ruleNames []string, recog antlr.Recognizer
 }
 
 func (s *TypeDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeDef(s)
 	}
 }
 
 func (s *TypeDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeDef(s)
 	}
 }
 
-func (p *nevaParser) TypeDef() (localctx ITypeDefContext) {
+func (p *NevaParser) TypeDef() (localctx ITypeDefContext) {
 	localctx = NewTypeDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 40, nevaParserRULE_typeDef)
+	p.EnterRule(localctx, 40, NevaParserRULE_typeDef)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(294)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -3808,7 +3808,7 @@ func (p *nevaParser) TypeDef() (localctx ITypeDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserLT {
+	if _la == NevaParserLT {
 		{
 			p.SetState(295)
 			p.TypeParams()
@@ -3835,7 +3835,7 @@ func (p *nevaParser) TypeDef() (localctx ITypeDefContext) {
 	if p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 22, p.GetParserRuleContext()) == 1 {
 		{
 			p.SetState(301)
-			p.Match(nevaParserCOMMENT)
+			p.Match(NevaParserCOMMENT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -3885,13 +3885,13 @@ type TypeParamsContext struct {
 func NewEmptyTypeParamsContext() *TypeParamsContext {
 	var p = new(TypeParamsContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeParams
+	p.RuleIndex = NevaParserRULE_typeParams
 	return p
 }
 
 func InitEmptyTypeParamsContext(p *TypeParamsContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeParams
+	p.RuleIndex = NevaParserRULE_typeParams
 }
 
 func (*TypeParamsContext) IsTypeParamsContext() {}
@@ -3902,7 +3902,7 @@ func NewTypeParamsContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeParams
+	p.RuleIndex = NevaParserRULE_typeParams
 
 	return p
 }
@@ -3910,19 +3910,19 @@ func NewTypeParamsContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 func (s *TypeParamsContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *TypeParamsContext) LT() antlr.TerminalNode {
-	return s.GetToken(nevaParserLT, 0)
+	return s.GetToken(NevaParserLT, 0)
 }
 
 func (s *TypeParamsContext) GT() antlr.TerminalNode {
-	return s.GetToken(nevaParserGT, 0)
+	return s.GetToken(NevaParserGT, 0)
 }
 
 func (s *TypeParamsContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *TypeParamsContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *TypeParamsContext) TypeParamList() ITypeParamListContext {
@@ -3950,26 +3950,26 @@ func (s *TypeParamsContext) ToStringTree(ruleNames []string, recog antlr.Recogni
 }
 
 func (s *TypeParamsContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeParams(s)
 	}
 }
 
 func (s *TypeParamsContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeParams(s)
 	}
 }
 
-func (p *nevaParser) TypeParams() (localctx ITypeParamsContext) {
+func (p *NevaParser) TypeParams() (localctx ITypeParamsContext) {
 	localctx = NewTypeParamsContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 42, nevaParserRULE_typeParams)
+	p.EnterRule(localctx, 42, NevaParserRULE_typeParams)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(304)
-		p.Match(nevaParserLT)
+		p.Match(NevaParserLT)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -3982,10 +3982,10 @@ func (p *nevaParser) TypeParams() (localctx ITypeParamsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(305)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -4006,7 +4006,7 @@ func (p *nevaParser) TypeParams() (localctx ITypeParamsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserIDENTIFIER {
+	if _la == NevaParserIDENTIFIER {
 		{
 			p.SetState(311)
 			p.TypeParamList()
@@ -4015,7 +4015,7 @@ func (p *nevaParser) TypeParams() (localctx ITypeParamsContext) {
 	}
 	{
 		p.SetState(314)
-		p.Match(nevaParserGT)
+		p.Match(NevaParserGT)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -4062,13 +4062,13 @@ type TypeParamListContext struct {
 func NewEmptyTypeParamListContext() *TypeParamListContext {
 	var p = new(TypeParamListContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeParamList
+	p.RuleIndex = NevaParserRULE_typeParamList
 	return p
 }
 
 func InitEmptyTypeParamListContext(p *TypeParamListContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeParamList
+	p.RuleIndex = NevaParserRULE_typeParamList
 }
 
 func (*TypeParamListContext) IsTypeParamListContext() {}
@@ -4079,7 +4079,7 @@ func NewTypeParamListContext(parser antlr.Parser, parent antlr.ParserRuleContext
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeParamList
+	p.RuleIndex = NevaParserRULE_typeParamList
 
 	return p
 }
@@ -4128,19 +4128,19 @@ func (s *TypeParamListContext) TypeParam(i int) ITypeParamContext {
 }
 
 func (s *TypeParamListContext) AllCOMMA() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMA)
+	return s.GetTokens(NevaParserCOMMA)
 }
 
 func (s *TypeParamListContext) COMMA(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMA, i)
+	return s.GetToken(NevaParserCOMMA, i)
 }
 
 func (s *TypeParamListContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *TypeParamListContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *TypeParamListContext) GetRuleContext() antlr.RuleContext {
@@ -4152,20 +4152,20 @@ func (s *TypeParamListContext) ToStringTree(ruleNames []string, recog antlr.Reco
 }
 
 func (s *TypeParamListContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeParamList(s)
 	}
 }
 
 func (s *TypeParamListContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeParamList(s)
 	}
 }
 
-func (p *nevaParser) TypeParamList() (localctx ITypeParamListContext) {
+func (p *NevaParser) TypeParamList() (localctx ITypeParamListContext) {
 	localctx = NewTypeParamListContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 44, nevaParserRULE_typeParamList)
+	p.EnterRule(localctx, 44, NevaParserRULE_typeParamList)
 	var _la int
 
 	var _alt int
@@ -4188,7 +4188,7 @@ func (p *nevaParser) TypeParamList() (localctx ITypeParamListContext) {
 		if _alt == 1 {
 			{
 				p.SetState(317)
-				p.Match(nevaParserCOMMA)
+				p.Match(NevaParserCOMMA)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -4201,10 +4201,10 @@ func (p *nevaParser) TypeParamList() (localctx ITypeParamListContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(318)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -4241,10 +4241,10 @@ func (p *nevaParser) TypeParamList() (localctx ITypeParamListContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserCOMMA {
+	if _la == NevaParserCOMMA {
 		{
 			p.SetState(330)
-			p.Match(nevaParserCOMMA)
+			p.Match(NevaParserCOMMA)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -4257,10 +4257,10 @@ func (p *nevaParser) TypeParamList() (localctx ITypeParamListContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for _la == nevaParserNEWLINE {
+		for _la == NevaParserNEWLINE {
 			{
 				p.SetState(331)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -4315,13 +4315,13 @@ type TypeParamContext struct {
 func NewEmptyTypeParamContext() *TypeParamContext {
 	var p = new(TypeParamContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeParam
+	p.RuleIndex = NevaParserRULE_typeParam
 	return p
 }
 
 func InitEmptyTypeParamContext(p *TypeParamContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeParam
+	p.RuleIndex = NevaParserRULE_typeParam
 }
 
 func (*TypeParamContext) IsTypeParamContext() {}
@@ -4332,7 +4332,7 @@ func NewTypeParamContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeParam
+	p.RuleIndex = NevaParserRULE_typeParam
 
 	return p
 }
@@ -4340,7 +4340,7 @@ func NewTypeParamContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 func (s *TypeParamContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *TypeParamContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *TypeParamContext) TypeExpr() ITypeExprContext {
@@ -4360,11 +4360,11 @@ func (s *TypeParamContext) TypeExpr() ITypeExprContext {
 }
 
 func (s *TypeParamContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *TypeParamContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *TypeParamContext) GetRuleContext() antlr.RuleContext {
@@ -4376,26 +4376,26 @@ func (s *TypeParamContext) ToStringTree(ruleNames []string, recog antlr.Recogniz
 }
 
 func (s *TypeParamContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeParam(s)
 	}
 }
 
 func (s *TypeParamContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeParam(s)
 	}
 }
 
-func (p *nevaParser) TypeParam() (localctx ITypeParamContext) {
+func (p *NevaParser) TypeParam() (localctx ITypeParamContext) {
 	localctx = NewTypeParamContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 46, nevaParserRULE_typeParam)
+	p.EnterRule(localctx, 46, NevaParserRULE_typeParam)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(339)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -4422,10 +4422,10 @@ func (p *nevaParser) TypeParam() (localctx ITypeParamContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(343)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -4476,13 +4476,13 @@ type TypeExprContext struct {
 func NewEmptyTypeExprContext() *TypeExprContext {
 	var p = new(TypeExprContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeExpr
+	p.RuleIndex = NevaParserRULE_typeExpr
 	return p
 }
 
 func InitEmptyTypeExprContext(p *TypeExprContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeExpr
+	p.RuleIndex = NevaParserRULE_typeExpr
 }
 
 func (*TypeExprContext) IsTypeExprContext() {}
@@ -4493,7 +4493,7 @@ func NewTypeExprContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeExpr
+	p.RuleIndex = NevaParserRULE_typeExpr
 
 	return p
 }
@@ -4541,20 +4541,20 @@ func (s *TypeExprContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *TypeExprContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeExpr(s)
 	}
 }
 
 func (s *TypeExprContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeExpr(s)
 	}
 }
 
-func (p *nevaParser) TypeExpr() (localctx ITypeExprContext) {
+func (p *NevaParser) TypeExpr() (localctx ITypeExprContext) {
 	localctx = NewTypeExprContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 48, nevaParserRULE_typeExpr)
+	p.EnterRule(localctx, 48, NevaParserRULE_typeExpr)
 	p.SetState(351)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -4562,14 +4562,14 @@ func (p *nevaParser) TypeExpr() (localctx ITypeExprContext) {
 	}
 
 	switch p.GetTokenStream().LA(1) {
-	case nevaParserIDENTIFIER:
+	case NevaParserIDENTIFIER:
 		p.EnterOuterAlt(localctx, 1)
 		{
 			p.SetState(349)
 			p.TypeInstExpr()
 		}
 
-	case nevaParserSTRUCT, nevaParserUNION:
+	case NevaParserSTRUCT, NevaParserUNION:
 		p.EnterOuterAlt(localctx, 2)
 		{
 			p.SetState(350)
@@ -4617,13 +4617,13 @@ type TypeInstExprContext struct {
 func NewEmptyTypeInstExprContext() *TypeInstExprContext {
 	var p = new(TypeInstExprContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeInstExpr
+	p.RuleIndex = NevaParserRULE_typeInstExpr
 	return p
 }
 
 func InitEmptyTypeInstExprContext(p *TypeInstExprContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeInstExpr
+	p.RuleIndex = NevaParserRULE_typeInstExpr
 }
 
 func (*TypeInstExprContext) IsTypeInstExprContext() {}
@@ -4634,7 +4634,7 @@ func NewTypeInstExprContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeInstExpr
+	p.RuleIndex = NevaParserRULE_typeInstExpr
 
 	return p
 }
@@ -4682,20 +4682,20 @@ func (s *TypeInstExprContext) ToStringTree(ruleNames []string, recog antlr.Recog
 }
 
 func (s *TypeInstExprContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeInstExpr(s)
 	}
 }
 
 func (s *TypeInstExprContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeInstExpr(s)
 	}
 }
 
-func (p *nevaParser) TypeInstExpr() (localctx ITypeInstExprContext) {
+func (p *NevaParser) TypeInstExpr() (localctx ITypeInstExprContext) {
 	localctx = NewTypeInstExprContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 50, nevaParserRULE_typeInstExpr)
+	p.EnterRule(localctx, 50, NevaParserRULE_typeInstExpr)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -4710,7 +4710,7 @@ func (p *nevaParser) TypeInstExpr() (localctx ITypeInstExprContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserLT {
+	if _la == NevaParserLT {
 		{
 			p.SetState(354)
 			p.TypeArgs()
@@ -4760,13 +4760,13 @@ type TypeArgsContext struct {
 func NewEmptyTypeArgsContext() *TypeArgsContext {
 	var p = new(TypeArgsContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeArgs
+	p.RuleIndex = NevaParserRULE_typeArgs
 	return p
 }
 
 func InitEmptyTypeArgsContext(p *TypeArgsContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeArgs
+	p.RuleIndex = NevaParserRULE_typeArgs
 }
 
 func (*TypeArgsContext) IsTypeArgsContext() {}
@@ -4777,7 +4777,7 @@ func NewTypeArgsContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeArgs
+	p.RuleIndex = NevaParserRULE_typeArgs
 
 	return p
 }
@@ -4785,7 +4785,7 @@ func NewTypeArgsContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 func (s *TypeArgsContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *TypeArgsContext) LT() antlr.TerminalNode {
-	return s.GetToken(nevaParserLT, 0)
+	return s.GetToken(NevaParserLT, 0)
 }
 
 func (s *TypeArgsContext) AllTypeExpr() []ITypeExprContext {
@@ -4830,23 +4830,23 @@ func (s *TypeArgsContext) TypeExpr(i int) ITypeExprContext {
 }
 
 func (s *TypeArgsContext) GT() antlr.TerminalNode {
-	return s.GetToken(nevaParserGT, 0)
+	return s.GetToken(NevaParserGT, 0)
 }
 
 func (s *TypeArgsContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *TypeArgsContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *TypeArgsContext) AllCOMMA() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMA)
+	return s.GetTokens(NevaParserCOMMA)
 }
 
 func (s *TypeArgsContext) COMMA(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMA, i)
+	return s.GetToken(NevaParserCOMMA, i)
 }
 
 func (s *TypeArgsContext) GetRuleContext() antlr.RuleContext {
@@ -4858,20 +4858,20 @@ func (s *TypeArgsContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *TypeArgsContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeArgs(s)
 	}
 }
 
 func (s *TypeArgsContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeArgs(s)
 	}
 }
 
-func (p *nevaParser) TypeArgs() (localctx ITypeArgsContext) {
+func (p *NevaParser) TypeArgs() (localctx ITypeArgsContext) {
 	localctx = NewTypeArgsContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 52, nevaParserRULE_typeArgs)
+	p.EnterRule(localctx, 52, NevaParserRULE_typeArgs)
 	var _la int
 
 	var _alt int
@@ -4879,7 +4879,7 @@ func (p *nevaParser) TypeArgs() (localctx ITypeArgsContext) {
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(357)
-		p.Match(nevaParserLT)
+		p.Match(NevaParserLT)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -4892,10 +4892,10 @@ func (p *nevaParser) TypeArgs() (localctx ITypeArgsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(358)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -4926,7 +4926,7 @@ func (p *nevaParser) TypeArgs() (localctx ITypeArgsContext) {
 		if _alt == 1 {
 			{
 				p.SetState(365)
-				p.Match(nevaParserCOMMA)
+				p.Match(NevaParserCOMMA)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -4939,10 +4939,10 @@ func (p *nevaParser) TypeArgs() (localctx ITypeArgsContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(366)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -4979,10 +4979,10 @@ func (p *nevaParser) TypeArgs() (localctx ITypeArgsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserCOMMA {
+	if _la == NevaParserCOMMA {
 		{
 			p.SetState(378)
-			p.Match(nevaParserCOMMA)
+			p.Match(NevaParserCOMMA)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -4997,10 +4997,10 @@ func (p *nevaParser) TypeArgs() (localctx ITypeArgsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(381)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -5016,7 +5016,7 @@ func (p *nevaParser) TypeArgs() (localctx ITypeArgsContext) {
 	}
 	{
 		p.SetState(387)
-		p.Match(nevaParserGT)
+		p.Match(NevaParserGT)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -5059,13 +5059,13 @@ type TypeLitExprContext struct {
 func NewEmptyTypeLitExprContext() *TypeLitExprContext {
 	var p = new(TypeLitExprContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeLitExpr
+	p.RuleIndex = NevaParserRULE_typeLitExpr
 	return p
 }
 
 func InitEmptyTypeLitExprContext(p *TypeLitExprContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_typeLitExpr
+	p.RuleIndex = NevaParserRULE_typeLitExpr
 }
 
 func (*TypeLitExprContext) IsTypeLitExprContext() {}
@@ -5076,7 +5076,7 @@ func NewTypeLitExprContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_typeLitExpr
+	p.RuleIndex = NevaParserRULE_typeLitExpr
 
 	return p
 }
@@ -5124,20 +5124,20 @@ func (s *TypeLitExprContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *TypeLitExprContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterTypeLitExpr(s)
 	}
 }
 
 func (s *TypeLitExprContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitTypeLitExpr(s)
 	}
 }
 
-func (p *nevaParser) TypeLitExpr() (localctx ITypeLitExprContext) {
+func (p *NevaParser) TypeLitExpr() (localctx ITypeLitExprContext) {
 	localctx = NewTypeLitExprContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 54, nevaParserRULE_typeLitExpr)
+	p.EnterRule(localctx, 54, NevaParserRULE_typeLitExpr)
 	p.SetState(391)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -5145,14 +5145,14 @@ func (p *nevaParser) TypeLitExpr() (localctx ITypeLitExprContext) {
 	}
 
 	switch p.GetTokenStream().LA(1) {
-	case nevaParserSTRUCT:
+	case NevaParserSTRUCT:
 		p.EnterOuterAlt(localctx, 1)
 		{
 			p.SetState(389)
 			p.StructTypeExpr()
 		}
 
-	case nevaParserUNION:
+	case NevaParserUNION:
 		p.EnterOuterAlt(localctx, 2)
 		{
 			p.SetState(390)
@@ -5204,13 +5204,13 @@ type StructTypeExprContext struct {
 func NewEmptyStructTypeExprContext() *StructTypeExprContext {
 	var p = new(StructTypeExprContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structTypeExpr
+	p.RuleIndex = NevaParserRULE_structTypeExpr
 	return p
 }
 
 func InitEmptyStructTypeExprContext(p *StructTypeExprContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structTypeExpr
+	p.RuleIndex = NevaParserRULE_structTypeExpr
 }
 
 func (*StructTypeExprContext) IsStructTypeExprContext() {}
@@ -5221,7 +5221,7 @@ func NewStructTypeExprContext(parser antlr.Parser, parent antlr.ParserRuleContex
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_structTypeExpr
+	p.RuleIndex = NevaParserRULE_structTypeExpr
 
 	return p
 }
@@ -5229,23 +5229,23 @@ func NewStructTypeExprContext(parser antlr.Parser, parent antlr.ParserRuleContex
 func (s *StructTypeExprContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *StructTypeExprContext) STRUCT() antlr.TerminalNode {
-	return s.GetToken(nevaParserSTRUCT, 0)
+	return s.GetToken(NevaParserSTRUCT, 0)
 }
 
 func (s *StructTypeExprContext) LBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACE, 0)
+	return s.GetToken(NevaParserLBRACE, 0)
 }
 
 func (s *StructTypeExprContext) RBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACE, 0)
+	return s.GetToken(NevaParserRBRACE, 0)
 }
 
 func (s *StructTypeExprContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *StructTypeExprContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *StructTypeExprContext) StructFields() IStructFieldsContext {
@@ -5273,26 +5273,26 @@ func (s *StructTypeExprContext) ToStringTree(ruleNames []string, recog antlr.Rec
 }
 
 func (s *StructTypeExprContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterStructTypeExpr(s)
 	}
 }
 
 func (s *StructTypeExprContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitStructTypeExpr(s)
 	}
 }
 
-func (p *nevaParser) StructTypeExpr() (localctx IStructTypeExprContext) {
+func (p *NevaParser) StructTypeExpr() (localctx IStructTypeExprContext) {
 	localctx = NewStructTypeExprContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 56, nevaParserRULE_structTypeExpr)
+	p.EnterRule(localctx, 56, NevaParserRULE_structTypeExpr)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(393)
-		p.Match(nevaParserSTRUCT)
+		p.Match(NevaParserSTRUCT)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -5305,10 +5305,10 @@ func (p *nevaParser) StructTypeExpr() (localctx IStructTypeExprContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(394)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -5324,7 +5324,7 @@ func (p *nevaParser) StructTypeExpr() (localctx IStructTypeExprContext) {
 	}
 	{
 		p.SetState(400)
-		p.Match(nevaParserLBRACE)
+		p.Match(NevaParserLBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -5337,10 +5337,10 @@ func (p *nevaParser) StructTypeExpr() (localctx IStructTypeExprContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(401)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -5361,7 +5361,7 @@ func (p *nevaParser) StructTypeExpr() (localctx IStructTypeExprContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserIDENTIFIER {
+	if _la == NevaParserIDENTIFIER {
 		{
 			p.SetState(407)
 			p.StructFields()
@@ -5370,7 +5370,7 @@ func (p *nevaParser) StructTypeExpr() (localctx IStructTypeExprContext) {
 	}
 	{
 		p.SetState(410)
-		p.Match(nevaParserRBRACE)
+		p.Match(NevaParserRBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -5415,13 +5415,13 @@ type StructFieldsContext struct {
 func NewEmptyStructFieldsContext() *StructFieldsContext {
 	var p = new(StructFieldsContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structFields
+	p.RuleIndex = NevaParserRULE_structFields
 	return p
 }
 
 func InitEmptyStructFieldsContext(p *StructFieldsContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structFields
+	p.RuleIndex = NevaParserRULE_structFields
 }
 
 func (*StructFieldsContext) IsStructFieldsContext() {}
@@ -5432,7 +5432,7 @@ func NewStructFieldsContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_structFields
+	p.RuleIndex = NevaParserRULE_structFields
 
 	return p
 }
@@ -5481,11 +5481,11 @@ func (s *StructFieldsContext) StructField(i int) IStructFieldContext {
 }
 
 func (s *StructFieldsContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *StructFieldsContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *StructFieldsContext) GetRuleContext() antlr.RuleContext {
@@ -5497,20 +5497,20 @@ func (s *StructFieldsContext) ToStringTree(ruleNames []string, recog antlr.Recog
 }
 
 func (s *StructFieldsContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterStructFields(s)
 	}
 }
 
 func (s *StructFieldsContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitStructFields(s)
 	}
 }
 
-func (p *nevaParser) StructFields() (localctx IStructFieldsContext) {
+func (p *NevaParser) StructFields() (localctx IStructFieldsContext) {
 	localctx = NewStructFieldsContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 58, nevaParserRULE_structFields)
+	p.EnterRule(localctx, 58, NevaParserRULE_structFields)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -5525,7 +5525,7 @@ func (p *nevaParser) StructFields() (localctx IStructFieldsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		p.SetState(414)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
@@ -5533,10 +5533,10 @@ func (p *nevaParser) StructFields() (localctx IStructFieldsContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for ok := true; ok; ok = _la == nevaParserNEWLINE {
+		for ok := true; ok; ok = _la == NevaParserNEWLINE {
 			{
 				p.SetState(413)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -5601,13 +5601,13 @@ type StructFieldContext struct {
 func NewEmptyStructFieldContext() *StructFieldContext {
 	var p = new(StructFieldContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structField
+	p.RuleIndex = NevaParserRULE_structField
 	return p
 }
 
 func InitEmptyStructFieldContext(p *StructFieldContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structField
+	p.RuleIndex = NevaParserRULE_structField
 }
 
 func (*StructFieldContext) IsStructFieldContext() {}
@@ -5618,7 +5618,7 @@ func NewStructFieldContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_structField
+	p.RuleIndex = NevaParserRULE_structField
 
 	return p
 }
@@ -5626,7 +5626,7 @@ func NewStructFieldContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 func (s *StructFieldContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *StructFieldContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *StructFieldContext) TypeExpr() ITypeExprContext {
@@ -5646,11 +5646,11 @@ func (s *StructFieldContext) TypeExpr() ITypeExprContext {
 }
 
 func (s *StructFieldContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *StructFieldContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *StructFieldContext) GetRuleContext() antlr.RuleContext {
@@ -5662,26 +5662,26 @@ func (s *StructFieldContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *StructFieldContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterStructField(s)
 	}
 }
 
 func (s *StructFieldContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitStructField(s)
 	}
 }
 
-func (p *nevaParser) StructField() (localctx IStructFieldContext) {
+func (p *NevaParser) StructField() (localctx IStructFieldContext) {
 	localctx = NewStructFieldContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 60, nevaParserRULE_structField)
+	p.EnterRule(localctx, 60, NevaParserRULE_structField)
 	var _alt int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(424)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -5704,7 +5704,7 @@ func (p *nevaParser) StructField() (localctx IStructFieldContext) {
 		if _alt == 1 {
 			{
 				p.SetState(426)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -5763,13 +5763,13 @@ type UnionTypeExprContext struct {
 func NewEmptyUnionTypeExprContext() *UnionTypeExprContext {
 	var p = new(UnionTypeExprContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_unionTypeExpr
+	p.RuleIndex = NevaParserRULE_unionTypeExpr
 	return p
 }
 
 func InitEmptyUnionTypeExprContext(p *UnionTypeExprContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_unionTypeExpr
+	p.RuleIndex = NevaParserRULE_unionTypeExpr
 }
 
 func (*UnionTypeExprContext) IsUnionTypeExprContext() {}
@@ -5780,7 +5780,7 @@ func NewUnionTypeExprContext(parser antlr.Parser, parent antlr.ParserRuleContext
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_unionTypeExpr
+	p.RuleIndex = NevaParserRULE_unionTypeExpr
 
 	return p
 }
@@ -5788,23 +5788,23 @@ func NewUnionTypeExprContext(parser antlr.Parser, parent antlr.ParserRuleContext
 func (s *UnionTypeExprContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *UnionTypeExprContext) UNION() antlr.TerminalNode {
-	return s.GetToken(nevaParserUNION, 0)
+	return s.GetToken(NevaParserUNION, 0)
 }
 
 func (s *UnionTypeExprContext) LBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACE, 0)
+	return s.GetToken(NevaParserLBRACE, 0)
 }
 
 func (s *UnionTypeExprContext) RBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACE, 0)
+	return s.GetToken(NevaParserRBRACE, 0)
 }
 
 func (s *UnionTypeExprContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *UnionTypeExprContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *UnionTypeExprContext) UnionFields() IUnionFieldsContext {
@@ -5832,26 +5832,26 @@ func (s *UnionTypeExprContext) ToStringTree(ruleNames []string, recog antlr.Reco
 }
 
 func (s *UnionTypeExprContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterUnionTypeExpr(s)
 	}
 }
 
 func (s *UnionTypeExprContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitUnionTypeExpr(s)
 	}
 }
 
-func (p *nevaParser) UnionTypeExpr() (localctx IUnionTypeExprContext) {
+func (p *NevaParser) UnionTypeExpr() (localctx IUnionTypeExprContext) {
 	localctx = NewUnionTypeExprContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 62, nevaParserRULE_unionTypeExpr)
+	p.EnterRule(localctx, 62, NevaParserRULE_unionTypeExpr)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(432)
-		p.Match(nevaParserUNION)
+		p.Match(NevaParserUNION)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -5864,10 +5864,10 @@ func (p *nevaParser) UnionTypeExpr() (localctx IUnionTypeExprContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(433)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -5883,7 +5883,7 @@ func (p *nevaParser) UnionTypeExpr() (localctx IUnionTypeExprContext) {
 	}
 	{
 		p.SetState(439)
-		p.Match(nevaParserLBRACE)
+		p.Match(NevaParserLBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -5896,10 +5896,10 @@ func (p *nevaParser) UnionTypeExpr() (localctx IUnionTypeExprContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(440)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -5920,7 +5920,7 @@ func (p *nevaParser) UnionTypeExpr() (localctx IUnionTypeExprContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserIDENTIFIER {
+	if _la == NevaParserIDENTIFIER {
 		{
 			p.SetState(446)
 			p.UnionFields()
@@ -5929,7 +5929,7 @@ func (p *nevaParser) UnionTypeExpr() (localctx IUnionTypeExprContext) {
 	}
 	{
 		p.SetState(449)
-		p.Match(nevaParserRBRACE)
+		p.Match(NevaParserRBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -5974,13 +5974,13 @@ type UnionFieldsContext struct {
 func NewEmptyUnionFieldsContext() *UnionFieldsContext {
 	var p = new(UnionFieldsContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_unionFields
+	p.RuleIndex = NevaParserRULE_unionFields
 	return p
 }
 
 func InitEmptyUnionFieldsContext(p *UnionFieldsContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_unionFields
+	p.RuleIndex = NevaParserRULE_unionFields
 }
 
 func (*UnionFieldsContext) IsUnionFieldsContext() {}
@@ -5991,7 +5991,7 @@ func NewUnionFieldsContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_unionFields
+	p.RuleIndex = NevaParserRULE_unionFields
 
 	return p
 }
@@ -6040,11 +6040,11 @@ func (s *UnionFieldsContext) UnionField(i int) IUnionFieldContext {
 }
 
 func (s *UnionFieldsContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *UnionFieldsContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *UnionFieldsContext) GetRuleContext() antlr.RuleContext {
@@ -6056,20 +6056,20 @@ func (s *UnionFieldsContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *UnionFieldsContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterUnionFields(s)
 	}
 }
 
 func (s *UnionFieldsContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitUnionFields(s)
 	}
 }
 
-func (p *nevaParser) UnionFields() (localctx IUnionFieldsContext) {
+func (p *NevaParser) UnionFields() (localctx IUnionFieldsContext) {
 	localctx = NewUnionFieldsContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 64, nevaParserRULE_unionFields)
+	p.EnterRule(localctx, 64, NevaParserRULE_unionFields)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -6084,7 +6084,7 @@ func (p *nevaParser) UnionFields() (localctx IUnionFieldsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		p.SetState(453)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
@@ -6092,10 +6092,10 @@ func (p *nevaParser) UnionFields() (localctx IUnionFieldsContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for ok := true; ok; ok = _la == nevaParserNEWLINE {
+		for ok := true; ok; ok = _la == NevaParserNEWLINE {
 			{
 				p.SetState(452)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -6160,13 +6160,13 @@ type UnionFieldContext struct {
 func NewEmptyUnionFieldContext() *UnionFieldContext {
 	var p = new(UnionFieldContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_unionField
+	p.RuleIndex = NevaParserRULE_unionField
 	return p
 }
 
 func InitEmptyUnionFieldContext(p *UnionFieldContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_unionField
+	p.RuleIndex = NevaParserRULE_unionField
 }
 
 func (*UnionFieldContext) IsUnionFieldContext() {}
@@ -6177,7 +6177,7 @@ func NewUnionFieldContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_unionField
+	p.RuleIndex = NevaParserRULE_unionField
 
 	return p
 }
@@ -6185,7 +6185,7 @@ func NewUnionFieldContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 func (s *UnionFieldContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *UnionFieldContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *UnionFieldContext) TypeExpr() ITypeExprContext {
@@ -6205,11 +6205,11 @@ func (s *UnionFieldContext) TypeExpr() ITypeExprContext {
 }
 
 func (s *UnionFieldContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *UnionFieldContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *UnionFieldContext) GetRuleContext() antlr.RuleContext {
@@ -6221,20 +6221,20 @@ func (s *UnionFieldContext) ToStringTree(ruleNames []string, recog antlr.Recogni
 }
 
 func (s *UnionFieldContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterUnionField(s)
 	}
 }
 
 func (s *UnionFieldContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitUnionField(s)
 	}
 }
 
-func (p *nevaParser) UnionField() (localctx IUnionFieldContext) {
+func (p *NevaParser) UnionField() (localctx IUnionFieldContext) {
 	localctx = NewUnionFieldContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 66, nevaParserRULE_unionField)
+	p.EnterRule(localctx, 66, NevaParserRULE_unionField)
 	var _la int
 
 	var _alt int
@@ -6242,7 +6242,7 @@ func (p *nevaParser) UnionField() (localctx IUnionFieldContext) {
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(463)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -6275,7 +6275,7 @@ func (p *nevaParser) UnionField() (localctx IUnionFieldContext) {
 		if _alt == 1 {
 			{
 				p.SetState(467)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -6331,13 +6331,13 @@ type InterfaceStmtContext struct {
 func NewEmptyInterfaceStmtContext() *InterfaceStmtContext {
 	var p = new(InterfaceStmtContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_interfaceStmt
+	p.RuleIndex = NevaParserRULE_interfaceStmt
 	return p
 }
 
 func InitEmptyInterfaceStmtContext(p *InterfaceStmtContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_interfaceStmt
+	p.RuleIndex = NevaParserRULE_interfaceStmt
 }
 
 func (*InterfaceStmtContext) IsInterfaceStmtContext() {}
@@ -6348,7 +6348,7 @@ func NewInterfaceStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_interfaceStmt
+	p.RuleIndex = NevaParserRULE_interfaceStmt
 
 	return p
 }
@@ -6356,7 +6356,7 @@ func NewInterfaceStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext
 func (s *InterfaceStmtContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *InterfaceStmtContext) INTERFACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserINTERFACE, 0)
+	return s.GetToken(NevaParserINTERFACE, 0)
 }
 
 func (s *InterfaceStmtContext) InterfaceDef() IInterfaceDefContext {
@@ -6376,7 +6376,7 @@ func (s *InterfaceStmtContext) InterfaceDef() IInterfaceDefContext {
 }
 
 func (s *InterfaceStmtContext) PUB() antlr.TerminalNode {
-	return s.GetToken(nevaParserPUB, 0)
+	return s.GetToken(NevaParserPUB, 0)
 }
 
 func (s *InterfaceStmtContext) GetRuleContext() antlr.RuleContext {
@@ -6388,20 +6388,20 @@ func (s *InterfaceStmtContext) ToStringTree(ruleNames []string, recog antlr.Reco
 }
 
 func (s *InterfaceStmtContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterInterfaceStmt(s)
 	}
 }
 
 func (s *InterfaceStmtContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitInterfaceStmt(s)
 	}
 }
 
-func (p *nevaParser) InterfaceStmt() (localctx IInterfaceStmtContext) {
+func (p *NevaParser) InterfaceStmt() (localctx IInterfaceStmtContext) {
 	localctx = NewInterfaceStmtContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 68, nevaParserRULE_interfaceStmt)
+	p.EnterRule(localctx, 68, NevaParserRULE_interfaceStmt)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -6412,10 +6412,10 @@ func (p *nevaParser) InterfaceStmt() (localctx IInterfaceStmtContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserPUB {
+	if _la == NevaParserPUB {
 		{
 			p.SetState(473)
-			p.Match(nevaParserPUB)
+			p.Match(NevaParserPUB)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -6425,7 +6425,7 @@ func (p *nevaParser) InterfaceStmt() (localctx IInterfaceStmtContext) {
 	}
 	{
 		p.SetState(476)
-		p.Match(nevaParserINTERFACE)
+		p.Match(NevaParserINTERFACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -6476,13 +6476,13 @@ type InterfaceDefContext struct {
 func NewEmptyInterfaceDefContext() *InterfaceDefContext {
 	var p = new(InterfaceDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_interfaceDef
+	p.RuleIndex = NevaParserRULE_interfaceDef
 	return p
 }
 
 func InitEmptyInterfaceDefContext(p *InterfaceDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_interfaceDef
+	p.RuleIndex = NevaParserRULE_interfaceDef
 }
 
 func (*InterfaceDefContext) IsInterfaceDefContext() {}
@@ -6493,7 +6493,7 @@ func NewInterfaceDefContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_interfaceDef
+	p.RuleIndex = NevaParserRULE_interfaceDef
 
 	return p
 }
@@ -6501,7 +6501,7 @@ func NewInterfaceDefContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 func (s *InterfaceDefContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *InterfaceDefContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *InterfaceDefContext) InPortsDef() IInPortsDefContext {
@@ -6553,11 +6553,11 @@ func (s *InterfaceDefContext) TypeParams() ITypeParamsContext {
 }
 
 func (s *InterfaceDefContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *InterfaceDefContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *InterfaceDefContext) GetRuleContext() antlr.RuleContext {
@@ -6569,20 +6569,20 @@ func (s *InterfaceDefContext) ToStringTree(ruleNames []string, recog antlr.Recog
 }
 
 func (s *InterfaceDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterInterfaceDef(s)
 	}
 }
 
 func (s *InterfaceDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitInterfaceDef(s)
 	}
 }
 
-func (p *nevaParser) InterfaceDef() (localctx IInterfaceDefContext) {
+func (p *NevaParser) InterfaceDef() (localctx IInterfaceDefContext) {
 	localctx = NewInterfaceDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 70, nevaParserRULE_interfaceDef)
+	p.EnterRule(localctx, 70, NevaParserRULE_interfaceDef)
 	var _la int
 
 	var _alt int
@@ -6590,7 +6590,7 @@ func (p *nevaParser) InterfaceDef() (localctx IInterfaceDefContext) {
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(479)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -6603,7 +6603,7 @@ func (p *nevaParser) InterfaceDef() (localctx IInterfaceDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserLT {
+	if _la == NevaParserLT {
 		{
 			p.SetState(480)
 			p.TypeParams()
@@ -6631,7 +6631,7 @@ func (p *nevaParser) InterfaceDef() (localctx IInterfaceDefContext) {
 		if _alt == 1 {
 			{
 				p.SetState(485)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -6685,13 +6685,13 @@ type InPortsDefContext struct {
 func NewEmptyInPortsDefContext() *InPortsDefContext {
 	var p = new(InPortsDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_inPortsDef
+	p.RuleIndex = NevaParserRULE_inPortsDef
 	return p
 }
 
 func InitEmptyInPortsDefContext(p *InPortsDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_inPortsDef
+	p.RuleIndex = NevaParserRULE_inPortsDef
 }
 
 func (*InPortsDefContext) IsInPortsDefContext() {}
@@ -6702,7 +6702,7 @@ func NewInPortsDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_inPortsDef
+	p.RuleIndex = NevaParserRULE_inPortsDef
 
 	return p
 }
@@ -6734,20 +6734,20 @@ func (s *InPortsDefContext) ToStringTree(ruleNames []string, recog antlr.Recogni
 }
 
 func (s *InPortsDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterInPortsDef(s)
 	}
 }
 
 func (s *InPortsDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitInPortsDef(s)
 	}
 }
 
-func (p *nevaParser) InPortsDef() (localctx IInPortsDefContext) {
+func (p *NevaParser) InPortsDef() (localctx IInPortsDefContext) {
 	localctx = NewInPortsDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 72, nevaParserRULE_inPortsDef)
+	p.EnterRule(localctx, 72, NevaParserRULE_inPortsDef)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(491)
@@ -6789,13 +6789,13 @@ type OutPortsDefContext struct {
 func NewEmptyOutPortsDefContext() *OutPortsDefContext {
 	var p = new(OutPortsDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_outPortsDef
+	p.RuleIndex = NevaParserRULE_outPortsDef
 	return p
 }
 
 func InitEmptyOutPortsDefContext(p *OutPortsDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_outPortsDef
+	p.RuleIndex = NevaParserRULE_outPortsDef
 }
 
 func (*OutPortsDefContext) IsOutPortsDefContext() {}
@@ -6806,7 +6806,7 @@ func NewOutPortsDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_outPortsDef
+	p.RuleIndex = NevaParserRULE_outPortsDef
 
 	return p
 }
@@ -6838,20 +6838,20 @@ func (s *OutPortsDefContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *OutPortsDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterOutPortsDef(s)
 	}
 }
 
 func (s *OutPortsDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitOutPortsDef(s)
 	}
 }
 
-func (p *nevaParser) OutPortsDef() (localctx IOutPortsDefContext) {
+func (p *NevaParser) OutPortsDef() (localctx IOutPortsDefContext) {
 	localctx = NewOutPortsDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 74, nevaParserRULE_outPortsDef)
+	p.EnterRule(localctx, 74, NevaParserRULE_outPortsDef)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(493)
@@ -6900,13 +6900,13 @@ type PortsDefContext struct {
 func NewEmptyPortsDefContext() *PortsDefContext {
 	var p = new(PortsDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portsDef
+	p.RuleIndex = NevaParserRULE_portsDef
 	return p
 }
 
 func InitEmptyPortsDefContext(p *PortsDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portsDef
+	p.RuleIndex = NevaParserRULE_portsDef
 }
 
 func (*PortsDefContext) IsPortsDefContext() {}
@@ -6917,7 +6917,7 @@ func NewPortsDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_portsDef
+	p.RuleIndex = NevaParserRULE_portsDef
 
 	return p
 }
@@ -6925,19 +6925,19 @@ func NewPortsDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 func (s *PortsDefContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *PortsDefContext) LPAREN() antlr.TerminalNode {
-	return s.GetToken(nevaParserLPAREN, 0)
+	return s.GetToken(NevaParserLPAREN, 0)
 }
 
 func (s *PortsDefContext) RPAREN() antlr.TerminalNode {
-	return s.GetToken(nevaParserRPAREN, 0)
+	return s.GetToken(NevaParserRPAREN, 0)
 }
 
 func (s *PortsDefContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *PortsDefContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *PortsDefContext) AllPortDef() []IPortDefContext {
@@ -6982,11 +6982,11 @@ func (s *PortsDefContext) PortDef(i int) IPortDefContext {
 }
 
 func (s *PortsDefContext) AllCOMMA() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMA)
+	return s.GetTokens(NevaParserCOMMA)
 }
 
 func (s *PortsDefContext) COMMA(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMA, i)
+	return s.GetToken(NevaParserCOMMA, i)
 }
 
 func (s *PortsDefContext) GetRuleContext() antlr.RuleContext {
@@ -6998,20 +6998,20 @@ func (s *PortsDefContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *PortsDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterPortsDef(s)
 	}
 }
 
 func (s *PortsDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitPortsDef(s)
 	}
 }
 
-func (p *nevaParser) PortsDef() (localctx IPortsDefContext) {
+func (p *NevaParser) PortsDef() (localctx IPortsDefContext) {
 	localctx = NewPortsDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 76, nevaParserRULE_portsDef)
+	p.EnterRule(localctx, 76, NevaParserRULE_portsDef)
 	var _la int
 
 	var _alt int
@@ -7019,7 +7019,7 @@ func (p *nevaParser) PortsDef() (localctx IPortsDefContext) {
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(495)
-		p.Match(nevaParserLPAREN)
+		p.Match(NevaParserLPAREN)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -7038,7 +7038,7 @@ func (p *nevaParser) PortsDef() (localctx IPortsDefContext) {
 		if _alt == 1 {
 			{
 				p.SetState(496)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -7081,7 +7081,7 @@ func (p *nevaParser) PortsDef() (localctx IPortsDefContext) {
 			if _alt == 1 {
 				{
 					p.SetState(503)
-					p.Match(nevaParserCOMMA)
+					p.Match(NevaParserCOMMA)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -7110,10 +7110,10 @@ func (p *nevaParser) PortsDef() (localctx IPortsDefContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		if _la == nevaParserCOMMA {
+		if _la == NevaParserCOMMA {
 			{
 				p.SetState(510)
-				p.Match(nevaParserCOMMA)
+				p.Match(NevaParserCOMMA)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -7126,10 +7126,10 @@ func (p *nevaParser) PortsDef() (localctx IPortsDefContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(511)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -7149,7 +7149,7 @@ func (p *nevaParser) PortsDef() (localctx IPortsDefContext) {
 	}
 	{
 		p.SetState(521)
-		p.Match(nevaParserRPAREN)
+		p.Match(NevaParserRPAREN)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -7192,13 +7192,13 @@ type PortDefContext struct {
 func NewEmptyPortDefContext() *PortDefContext {
 	var p = new(PortDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portDef
+	p.RuleIndex = NevaParserRULE_portDef
 	return p
 }
 
 func InitEmptyPortDefContext(p *PortDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portDef
+	p.RuleIndex = NevaParserRULE_portDef
 }
 
 func (*PortDefContext) IsPortDefContext() {}
@@ -7209,7 +7209,7 @@ func NewPortDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, invo
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_portDef
+	p.RuleIndex = NevaParserRULE_portDef
 
 	return p
 }
@@ -7257,20 +7257,20 @@ func (s *PortDefContext) ToStringTree(ruleNames []string, recog antlr.Recognizer
 }
 
 func (s *PortDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterPortDef(s)
 	}
 }
 
 func (s *PortDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitPortDef(s)
 	}
 }
 
-func (p *nevaParser) PortDef() (localctx IPortDefContext) {
+func (p *NevaParser) PortDef() (localctx IPortDefContext) {
 	localctx = NewPortDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 78, nevaParserRULE_portDef)
+	p.EnterRule(localctx, 78, NevaParserRULE_portDef)
 	p.SetState(525)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -7334,13 +7334,13 @@ type SinglePortDefContext struct {
 func NewEmptySinglePortDefContext() *SinglePortDefContext {
 	var p = new(SinglePortDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_singlePortDef
+	p.RuleIndex = NevaParserRULE_singlePortDef
 	return p
 }
 
 func InitEmptySinglePortDefContext(p *SinglePortDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_singlePortDef
+	p.RuleIndex = NevaParserRULE_singlePortDef
 }
 
 func (*SinglePortDefContext) IsSinglePortDefContext() {}
@@ -7351,7 +7351,7 @@ func NewSinglePortDefContext(parser antlr.Parser, parent antlr.ParserRuleContext
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_singlePortDef
+	p.RuleIndex = NevaParserRULE_singlePortDef
 
 	return p
 }
@@ -7375,15 +7375,15 @@ func (s *SinglePortDefContext) TypeExpr() ITypeExprContext {
 }
 
 func (s *SinglePortDefContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *SinglePortDefContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *SinglePortDefContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *SinglePortDefContext) GetRuleContext() antlr.RuleContext {
@@ -7395,20 +7395,20 @@ func (s *SinglePortDefContext) ToStringTree(ruleNames []string, recog antlr.Reco
 }
 
 func (s *SinglePortDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterSinglePortDef(s)
 	}
 }
 
 func (s *SinglePortDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitSinglePortDef(s)
 	}
 }
 
-func (p *nevaParser) SinglePortDef() (localctx ISinglePortDefContext) {
+func (p *NevaParser) SinglePortDef() (localctx ISinglePortDefContext) {
 	localctx = NewSinglePortDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 80, nevaParserRULE_singlePortDef)
+	p.EnterRule(localctx, 80, NevaParserRULE_singlePortDef)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -7419,10 +7419,10 @@ func (p *nevaParser) SinglePortDef() (localctx ISinglePortDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(527)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -7442,7 +7442,7 @@ func (p *nevaParser) SinglePortDef() (localctx ISinglePortDefContext) {
 	if p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 62, p.GetParserRuleContext()) == 1 {
 		{
 			p.SetState(533)
-			p.Match(nevaParserIDENTIFIER)
+			p.Match(NevaParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -7463,10 +7463,10 @@ func (p *nevaParser) SinglePortDef() (localctx ISinglePortDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(537)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -7521,13 +7521,13 @@ type ArrayPortDefContext struct {
 func NewEmptyArrayPortDefContext() *ArrayPortDefContext {
 	var p = new(ArrayPortDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_arrayPortDef
+	p.RuleIndex = NevaParserRULE_arrayPortDef
 	return p
 }
 
 func InitEmptyArrayPortDefContext(p *ArrayPortDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_arrayPortDef
+	p.RuleIndex = NevaParserRULE_arrayPortDef
 }
 
 func (*ArrayPortDefContext) IsArrayPortDefContext() {}
@@ -7538,7 +7538,7 @@ func NewArrayPortDefContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_arrayPortDef
+	p.RuleIndex = NevaParserRULE_arrayPortDef
 
 	return p
 }
@@ -7546,23 +7546,23 @@ func NewArrayPortDefContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 func (s *ArrayPortDefContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ArrayPortDefContext) LBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACK, 0)
+	return s.GetToken(NevaParserLBRACK, 0)
 }
 
 func (s *ArrayPortDefContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *ArrayPortDefContext) RBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACK, 0)
+	return s.GetToken(NevaParserRBRACK, 0)
 }
 
 func (s *ArrayPortDefContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *ArrayPortDefContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *ArrayPortDefContext) TypeExpr() ITypeExprContext {
@@ -7590,20 +7590,20 @@ func (s *ArrayPortDefContext) ToStringTree(ruleNames []string, recog antlr.Recog
 }
 
 func (s *ArrayPortDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterArrayPortDef(s)
 	}
 }
 
 func (s *ArrayPortDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitArrayPortDef(s)
 	}
 }
 
-func (p *nevaParser) ArrayPortDef() (localctx IArrayPortDefContext) {
+func (p *NevaParser) ArrayPortDef() (localctx IArrayPortDefContext) {
 	localctx = NewArrayPortDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 82, nevaParserRULE_arrayPortDef)
+	p.EnterRule(localctx, 82, NevaParserRULE_arrayPortDef)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -7614,10 +7614,10 @@ func (p *nevaParser) ArrayPortDef() (localctx IArrayPortDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(543)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -7633,7 +7633,7 @@ func (p *nevaParser) ArrayPortDef() (localctx IArrayPortDefContext) {
 	}
 	{
 		p.SetState(549)
-		p.Match(nevaParserLBRACK)
+		p.Match(NevaParserLBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -7641,7 +7641,7 @@ func (p *nevaParser) ArrayPortDef() (localctx IArrayPortDefContext) {
 	}
 	{
 		p.SetState(550)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -7649,7 +7649,7 @@ func (p *nevaParser) ArrayPortDef() (localctx IArrayPortDefContext) {
 	}
 	{
 		p.SetState(551)
-		p.Match(nevaParserRBRACK)
+		p.Match(NevaParserRBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -7676,10 +7676,10 @@ func (p *nevaParser) ArrayPortDef() (localctx IArrayPortDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(555)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -7731,13 +7731,13 @@ type ConstStmtContext struct {
 func NewEmptyConstStmtContext() *ConstStmtContext {
 	var p = new(ConstStmtContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_constStmt
+	p.RuleIndex = NevaParserRULE_constStmt
 	return p
 }
 
 func InitEmptyConstStmtContext(p *ConstStmtContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_constStmt
+	p.RuleIndex = NevaParserRULE_constStmt
 }
 
 func (*ConstStmtContext) IsConstStmtContext() {}
@@ -7748,7 +7748,7 @@ func NewConstStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_constStmt
+	p.RuleIndex = NevaParserRULE_constStmt
 
 	return p
 }
@@ -7756,7 +7756,7 @@ func NewConstStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 func (s *ConstStmtContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ConstStmtContext) CONST() antlr.TerminalNode {
-	return s.GetToken(nevaParserCONST, 0)
+	return s.GetToken(NevaParserCONST, 0)
 }
 
 func (s *ConstStmtContext) ConstDef() IConstDefContext {
@@ -7776,7 +7776,7 @@ func (s *ConstStmtContext) ConstDef() IConstDefContext {
 }
 
 func (s *ConstStmtContext) PUB() antlr.TerminalNode {
-	return s.GetToken(nevaParserPUB, 0)
+	return s.GetToken(NevaParserPUB, 0)
 }
 
 func (s *ConstStmtContext) GetRuleContext() antlr.RuleContext {
@@ -7788,20 +7788,20 @@ func (s *ConstStmtContext) ToStringTree(ruleNames []string, recog antlr.Recogniz
 }
 
 func (s *ConstStmtContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterConstStmt(s)
 	}
 }
 
 func (s *ConstStmtContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitConstStmt(s)
 	}
 }
 
-func (p *nevaParser) ConstStmt() (localctx IConstStmtContext) {
+func (p *NevaParser) ConstStmt() (localctx IConstStmtContext) {
 	localctx = NewConstStmtContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 84, nevaParserRULE_constStmt)
+	p.EnterRule(localctx, 84, NevaParserRULE_constStmt)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -7812,10 +7812,10 @@ func (p *nevaParser) ConstStmt() (localctx IConstStmtContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserPUB {
+	if _la == NevaParserPUB {
 		{
 			p.SetState(561)
-			p.Match(nevaParserPUB)
+			p.Match(NevaParserPUB)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -7825,7 +7825,7 @@ func (p *nevaParser) ConstStmt() (localctx IConstStmtContext) {
 	}
 	{
 		p.SetState(564)
-		p.Match(nevaParserCONST)
+		p.Match(NevaParserCONST)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -7877,13 +7877,13 @@ type ConstDefContext struct {
 func NewEmptyConstDefContext() *ConstDefContext {
 	var p = new(ConstDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_constDef
+	p.RuleIndex = NevaParserRULE_constDef
 	return p
 }
 
 func InitEmptyConstDefContext(p *ConstDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_constDef
+	p.RuleIndex = NevaParserRULE_constDef
 }
 
 func (*ConstDefContext) IsConstDefContext() {}
@@ -7894,7 +7894,7 @@ func NewConstDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_constDef
+	p.RuleIndex = NevaParserRULE_constDef
 
 	return p
 }
@@ -7902,7 +7902,7 @@ func NewConstDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 func (s *ConstDefContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ConstDefContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *ConstDefContext) TypeExpr() ITypeExprContext {
@@ -7922,7 +7922,7 @@ func (s *ConstDefContext) TypeExpr() ITypeExprContext {
 }
 
 func (s *ConstDefContext) EQ() antlr.TerminalNode {
-	return s.GetToken(nevaParserEQ, 0)
+	return s.GetToken(NevaParserEQ, 0)
 }
 
 func (s *ConstDefContext) EntityRef() IEntityRefContext {
@@ -7958,11 +7958,11 @@ func (s *ConstDefContext) ConstLit() IConstLitContext {
 }
 
 func (s *ConstDefContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *ConstDefContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *ConstDefContext) GetRuleContext() antlr.RuleContext {
@@ -7974,26 +7974,26 @@ func (s *ConstDefContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *ConstDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterConstDef(s)
 	}
 }
 
 func (s *ConstDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitConstDef(s)
 	}
 }
 
-func (p *nevaParser) ConstDef() (localctx IConstDefContext) {
+func (p *NevaParser) ConstDef() (localctx IConstDefContext) {
 	localctx = NewConstDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 86, nevaParserRULE_constDef)
+	p.EnterRule(localctx, 86, NevaParserRULE_constDef)
 	var _alt int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(567)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -8005,7 +8005,7 @@ func (p *nevaParser) ConstDef() (localctx IConstDefContext) {
 	}
 	{
 		p.SetState(569)
-		p.Match(nevaParserEQ)
+		p.Match(NevaParserEQ)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -8046,7 +8046,7 @@ func (p *nevaParser) ConstDef() (localctx IConstDefContext) {
 		if _alt == 1 {
 			{
 				p.SetState(574)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -8107,13 +8107,13 @@ type ConstLitContext struct {
 func NewEmptyConstLitContext() *ConstLitContext {
 	var p = new(ConstLitContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_constLit
+	p.RuleIndex = NevaParserRULE_constLit
 	return p
 }
 
 func InitEmptyConstLitContext(p *ConstLitContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_constLit
+	p.RuleIndex = NevaParserRULE_constLit
 }
 
 func (*ConstLitContext) IsConstLitContext() {}
@@ -8124,7 +8124,7 @@ func NewConstLitContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_constLit
+	p.RuleIndex = NevaParserRULE_constLit
 
 	return p
 }
@@ -8148,19 +8148,19 @@ func (s *ConstLitContext) Bool_() IBoolContext {
 }
 
 func (s *ConstLitContext) INT() antlr.TerminalNode {
-	return s.GetToken(nevaParserINT, 0)
+	return s.GetToken(NevaParserINT, 0)
 }
 
 func (s *ConstLitContext) MINUS() antlr.TerminalNode {
-	return s.GetToken(nevaParserMINUS, 0)
+	return s.GetToken(NevaParserMINUS, 0)
 }
 
 func (s *ConstLitContext) FLOAT() antlr.TerminalNode {
-	return s.GetToken(nevaParserFLOAT, 0)
+	return s.GetToken(NevaParserFLOAT, 0)
 }
 
 func (s *ConstLitContext) STRING() antlr.TerminalNode {
-	return s.GetToken(nevaParserSTRING, 0)
+	return s.GetToken(NevaParserSTRING, 0)
 }
 
 func (s *ConstLitContext) UnionLit() IUnionLitContext {
@@ -8220,20 +8220,20 @@ func (s *ConstLitContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *ConstLitContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterConstLit(s)
 	}
 }
 
 func (s *ConstLitContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitConstLit(s)
 	}
 }
 
-func (p *nevaParser) ConstLit() (localctx IConstLitContext) {
+func (p *NevaParser) ConstLit() (localctx IConstLitContext) {
 	localctx = NewConstLitContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 88, nevaParserRULE_constLit)
+	p.EnterRule(localctx, 88, NevaParserRULE_constLit)
 	var _la int
 
 	p.SetState(593)
@@ -8259,10 +8259,10 @@ func (p *nevaParser) ConstLit() (localctx IConstLitContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		if _la == nevaParserMINUS {
+		if _la == NevaParserMINUS {
 			{
 				p.SetState(581)
-				p.Match(nevaParserMINUS)
+				p.Match(NevaParserMINUS)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -8272,7 +8272,7 @@ func (p *nevaParser) ConstLit() (localctx IConstLitContext) {
 		}
 		{
 			p.SetState(584)
-			p.Match(nevaParserINT)
+			p.Match(NevaParserINT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -8288,10 +8288,10 @@ func (p *nevaParser) ConstLit() (localctx IConstLitContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		if _la == nevaParserMINUS {
+		if _la == NevaParserMINUS {
 			{
 				p.SetState(585)
-				p.Match(nevaParserMINUS)
+				p.Match(NevaParserMINUS)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -8301,7 +8301,7 @@ func (p *nevaParser) ConstLit() (localctx IConstLitContext) {
 		}
 		{
 			p.SetState(588)
-			p.Match(nevaParserFLOAT)
+			p.Match(NevaParserFLOAT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -8312,7 +8312,7 @@ func (p *nevaParser) ConstLit() (localctx IConstLitContext) {
 		p.EnterOuterAlt(localctx, 4)
 		{
 			p.SetState(589)
-			p.Match(nevaParserSTRING)
+			p.Match(NevaParserSTRING)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -8380,13 +8380,13 @@ type BoolContext struct {
 func NewEmptyBoolContext() *BoolContext {
 	var p = new(BoolContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_bool
+	p.RuleIndex = NevaParserRULE_bool
 	return p
 }
 
 func InitEmptyBoolContext(p *BoolContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_bool
+	p.RuleIndex = NevaParserRULE_bool
 }
 
 func (*BoolContext) IsBoolContext() {}
@@ -8397,7 +8397,7 @@ func NewBoolContext(parser antlr.Parser, parent antlr.ParserRuleContext, invokin
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_bool
+	p.RuleIndex = NevaParserRULE_bool
 
 	return p
 }
@@ -8405,11 +8405,11 @@ func NewBoolContext(parser antlr.Parser, parent antlr.ParserRuleContext, invokin
 func (s *BoolContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *BoolContext) TRUE() antlr.TerminalNode {
-	return s.GetToken(nevaParserTRUE, 0)
+	return s.GetToken(NevaParserTRUE, 0)
 }
 
 func (s *BoolContext) FALSE() antlr.TerminalNode {
-	return s.GetToken(nevaParserFALSE, 0)
+	return s.GetToken(NevaParserFALSE, 0)
 }
 
 func (s *BoolContext) GetRuleContext() antlr.RuleContext {
@@ -8421,20 +8421,20 @@ func (s *BoolContext) ToStringTree(ruleNames []string, recog antlr.Recognizer) s
 }
 
 func (s *BoolContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterBool(s)
 	}
 }
 
 func (s *BoolContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitBool(s)
 	}
 }
 
-func (p *nevaParser) Bool_() (localctx IBoolContext) {
+func (p *NevaParser) Bool_() (localctx IBoolContext) {
 	localctx = NewBoolContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 90, nevaParserRULE_bool)
+	p.EnterRule(localctx, 90, NevaParserRULE_bool)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -8442,7 +8442,7 @@ func (p *nevaParser) Bool_() (localctx IBoolContext) {
 		p.SetState(595)
 		_la = p.GetTokenStream().LA(1)
 
-		if !(_la == nevaParserTRUE || _la == nevaParserFALSE) {
+		if !(_la == NevaParserTRUE || _la == NevaParserFALSE) {
 			p.GetErrorHandler().RecoverInline(p)
 		} else {
 			p.GetErrorHandler().ReportMatch(p)
@@ -8490,13 +8490,13 @@ type UnionLitContext struct {
 func NewEmptyUnionLitContext() *UnionLitContext {
 	var p = new(UnionLitContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_unionLit
+	p.RuleIndex = NevaParserRULE_unionLit
 	return p
 }
 
 func InitEmptyUnionLitContext(p *UnionLitContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_unionLit
+	p.RuleIndex = NevaParserRULE_unionLit
 }
 
 func (*UnionLitContext) IsUnionLitContext() {}
@@ -8507,7 +8507,7 @@ func NewUnionLitContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_unionLit
+	p.RuleIndex = NevaParserRULE_unionLit
 
 	return p
 }
@@ -8531,15 +8531,15 @@ func (s *UnionLitContext) TypeInstExpr() ITypeInstExprContext {
 }
 
 func (s *UnionLitContext) DCOLON() antlr.TerminalNode {
-	return s.GetToken(nevaParserDCOLON, 0)
+	return s.GetToken(NevaParserDCOLON, 0)
 }
 
 func (s *UnionLitContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *UnionLitContext) LPAREN() antlr.TerminalNode {
-	return s.GetToken(nevaParserLPAREN, 0)
+	return s.GetToken(NevaParserLPAREN, 0)
 }
 
 func (s *UnionLitContext) ConstLit() IConstLitContext {
@@ -8559,7 +8559,7 @@ func (s *UnionLitContext) ConstLit() IConstLitContext {
 }
 
 func (s *UnionLitContext) RPAREN() antlr.TerminalNode {
-	return s.GetToken(nevaParserRPAREN, 0)
+	return s.GetToken(NevaParserRPAREN, 0)
 }
 
 func (s *UnionLitContext) GetRuleContext() antlr.RuleContext {
@@ -8571,20 +8571,20 @@ func (s *UnionLitContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *UnionLitContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterUnionLit(s)
 	}
 }
 
 func (s *UnionLitContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitUnionLit(s)
 	}
 }
 
-func (p *nevaParser) UnionLit() (localctx IUnionLitContext) {
+func (p *NevaParser) UnionLit() (localctx IUnionLitContext) {
 	localctx = NewUnionLitContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 92, nevaParserRULE_unionLit)
+	p.EnterRule(localctx, 92, NevaParserRULE_unionLit)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -8594,7 +8594,7 @@ func (p *nevaParser) UnionLit() (localctx IUnionLitContext) {
 	}
 	{
 		p.SetState(598)
-		p.Match(nevaParserDCOLON)
+		p.Match(NevaParserDCOLON)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -8602,7 +8602,7 @@ func (p *nevaParser) UnionLit() (localctx IUnionLitContext) {
 	}
 	{
 		p.SetState(599)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -8615,10 +8615,10 @@ func (p *nevaParser) UnionLit() (localctx IUnionLitContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserLPAREN {
+	if _la == NevaParserLPAREN {
 		{
 			p.SetState(600)
-			p.Match(nevaParserLPAREN)
+			p.Match(NevaParserLPAREN)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -8630,7 +8630,7 @@ func (p *nevaParser) UnionLit() (localctx IUnionLitContext) {
 		}
 		{
 			p.SetState(602)
-			p.Match(nevaParserRPAREN)
+			p.Match(NevaParserRPAREN)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -8678,13 +8678,13 @@ type ListLitContext struct {
 func NewEmptyListLitContext() *ListLitContext {
 	var p = new(ListLitContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_listLit
+	p.RuleIndex = NevaParserRULE_listLit
 	return p
 }
 
 func InitEmptyListLitContext(p *ListLitContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_listLit
+	p.RuleIndex = NevaParserRULE_listLit
 }
 
 func (*ListLitContext) IsListLitContext() {}
@@ -8695,7 +8695,7 @@ func NewListLitContext(parser antlr.Parser, parent antlr.ParserRuleContext, invo
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_listLit
+	p.RuleIndex = NevaParserRULE_listLit
 
 	return p
 }
@@ -8703,19 +8703,19 @@ func NewListLitContext(parser antlr.Parser, parent antlr.ParserRuleContext, invo
 func (s *ListLitContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ListLitContext) LBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACK, 0)
+	return s.GetToken(NevaParserLBRACK, 0)
 }
 
 func (s *ListLitContext) RBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACK, 0)
+	return s.GetToken(NevaParserRBRACK, 0)
 }
 
 func (s *ListLitContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *ListLitContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *ListLitContext) ListItems() IListItemsContext {
@@ -8743,26 +8743,26 @@ func (s *ListLitContext) ToStringTree(ruleNames []string, recog antlr.Recognizer
 }
 
 func (s *ListLitContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterListLit(s)
 	}
 }
 
 func (s *ListLitContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitListLit(s)
 	}
 }
 
-func (p *nevaParser) ListLit() (localctx IListLitContext) {
+func (p *NevaParser) ListLit() (localctx IListLitContext) {
 	localctx = NewListLitContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 94, nevaParserRULE_listLit)
+	p.EnterRule(localctx, 94, NevaParserRULE_listLit)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(606)
-		p.Match(nevaParserLBRACK)
+		p.Match(NevaParserLBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -8775,10 +8775,10 @@ func (p *nevaParser) ListLit() (localctx IListLitContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(607)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -8808,7 +8808,7 @@ func (p *nevaParser) ListLit() (localctx IListLitContext) {
 	}
 	{
 		p.SetState(616)
-		p.Match(nevaParserRBRACK)
+		p.Match(NevaParserRBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -8855,13 +8855,13 @@ type ListItemsContext struct {
 func NewEmptyListItemsContext() *ListItemsContext {
 	var p = new(ListItemsContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_listItems
+	p.RuleIndex = NevaParserRULE_listItems
 	return p
 }
 
 func InitEmptyListItemsContext(p *ListItemsContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_listItems
+	p.RuleIndex = NevaParserRULE_listItems
 }
 
 func (*ListItemsContext) IsListItemsContext() {}
@@ -8872,7 +8872,7 @@ func NewListItemsContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_listItems
+	p.RuleIndex = NevaParserRULE_listItems
 
 	return p
 }
@@ -8921,19 +8921,19 @@ func (s *ListItemsContext) CompositeItem(i int) ICompositeItemContext {
 }
 
 func (s *ListItemsContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *ListItemsContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *ListItemsContext) AllCOMMA() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMA)
+	return s.GetTokens(NevaParserCOMMA)
 }
 
 func (s *ListItemsContext) COMMA(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMA, i)
+	return s.GetToken(NevaParserCOMMA, i)
 }
 
 func (s *ListItemsContext) GetRuleContext() antlr.RuleContext {
@@ -8945,20 +8945,20 @@ func (s *ListItemsContext) ToStringTree(ruleNames []string, recog antlr.Recogniz
 }
 
 func (s *ListItemsContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterListItems(s)
 	}
 }
 
 func (s *ListItemsContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitListItems(s)
 	}
 }
 
-func (p *nevaParser) ListItems() (localctx IListItemsContext) {
+func (p *NevaParser) ListItems() (localctx IListItemsContext) {
 	localctx = NewListItemsContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 96, nevaParserRULE_listItems)
+	p.EnterRule(localctx, 96, NevaParserRULE_listItems)
 	var _la int
 
 	var _alt int
@@ -8975,10 +8975,10 @@ func (p *nevaParser) ListItems() (localctx IListItemsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(619)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -9005,7 +9005,7 @@ func (p *nevaParser) ListItems() (localctx IListItemsContext) {
 		if _alt == 1 {
 			{
 				p.SetState(625)
-				p.Match(nevaParserCOMMA)
+				p.Match(NevaParserCOMMA)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -9018,10 +9018,10 @@ func (p *nevaParser) ListItems() (localctx IListItemsContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(626)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -9046,10 +9046,10 @@ func (p *nevaParser) ListItems() (localctx IListItemsContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(633)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -9082,10 +9082,10 @@ func (p *nevaParser) ListItems() (localctx IListItemsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserCOMMA {
+	if _la == NevaParserCOMMA {
 		{
 			p.SetState(644)
-			p.Match(nevaParserCOMMA)
+			p.Match(NevaParserCOMMA)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -9098,10 +9098,10 @@ func (p *nevaParser) ListItems() (localctx IListItemsContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for _la == nevaParserNEWLINE {
+		for _la == NevaParserNEWLINE {
 			{
 				p.SetState(645)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -9154,13 +9154,13 @@ type CompositeItemContext struct {
 func NewEmptyCompositeItemContext() *CompositeItemContext {
 	var p = new(CompositeItemContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compositeItem
+	p.RuleIndex = NevaParserRULE_compositeItem
 	return p
 }
 
 func InitEmptyCompositeItemContext(p *CompositeItemContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compositeItem
+	p.RuleIndex = NevaParserRULE_compositeItem
 }
 
 func (*CompositeItemContext) IsCompositeItemContext() {}
@@ -9171,7 +9171,7 @@ func NewCompositeItemContext(parser antlr.Parser, parent antlr.ParserRuleContext
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compositeItem
+	p.RuleIndex = NevaParserRULE_compositeItem
 
 	return p
 }
@@ -9219,20 +9219,20 @@ func (s *CompositeItemContext) ToStringTree(ruleNames []string, recog antlr.Reco
 }
 
 func (s *CompositeItemContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompositeItem(s)
 	}
 }
 
 func (s *CompositeItemContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompositeItem(s)
 	}
 }
 
-func (p *nevaParser) CompositeItem() (localctx ICompositeItemContext) {
+func (p *NevaParser) CompositeItem() (localctx ICompositeItemContext) {
 	localctx = NewCompositeItemContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 98, nevaParserRULE_compositeItem)
+	p.EnterRule(localctx, 98, NevaParserRULE_compositeItem)
 	p.SetState(655)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -9297,13 +9297,13 @@ type StructLitContext struct {
 func NewEmptyStructLitContext() *StructLitContext {
 	var p = new(StructLitContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structLit
+	p.RuleIndex = NevaParserRULE_structLit
 	return p
 }
 
 func InitEmptyStructLitContext(p *StructLitContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structLit
+	p.RuleIndex = NevaParserRULE_structLit
 }
 
 func (*StructLitContext) IsStructLitContext() {}
@@ -9314,7 +9314,7 @@ func NewStructLitContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_structLit
+	p.RuleIndex = NevaParserRULE_structLit
 
 	return p
 }
@@ -9322,19 +9322,19 @@ func NewStructLitContext(parser antlr.Parser, parent antlr.ParserRuleContext, in
 func (s *StructLitContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *StructLitContext) LBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACE, 0)
+	return s.GetToken(NevaParserLBRACE, 0)
 }
 
 func (s *StructLitContext) RBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACE, 0)
+	return s.GetToken(NevaParserRBRACE, 0)
 }
 
 func (s *StructLitContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *StructLitContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *StructLitContext) StructValueFields() IStructValueFieldsContext {
@@ -9362,26 +9362,26 @@ func (s *StructLitContext) ToStringTree(ruleNames []string, recog antlr.Recogniz
 }
 
 func (s *StructLitContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterStructLit(s)
 	}
 }
 
 func (s *StructLitContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitStructLit(s)
 	}
 }
 
-func (p *nevaParser) StructLit() (localctx IStructLitContext) {
+func (p *NevaParser) StructLit() (localctx IStructLitContext) {
 	localctx = NewStructLitContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 100, nevaParserRULE_structLit)
+	p.EnterRule(localctx, 100, NevaParserRULE_structLit)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(657)
-		p.Match(nevaParserLBRACE)
+		p.Match(NevaParserLBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -9394,10 +9394,10 @@ func (p *nevaParser) StructLit() (localctx IStructLitContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(658)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -9418,7 +9418,7 @@ func (p *nevaParser) StructLit() (localctx IStructLitContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserIDENTIFIER {
+	if _la == NevaParserIDENTIFIER {
 		{
 			p.SetState(664)
 			p.StructValueFields()
@@ -9427,7 +9427,7 @@ func (p *nevaParser) StructLit() (localctx IStructLitContext) {
 	}
 	{
 		p.SetState(667)
-		p.Match(nevaParserRBRACE)
+		p.Match(NevaParserRBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -9474,13 +9474,13 @@ type StructValueFieldsContext struct {
 func NewEmptyStructValueFieldsContext() *StructValueFieldsContext {
 	var p = new(StructValueFieldsContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structValueFields
+	p.RuleIndex = NevaParserRULE_structValueFields
 	return p
 }
 
 func InitEmptyStructValueFieldsContext(p *StructValueFieldsContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structValueFields
+	p.RuleIndex = NevaParserRULE_structValueFields
 }
 
 func (*StructValueFieldsContext) IsStructValueFieldsContext() {}
@@ -9491,7 +9491,7 @@ func NewStructValueFieldsContext(parser antlr.Parser, parent antlr.ParserRuleCon
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_structValueFields
+	p.RuleIndex = NevaParserRULE_structValueFields
 
 	return p
 }
@@ -9540,19 +9540,19 @@ func (s *StructValueFieldsContext) StructValueField(i int) IStructValueFieldCont
 }
 
 func (s *StructValueFieldsContext) AllCOMMA() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMA)
+	return s.GetTokens(NevaParserCOMMA)
 }
 
 func (s *StructValueFieldsContext) COMMA(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMA, i)
+	return s.GetToken(NevaParserCOMMA, i)
 }
 
 func (s *StructValueFieldsContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *StructValueFieldsContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *StructValueFieldsContext) GetRuleContext() antlr.RuleContext {
@@ -9564,20 +9564,20 @@ func (s *StructValueFieldsContext) ToStringTree(ruleNames []string, recog antlr.
 }
 
 func (s *StructValueFieldsContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterStructValueFields(s)
 	}
 }
 
 func (s *StructValueFieldsContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitStructValueFields(s)
 	}
 }
 
-func (p *nevaParser) StructValueFields() (localctx IStructValueFieldsContext) {
+func (p *NevaParser) StructValueFields() (localctx IStructValueFieldsContext) {
 	localctx = NewStructValueFieldsContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 102, nevaParserRULE_structValueFields)
+	p.EnterRule(localctx, 102, NevaParserRULE_structValueFields)
 	var _la int
 
 	var _alt int
@@ -9600,7 +9600,7 @@ func (p *nevaParser) StructValueFields() (localctx IStructValueFieldsContext) {
 		if _alt == 1 {
 			{
 				p.SetState(670)
-				p.Match(nevaParserCOMMA)
+				p.Match(NevaParserCOMMA)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -9613,10 +9613,10 @@ func (p *nevaParser) StructValueFields() (localctx IStructValueFieldsContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(671)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -9653,10 +9653,10 @@ func (p *nevaParser) StructValueFields() (localctx IStructValueFieldsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserCOMMA {
+	if _la == NevaParserCOMMA {
 		{
 			p.SetState(683)
-			p.Match(nevaParserCOMMA)
+			p.Match(NevaParserCOMMA)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -9669,10 +9669,10 @@ func (p *nevaParser) StructValueFields() (localctx IStructValueFieldsContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for _la == nevaParserNEWLINE {
+		for _la == NevaParserNEWLINE {
 			{
 				p.SetState(684)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -9728,13 +9728,13 @@ type StructValueFieldContext struct {
 func NewEmptyStructValueFieldContext() *StructValueFieldContext {
 	var p = new(StructValueFieldContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structValueField
+	p.RuleIndex = NevaParserRULE_structValueField
 	return p
 }
 
 func InitEmptyStructValueFieldContext(p *StructValueFieldContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structValueField
+	p.RuleIndex = NevaParserRULE_structValueField
 }
 
 func (*StructValueFieldContext) IsStructValueFieldContext() {}
@@ -9745,7 +9745,7 @@ func NewStructValueFieldContext(parser antlr.Parser, parent antlr.ParserRuleCont
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_structValueField
+	p.RuleIndex = NevaParserRULE_structValueField
 
 	return p
 }
@@ -9753,11 +9753,11 @@ func NewStructValueFieldContext(parser antlr.Parser, parent antlr.ParserRuleCont
 func (s *StructValueFieldContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *StructValueFieldContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *StructValueFieldContext) COLON() antlr.TerminalNode {
-	return s.GetToken(nevaParserCOLON, 0)
+	return s.GetToken(NevaParserCOLON, 0)
 }
 
 func (s *StructValueFieldContext) CompositeItem() ICompositeItemContext {
@@ -9777,11 +9777,11 @@ func (s *StructValueFieldContext) CompositeItem() ICompositeItemContext {
 }
 
 func (s *StructValueFieldContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *StructValueFieldContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *StructValueFieldContext) GetRuleContext() antlr.RuleContext {
@@ -9793,26 +9793,26 @@ func (s *StructValueFieldContext) ToStringTree(ruleNames []string, recog antlr.R
 }
 
 func (s *StructValueFieldContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterStructValueField(s)
 	}
 }
 
 func (s *StructValueFieldContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitStructValueField(s)
 	}
 }
 
-func (p *nevaParser) StructValueField() (localctx IStructValueFieldContext) {
+func (p *NevaParser) StructValueField() (localctx IStructValueFieldContext) {
 	localctx = NewStructValueFieldContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 104, nevaParserRULE_structValueField)
+	p.EnterRule(localctx, 104, NevaParserRULE_structValueField)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(692)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -9820,7 +9820,7 @@ func (p *nevaParser) StructValueField() (localctx IStructValueFieldContext) {
 	}
 	{
 		p.SetState(693)
-		p.Match(nevaParserCOLON)
+		p.Match(NevaParserCOLON)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -9837,10 +9837,10 @@ func (p *nevaParser) StructValueField() (localctx IStructValueFieldContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(695)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -9893,13 +9893,13 @@ type CompStmtContext struct {
 func NewEmptyCompStmtContext() *CompStmtContext {
 	var p = new(CompStmtContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compStmt
+	p.RuleIndex = NevaParserRULE_compStmt
 	return p
 }
 
 func InitEmptyCompStmtContext(p *CompStmtContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compStmt
+	p.RuleIndex = NevaParserRULE_compStmt
 }
 
 func (*CompStmtContext) IsCompStmtContext() {}
@@ -9910,7 +9910,7 @@ func NewCompStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compStmt
+	p.RuleIndex = NevaParserRULE_compStmt
 
 	return p
 }
@@ -9918,7 +9918,7 @@ func NewCompStmtContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 func (s *CompStmtContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *CompStmtContext) DEF() antlr.TerminalNode {
-	return s.GetToken(nevaParserDEF, 0)
+	return s.GetToken(NevaParserDEF, 0)
 }
 
 func (s *CompStmtContext) CompDef() ICompDefContext {
@@ -9954,7 +9954,7 @@ func (s *CompStmtContext) CompilerDirectives() ICompilerDirectivesContext {
 }
 
 func (s *CompStmtContext) PUB() antlr.TerminalNode {
-	return s.GetToken(nevaParserPUB, 0)
+	return s.GetToken(NevaParserPUB, 0)
 }
 
 func (s *CompStmtContext) GetRuleContext() antlr.RuleContext {
@@ -9966,20 +9966,20 @@ func (s *CompStmtContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *CompStmtContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompStmt(s)
 	}
 }
 
 func (s *CompStmtContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompStmt(s)
 	}
 }
 
-func (p *nevaParser) CompStmt() (localctx ICompStmtContext) {
+func (p *NevaParser) CompStmt() (localctx ICompStmtContext) {
 	localctx = NewCompStmtContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 106, nevaParserRULE_compStmt)
+	p.EnterRule(localctx, 106, NevaParserRULE_compStmt)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -9990,7 +9990,7 @@ func (p *nevaParser) CompStmt() (localctx ICompStmtContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserHASH {
+	if _la == NevaParserHASH {
 		{
 			p.SetState(701)
 			p.CompilerDirectives()
@@ -10004,10 +10004,10 @@ func (p *nevaParser) CompStmt() (localctx ICompStmtContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserPUB {
+	if _la == NevaParserPUB {
 		{
 			p.SetState(704)
-			p.Match(nevaParserPUB)
+			p.Match(NevaParserPUB)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -10017,7 +10017,7 @@ func (p *nevaParser) CompStmt() (localctx ICompStmtContext) {
 	}
 	{
 		p.SetState(707)
-		p.Match(nevaParserDEF)
+		p.Match(NevaParserDEF)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -10066,13 +10066,13 @@ type CompDefContext struct {
 func NewEmptyCompDefContext() *CompDefContext {
 	var p = new(CompDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compDef
+	p.RuleIndex = NevaParserRULE_compDef
 	return p
 }
 
 func InitEmptyCompDefContext(p *CompDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compDef
+	p.RuleIndex = NevaParserRULE_compDef
 }
 
 func (*CompDefContext) IsCompDefContext() {}
@@ -10083,7 +10083,7 @@ func NewCompDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, invo
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compDef
+	p.RuleIndex = NevaParserRULE_compDef
 
 	return p
 }
@@ -10123,11 +10123,11 @@ func (s *CompDefContext) CompBody() ICompBodyContext {
 }
 
 func (s *CompDefContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *CompDefContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *CompDefContext) GetRuleContext() antlr.RuleContext {
@@ -10139,20 +10139,20 @@ func (s *CompDefContext) ToStringTree(ruleNames []string, recog antlr.Recognizer
 }
 
 func (s *CompDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompDef(s)
 	}
 }
 
 func (s *CompDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompDef(s)
 	}
 }
 
-func (p *nevaParser) CompDef() (localctx ICompDefContext) {
+func (p *NevaParser) CompDef() (localctx ICompDefContext) {
 	localctx = NewCompDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 108, nevaParserRULE_compDef)
+	p.EnterRule(localctx, 108, NevaParserRULE_compDef)
 	var _la int
 
 	var _alt int
@@ -10169,7 +10169,7 @@ func (p *nevaParser) CompDef() (localctx ICompDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserLBRACE {
+	if _la == NevaParserLBRACE {
 		{
 			p.SetState(711)
 			p.CompBody()
@@ -10189,7 +10189,7 @@ func (p *nevaParser) CompDef() (localctx ICompDefContext) {
 		if _alt == 1 {
 			{
 				p.SetState(714)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -10250,13 +10250,13 @@ type CompBodyContext struct {
 func NewEmptyCompBodyContext() *CompBodyContext {
 	var p = new(CompBodyContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compBody
+	p.RuleIndex = NevaParserRULE_compBody
 	return p
 }
 
 func InitEmptyCompBodyContext(p *CompBodyContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compBody
+	p.RuleIndex = NevaParserRULE_compBody
 }
 
 func (*CompBodyContext) IsCompBodyContext() {}
@@ -10267,7 +10267,7 @@ func NewCompBodyContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compBody
+	p.RuleIndex = NevaParserRULE_compBody
 
 	return p
 }
@@ -10275,27 +10275,27 @@ func NewCompBodyContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 func (s *CompBodyContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *CompBodyContext) LBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACE, 0)
+	return s.GetToken(NevaParserLBRACE, 0)
 }
 
 func (s *CompBodyContext) RBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACE, 0)
+	return s.GetToken(NevaParserRBRACE, 0)
 }
 
 func (s *CompBodyContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *CompBodyContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *CompBodyContext) AllCOMMENT() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMENT)
+	return s.GetTokens(NevaParserCOMMENT)
 }
 
 func (s *CompBodyContext) COMMENT(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMENT, i)
+	return s.GetToken(NevaParserCOMMENT, i)
 }
 
 func (s *CompBodyContext) CompNodesDef() ICompNodesDefContext {
@@ -10339,20 +10339,20 @@ func (s *CompBodyContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *CompBodyContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompBody(s)
 	}
 }
 
 func (s *CompBodyContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompBody(s)
 	}
 }
 
-func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
+func (p *NevaParser) CompBody() (localctx ICompBodyContext) {
 	localctx = NewCompBodyContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 110, nevaParserRULE_compBody)
+	p.EnterRule(localctx, 110, NevaParserRULE_compBody)
 	var _la int
 
 	var _alt int
@@ -10360,7 +10360,7 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(720)
-		p.Match(nevaParserLBRACE)
+		p.Match(NevaParserLBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -10373,10 +10373,10 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(721)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -10403,7 +10403,7 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 		if _alt == 1 {
 			{
 				p.SetState(727)
-				p.Match(nevaParserCOMMENT)
+				p.Match(NevaParserCOMMENT)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -10416,10 +10416,10 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(728)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -10460,10 +10460,10 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for _la == nevaParserNEWLINE {
+		for _la == NevaParserNEWLINE {
 			{
 				p.SetState(740)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -10494,7 +10494,7 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 		if _alt == 1 {
 			{
 				p.SetState(748)
-				p.Match(nevaParserCOMMENT)
+				p.Match(NevaParserCOMMENT)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -10507,10 +10507,10 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(749)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -10551,10 +10551,10 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for _la == nevaParserNEWLINE {
+		for _la == NevaParserNEWLINE {
 			{
 				p.SetState(761)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -10579,10 +10579,10 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserCOMMENT {
+	for _la == NevaParserCOMMENT {
 		{
 			p.SetState(769)
-			p.Match(nevaParserCOMMENT)
+			p.Match(NevaParserCOMMENT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -10595,10 +10595,10 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for _la == nevaParserNEWLINE {
+		for _la == NevaParserNEWLINE {
 			{
 				p.SetState(770)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -10622,7 +10622,7 @@ func (p *nevaParser) CompBody() (localctx ICompBodyContext) {
 	}
 	{
 		p.SetState(781)
-		p.Match(nevaParserRBRACE)
+		p.Match(NevaParserRBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -10667,13 +10667,13 @@ type CompNodesDefContext struct {
 func NewEmptyCompNodesDefContext() *CompNodesDefContext {
 	var p = new(CompNodesDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compNodesDef
+	p.RuleIndex = NevaParserRULE_compNodesDef
 	return p
 }
 
 func InitEmptyCompNodesDefContext(p *CompNodesDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compNodesDef
+	p.RuleIndex = NevaParserRULE_compNodesDef
 }
 
 func (*CompNodesDefContext) IsCompNodesDefContext() {}
@@ -10684,7 +10684,7 @@ func NewCompNodesDefContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compNodesDef
+	p.RuleIndex = NevaParserRULE_compNodesDef
 
 	return p
 }
@@ -10708,15 +10708,15 @@ func (s *CompNodesDefContext) CompNodesDefBody() ICompNodesDefBodyContext {
 }
 
 func (s *CompNodesDefContext) DASH3() antlr.TerminalNode {
-	return s.GetToken(nevaParserDASH3, 0)
+	return s.GetToken(NevaParserDASH3, 0)
 }
 
 func (s *CompNodesDefContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *CompNodesDefContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *CompNodesDefContext) GetRuleContext() antlr.RuleContext {
@@ -10728,20 +10728,20 @@ func (s *CompNodesDefContext) ToStringTree(ruleNames []string, recog antlr.Recog
 }
 
 func (s *CompNodesDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompNodesDef(s)
 	}
 }
 
 func (s *CompNodesDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompNodesDef(s)
 	}
 }
 
-func (p *nevaParser) CompNodesDef() (localctx ICompNodesDefContext) {
+func (p *NevaParser) CompNodesDef() (localctx ICompNodesDefContext) {
 	localctx = NewCompNodesDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 112, nevaParserRULE_compNodesDef)
+	p.EnterRule(localctx, 112, NevaParserRULE_compNodesDef)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -10756,10 +10756,10 @@ func (p *nevaParser) CompNodesDef() (localctx ICompNodesDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for ok := true; ok; ok = _la == nevaParserNEWLINE {
+	for ok := true; ok; ok = _la == NevaParserNEWLINE {
 		{
 			p.SetState(784)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -10775,7 +10775,7 @@ func (p *nevaParser) CompNodesDef() (localctx ICompNodesDefContext) {
 	}
 	{
 		p.SetState(789)
-		p.Match(nevaParserDASH3)
+		p.Match(NevaParserDASH3)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -10822,13 +10822,13 @@ type CompNodesDefBodyContext struct {
 func NewEmptyCompNodesDefBodyContext() *CompNodesDefBodyContext {
 	var p = new(CompNodesDefBodyContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compNodesDefBody
+	p.RuleIndex = NevaParserRULE_compNodesDefBody
 	return p
 }
 
 func InitEmptyCompNodesDefBodyContext(p *CompNodesDefBodyContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compNodesDefBody
+	p.RuleIndex = NevaParserRULE_compNodesDefBody
 }
 
 func (*CompNodesDefBodyContext) IsCompNodesDefBodyContext() {}
@@ -10839,7 +10839,7 @@ func NewCompNodesDefBodyContext(parser antlr.Parser, parent antlr.ParserRuleCont
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compNodesDefBody
+	p.RuleIndex = NevaParserRULE_compNodesDefBody
 
 	return p
 }
@@ -10888,19 +10888,19 @@ func (s *CompNodesDefBodyContext) CompNodeDef(i int) ICompNodeDefContext {
 }
 
 func (s *CompNodesDefBodyContext) AllCOMMENT() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMENT)
+	return s.GetTokens(NevaParserCOMMENT)
 }
 
 func (s *CompNodesDefBodyContext) COMMENT(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMENT, i)
+	return s.GetToken(NevaParserCOMMENT, i)
 }
 
 func (s *CompNodesDefBodyContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *CompNodesDefBodyContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *CompNodesDefBodyContext) GetRuleContext() antlr.RuleContext {
@@ -10912,20 +10912,20 @@ func (s *CompNodesDefBodyContext) ToStringTree(ruleNames []string, recog antlr.R
 }
 
 func (s *CompNodesDefBodyContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompNodesDefBody(s)
 	}
 }
 
 func (s *CompNodesDefBodyContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompNodesDefBody(s)
 	}
 }
 
-func (p *nevaParser) CompNodesDefBody() (localctx ICompNodesDefBodyContext) {
+func (p *NevaParser) CompNodesDefBody() (localctx ICompNodesDefBodyContext) {
 	localctx = NewCompNodesDefBodyContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 114, nevaParserRULE_compNodesDefBody)
+	p.EnterRule(localctx, 114, NevaParserRULE_compNodesDefBody)
 	var _la int
 
 	var _alt int
@@ -10946,16 +10946,16 @@ func (p *nevaParser) CompNodesDefBody() (localctx ICompNodesDefBodyContext) {
 		}
 
 		switch p.GetTokenStream().LA(1) {
-		case nevaParserHASH, nevaParserIDENTIFIER:
+		case NevaParserHASH, NevaParserIDENTIFIER:
 			{
 				p.SetState(791)
 				p.CompNodeDef()
 			}
 
-		case nevaParserCOMMENT:
+		case NevaParserCOMMENT:
 			{
 				p.SetState(792)
-				p.Match(nevaParserCOMMENT)
+				p.Match(NevaParserCOMMENT)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -10979,7 +10979,7 @@ func (p *nevaParser) CompNodesDefBody() (localctx ICompNodesDefBodyContext) {
 			if _alt == 1 {
 				{
 					p.SetState(795)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -11043,13 +11043,13 @@ type CompNodeDefContext struct {
 func NewEmptyCompNodeDefContext() *CompNodeDefContext {
 	var p = new(CompNodeDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compNodeDef
+	p.RuleIndex = NevaParserRULE_compNodeDef
 	return p
 }
 
 func InitEmptyCompNodeDefContext(p *CompNodeDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_compNodeDef
+	p.RuleIndex = NevaParserRULE_compNodeDef
 }
 
 func (*CompNodeDefContext) IsCompNodeDefContext() {}
@@ -11060,7 +11060,7 @@ func NewCompNodeDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_compNodeDef
+	p.RuleIndex = NevaParserRULE_compNodeDef
 
 	return p
 }
@@ -11100,7 +11100,7 @@ func (s *CompNodeDefContext) CompilerDirectives() ICompilerDirectivesContext {
 }
 
 func (s *CompNodeDefContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *CompNodeDefContext) GetRuleContext() antlr.RuleContext {
@@ -11112,20 +11112,20 @@ func (s *CompNodeDefContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *CompNodeDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterCompNodeDef(s)
 	}
 }
 
 func (s *CompNodeDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitCompNodeDef(s)
 	}
 }
 
-func (p *nevaParser) CompNodeDef() (localctx ICompNodeDefContext) {
+func (p *NevaParser) CompNodeDef() (localctx ICompNodeDefContext) {
 	localctx = NewCompNodeDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 116, nevaParserRULE_compNodeDef)
+	p.EnterRule(localctx, 116, NevaParserRULE_compNodeDef)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -11136,7 +11136,7 @@ func (p *nevaParser) CompNodeDef() (localctx ICompNodeDefContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserHASH {
+	if _la == NevaParserHASH {
 		{
 			p.SetState(805)
 			p.CompilerDirectives()
@@ -11149,7 +11149,7 @@ func (p *nevaParser) CompNodeDef() (localctx ICompNodeDefContext) {
 	if p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 110, p.GetParserRuleContext()) == 1 {
 		{
 			p.SetState(808)
-			p.Match(nevaParserIDENTIFIER)
+			p.Match(NevaParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -11204,13 +11204,13 @@ type NodeInstContext struct {
 func NewEmptyNodeInstContext() *NodeInstContext {
 	var p = new(NodeInstContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_nodeInst
+	p.RuleIndex = NevaParserRULE_nodeInst
 	return p
 }
 
 func InitEmptyNodeInstContext(p *NodeInstContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_nodeInst
+	p.RuleIndex = NevaParserRULE_nodeInst
 }
 
 func (*NodeInstContext) IsNodeInstContext() {}
@@ -11221,7 +11221,7 @@ func NewNodeInstContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_nodeInst
+	p.RuleIndex = NevaParserRULE_nodeInst
 
 	return p
 }
@@ -11245,11 +11245,11 @@ func (s *NodeInstContext) EntityRef() IEntityRefContext {
 }
 
 func (s *NodeInstContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *NodeInstContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *NodeInstContext) TypeArgs() ITypeArgsContext {
@@ -11309,20 +11309,20 @@ func (s *NodeInstContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *NodeInstContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterNodeInst(s)
 	}
 }
 
 func (s *NodeInstContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitNodeInst(s)
 	}
 }
 
-func (p *nevaParser) NodeInst() (localctx INodeInstContext) {
+func (p *NevaParser) NodeInst() (localctx INodeInstContext) {
 	localctx = NewNodeInstContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 118, nevaParserRULE_nodeInst)
+	p.EnterRule(localctx, 118, NevaParserRULE_nodeInst)
 	var _la int
 
 	var _alt int
@@ -11345,7 +11345,7 @@ func (p *nevaParser) NodeInst() (localctx INodeInstContext) {
 		if _alt == 1 {
 			{
 				p.SetState(814)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -11370,7 +11370,7 @@ func (p *nevaParser) NodeInst() (localctx INodeInstContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserLT {
+	if _la == NevaParserLT {
 		{
 			p.SetState(820)
 			p.TypeArgs()
@@ -11390,7 +11390,7 @@ func (p *nevaParser) NodeInst() (localctx INodeInstContext) {
 		if _alt == 1 {
 			{
 				p.SetState(823)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -11415,7 +11415,7 @@ func (p *nevaParser) NodeInst() (localctx INodeInstContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserLBRACE {
+	if _la == NevaParserLBRACE {
 		{
 			p.SetState(829)
 			p.NodeDIArgs()
@@ -11429,7 +11429,7 @@ func (p *nevaParser) NodeInst() (localctx INodeInstContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserQUEST {
+	if _la == NevaParserQUEST {
 		{
 			p.SetState(832)
 			p.ErrGuard()
@@ -11472,13 +11472,13 @@ type ErrGuardContext struct {
 func NewEmptyErrGuardContext() *ErrGuardContext {
 	var p = new(ErrGuardContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_errGuard
+	p.RuleIndex = NevaParserRULE_errGuard
 	return p
 }
 
 func InitEmptyErrGuardContext(p *ErrGuardContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_errGuard
+	p.RuleIndex = NevaParserRULE_errGuard
 }
 
 func (*ErrGuardContext) IsErrGuardContext() {}
@@ -11489,7 +11489,7 @@ func NewErrGuardContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_errGuard
+	p.RuleIndex = NevaParserRULE_errGuard
 
 	return p
 }
@@ -11497,7 +11497,7 @@ func NewErrGuardContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 func (s *ErrGuardContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ErrGuardContext) QUEST() antlr.TerminalNode {
-	return s.GetToken(nevaParserQUEST, 0)
+	return s.GetToken(NevaParserQUEST, 0)
 }
 
 func (s *ErrGuardContext) GetRuleContext() antlr.RuleContext {
@@ -11509,24 +11509,24 @@ func (s *ErrGuardContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *ErrGuardContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterErrGuard(s)
 	}
 }
 
 func (s *ErrGuardContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitErrGuard(s)
 	}
 }
 
-func (p *nevaParser) ErrGuard() (localctx IErrGuardContext) {
+func (p *NevaParser) ErrGuard() (localctx IErrGuardContext) {
 	localctx = NewErrGuardContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 120, nevaParserRULE_errGuard)
+	p.EnterRule(localctx, 120, NevaParserRULE_errGuard)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(835)
-		p.Match(nevaParserQUEST)
+		p.Match(NevaParserQUEST)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -11572,13 +11572,13 @@ type NodeDIArgsContext struct {
 func NewEmptyNodeDIArgsContext() *NodeDIArgsContext {
 	var p = new(NodeDIArgsContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_nodeDIArgs
+	p.RuleIndex = NevaParserRULE_nodeDIArgs
 	return p
 }
 
 func InitEmptyNodeDIArgsContext(p *NodeDIArgsContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_nodeDIArgs
+	p.RuleIndex = NevaParserRULE_nodeDIArgs
 }
 
 func (*NodeDIArgsContext) IsNodeDIArgsContext() {}
@@ -11589,7 +11589,7 @@ func NewNodeDIArgsContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_nodeDIArgs
+	p.RuleIndex = NevaParserRULE_nodeDIArgs
 
 	return p
 }
@@ -11597,7 +11597,7 @@ func NewNodeDIArgsContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 func (s *NodeDIArgsContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *NodeDIArgsContext) LBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACE, 0)
+	return s.GetToken(NevaParserLBRACE, 0)
 }
 
 func (s *NodeDIArgsContext) CompNodesDefBody() ICompNodesDefBodyContext {
@@ -11617,15 +11617,15 @@ func (s *NodeDIArgsContext) CompNodesDefBody() ICompNodesDefBodyContext {
 }
 
 func (s *NodeDIArgsContext) RBRACE() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACE, 0)
+	return s.GetToken(NevaParserRBRACE, 0)
 }
 
 func (s *NodeDIArgsContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *NodeDIArgsContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *NodeDIArgsContext) GetRuleContext() antlr.RuleContext {
@@ -11637,26 +11637,26 @@ func (s *NodeDIArgsContext) ToStringTree(ruleNames []string, recog antlr.Recogni
 }
 
 func (s *NodeDIArgsContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterNodeDIArgs(s)
 	}
 }
 
 func (s *NodeDIArgsContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitNodeDIArgs(s)
 	}
 }
 
-func (p *nevaParser) NodeDIArgs() (localctx INodeDIArgsContext) {
+func (p *NevaParser) NodeDIArgs() (localctx INodeDIArgsContext) {
 	localctx = NewNodeDIArgsContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 122, nevaParserRULE_nodeDIArgs)
+	p.EnterRule(localctx, 122, NevaParserRULE_nodeDIArgs)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(837)
-		p.Match(nevaParserLBRACE)
+		p.Match(NevaParserLBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -11669,10 +11669,10 @@ func (p *nevaParser) NodeDIArgs() (localctx INodeDIArgsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(838)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -11692,7 +11692,7 @@ func (p *nevaParser) NodeDIArgs() (localctx INodeDIArgsContext) {
 	}
 	{
 		p.SetState(845)
-		p.Match(nevaParserRBRACE)
+		p.Match(NevaParserRBRACE)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -11739,13 +11739,13 @@ type ConnDefListContext struct {
 func NewEmptyConnDefListContext() *ConnDefListContext {
 	var p = new(ConnDefListContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_connDefList
+	p.RuleIndex = NevaParserRULE_connDefList
 	return p
 }
 
 func InitEmptyConnDefListContext(p *ConnDefListContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_connDefList
+	p.RuleIndex = NevaParserRULE_connDefList
 }
 
 func (*ConnDefListContext) IsConnDefListContext() {}
@@ -11756,7 +11756,7 @@ func NewConnDefListContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_connDefList
+	p.RuleIndex = NevaParserRULE_connDefList
 
 	return p
 }
@@ -11805,19 +11805,19 @@ func (s *ConnDefListContext) ConnDef(i int) IConnDefContext {
 }
 
 func (s *ConnDefListContext) AllCOMMENT() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMENT)
+	return s.GetTokens(NevaParserCOMMENT)
 }
 
 func (s *ConnDefListContext) COMMENT(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMENT, i)
+	return s.GetToken(NevaParserCOMMENT, i)
 }
 
 func (s *ConnDefListContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *ConnDefListContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *ConnDefListContext) GetRuleContext() antlr.RuleContext {
@@ -11829,20 +11829,20 @@ func (s *ConnDefListContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *ConnDefListContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterConnDefList(s)
 	}
 }
 
 func (s *ConnDefListContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitConnDefList(s)
 	}
 }
 
-func (p *nevaParser) ConnDefList() (localctx IConnDefListContext) {
+func (p *NevaParser) ConnDefList() (localctx IConnDefListContext) {
 	localctx = NewConnDefListContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 124, nevaParserRULE_connDefList)
+	p.EnterRule(localctx, 124, NevaParserRULE_connDefList)
 	var _la int
 
 	var _alt int
@@ -11855,16 +11855,16 @@ func (p *nevaParser) ConnDefList() (localctx IConnDefListContext) {
 	}
 
 	switch p.GetTokenStream().LA(1) {
-	case nevaParserTRUE, nevaParserFALSE, nevaParserMINUS, nevaParserLBRACE, nevaParserLBRACK, nevaParserCOLON, nevaParserDOT, nevaParserDOLLAR, nevaParserIDENTIFIER, nevaParserINT, nevaParserFLOAT, nevaParserSTRING:
+	case NevaParserTRUE, NevaParserFALSE, NevaParserMINUS, NevaParserLBRACE, NevaParserLBRACK, NevaParserCOLON, NevaParserDOT, NevaParserDOLLAR, NevaParserIDENTIFIER, NevaParserINT, NevaParserFLOAT, NevaParserSTRING:
 		{
 			p.SetState(847)
 			p.ConnDef()
 		}
 
-	case nevaParserCOMMENT:
+	case NevaParserCOMMENT:
 		{
 			p.SetState(848)
-			p.Match(nevaParserCOMMENT)
+			p.Match(NevaParserCOMMENT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -11893,10 +11893,10 @@ func (p *nevaParser) ConnDefList() (localctx IConnDefListContext) {
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(851)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -11917,16 +11917,16 @@ func (p *nevaParser) ConnDefList() (localctx IConnDefListContext) {
 			}
 
 			switch p.GetTokenStream().LA(1) {
-			case nevaParserTRUE, nevaParserFALSE, nevaParserMINUS, nevaParserLBRACE, nevaParserLBRACK, nevaParserCOLON, nevaParserDOT, nevaParserDOLLAR, nevaParserIDENTIFIER, nevaParserINT, nevaParserFLOAT, nevaParserSTRING:
+			case NevaParserTRUE, NevaParserFALSE, NevaParserMINUS, NevaParserLBRACE, NevaParserLBRACK, NevaParserCOLON, NevaParserDOT, NevaParserDOLLAR, NevaParserIDENTIFIER, NevaParserINT, NevaParserFLOAT, NevaParserSTRING:
 				{
 					p.SetState(857)
 					p.ConnDef()
 				}
 
-			case nevaParserCOMMENT:
+			case NevaParserCOMMENT:
 				{
 					p.SetState(858)
-					p.Match(nevaParserCOMMENT)
+					p.Match(NevaParserCOMMENT)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -11987,13 +11987,13 @@ type ConnDefContext struct {
 func NewEmptyConnDefContext() *ConnDefContext {
 	var p = new(ConnDefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_connDef
+	p.RuleIndex = NevaParserRULE_connDef
 	return p
 }
 
 func InitEmptyConnDefContext(p *ConnDefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_connDef
+	p.RuleIndex = NevaParserRULE_connDef
 }
 
 func (*ConnDefContext) IsConnDefContext() {}
@@ -12004,7 +12004,7 @@ func NewConnDefContext(parser antlr.Parser, parent antlr.ParserRuleContext, invo
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_connDef
+	p.RuleIndex = NevaParserRULE_connDef
 
 	return p
 }
@@ -12028,7 +12028,7 @@ func (s *ConnDefContext) SenderSide() ISenderSideContext {
 }
 
 func (s *ConnDefContext) ARROW() antlr.TerminalNode {
-	return s.GetToken(nevaParserARROW, 0)
+	return s.GetToken(NevaParserARROW, 0)
 }
 
 func (s *ConnDefContext) ReceiverSide() IReceiverSideContext {
@@ -12056,20 +12056,20 @@ func (s *ConnDefContext) ToStringTree(ruleNames []string, recog antlr.Recognizer
 }
 
 func (s *ConnDefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterConnDef(s)
 	}
 }
 
 func (s *ConnDefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitConnDef(s)
 	}
 }
 
-func (p *nevaParser) ConnDef() (localctx IConnDefContext) {
+func (p *NevaParser) ConnDef() (localctx IConnDefContext) {
 	localctx = NewConnDefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 126, nevaParserRULE_connDef)
+	p.EnterRule(localctx, 126, NevaParserRULE_connDef)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(866)
@@ -12077,7 +12077,7 @@ func (p *nevaParser) ConnDef() (localctx IConnDefContext) {
 	}
 	{
 		p.SetState(867)
-		p.Match(nevaParserARROW)
+		p.Match(NevaParserARROW)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -12124,13 +12124,13 @@ type SenderSideContext struct {
 func NewEmptySenderSideContext() *SenderSideContext {
 	var p = new(SenderSideContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_senderSide
+	p.RuleIndex = NevaParserRULE_senderSide
 	return p
 }
 
 func InitEmptySenderSideContext(p *SenderSideContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_senderSide
+	p.RuleIndex = NevaParserRULE_senderSide
 }
 
 func (*SenderSideContext) IsSenderSideContext() {}
@@ -12141,7 +12141,7 @@ func NewSenderSideContext(parser antlr.Parser, parent antlr.ParserRuleContext, i
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_senderSide
+	p.RuleIndex = NevaParserRULE_senderSide
 
 	return p
 }
@@ -12189,20 +12189,20 @@ func (s *SenderSideContext) ToStringTree(ruleNames []string, recog antlr.Recogni
 }
 
 func (s *SenderSideContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterSenderSide(s)
 	}
 }
 
 func (s *SenderSideContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitSenderSide(s)
 	}
 }
 
-func (p *nevaParser) SenderSide() (localctx ISenderSideContext) {
+func (p *NevaParser) SenderSide() (localctx ISenderSideContext) {
 	localctx = NewSenderSideContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 128, nevaParserRULE_senderSide)
+	p.EnterRule(localctx, 128, NevaParserRULE_senderSide)
 	p.SetState(872)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -12270,13 +12270,13 @@ type MultipleSenderSideContext struct {
 func NewEmptyMultipleSenderSideContext() *MultipleSenderSideContext {
 	var p = new(MultipleSenderSideContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_multipleSenderSide
+	p.RuleIndex = NevaParserRULE_multipleSenderSide
 	return p
 }
 
 func InitEmptyMultipleSenderSideContext(p *MultipleSenderSideContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_multipleSenderSide
+	p.RuleIndex = NevaParserRULE_multipleSenderSide
 }
 
 func (*MultipleSenderSideContext) IsMultipleSenderSideContext() {}
@@ -12287,7 +12287,7 @@ func NewMultipleSenderSideContext(parser antlr.Parser, parent antlr.ParserRuleCo
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_multipleSenderSide
+	p.RuleIndex = NevaParserRULE_multipleSenderSide
 
 	return p
 }
@@ -12295,7 +12295,7 @@ func NewMultipleSenderSideContext(parser antlr.Parser, parent antlr.ParserRuleCo
 func (s *MultipleSenderSideContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *MultipleSenderSideContext) LBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACK, 0)
+	return s.GetToken(NevaParserLBRACK, 0)
 }
 
 func (s *MultipleSenderSideContext) AllSingleSenderSide() []ISingleSenderSideContext {
@@ -12340,23 +12340,23 @@ func (s *MultipleSenderSideContext) SingleSenderSide(i int) ISingleSenderSideCon
 }
 
 func (s *MultipleSenderSideContext) RBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACK, 0)
+	return s.GetToken(NevaParserRBRACK, 0)
 }
 
 func (s *MultipleSenderSideContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *MultipleSenderSideContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *MultipleSenderSideContext) AllCOMMA() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMA)
+	return s.GetTokens(NevaParserCOMMA)
 }
 
 func (s *MultipleSenderSideContext) COMMA(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMA, i)
+	return s.GetToken(NevaParserCOMMA, i)
 }
 
 func (s *MultipleSenderSideContext) GetRuleContext() antlr.RuleContext {
@@ -12368,20 +12368,20 @@ func (s *MultipleSenderSideContext) ToStringTree(ruleNames []string, recog antlr
 }
 
 func (s *MultipleSenderSideContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterMultipleSenderSide(s)
 	}
 }
 
 func (s *MultipleSenderSideContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitMultipleSenderSide(s)
 	}
 }
 
-func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) {
+func (p *NevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) {
 	localctx = NewMultipleSenderSideContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 130, nevaParserRULE_multipleSenderSide)
+	p.EnterRule(localctx, 130, NevaParserRULE_multipleSenderSide)
 	var _la int
 
 	var _alt int
@@ -12389,7 +12389,7 @@ func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(874)
-		p.Match(nevaParserLBRACK)
+		p.Match(NevaParserLBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -12402,10 +12402,10 @@ func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) 
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(875)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -12436,7 +12436,7 @@ func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) 
 		if _alt == 1 {
 			{
 				p.SetState(882)
-				p.Match(nevaParserCOMMA)
+				p.Match(NevaParserCOMMA)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -12449,10 +12449,10 @@ func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) 
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(883)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -12477,10 +12477,10 @@ func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) 
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(890)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -12513,10 +12513,10 @@ func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) 
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserCOMMA {
+	if _la == NevaParserCOMMA {
 		{
 			p.SetState(901)
-			p.Match(nevaParserCOMMA)
+			p.Match(NevaParserCOMMA)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -12529,10 +12529,10 @@ func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) 
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for _la == nevaParserNEWLINE {
+		for _la == NevaParserNEWLINE {
 			{
 				p.SetState(902)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -12550,7 +12550,7 @@ func (p *nevaParser) MultipleSenderSide() (localctx IMultipleSenderSideContext) 
 	}
 	{
 		p.SetState(910)
-		p.Match(nevaParserRBRACK)
+		p.Match(NevaParserRBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -12595,13 +12595,13 @@ type SingleSenderSideContext struct {
 func NewEmptySingleSenderSideContext() *SingleSenderSideContext {
 	var p = new(SingleSenderSideContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_singleSenderSide
+	p.RuleIndex = NevaParserRULE_singleSenderSide
 	return p
 }
 
 func InitEmptySingleSenderSideContext(p *SingleSenderSideContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_singleSenderSide
+	p.RuleIndex = NevaParserRULE_singleSenderSide
 }
 
 func (*SingleSenderSideContext) IsSingleSenderSideContext() {}
@@ -12612,7 +12612,7 @@ func NewSingleSenderSideContext(parser antlr.Parser, parent antlr.ParserRuleCont
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_singleSenderSide
+	p.RuleIndex = NevaParserRULE_singleSenderSide
 
 	return p
 }
@@ -12692,20 +12692,20 @@ func (s *SingleSenderSideContext) ToStringTree(ruleNames []string, recog antlr.R
 }
 
 func (s *SingleSenderSideContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterSingleSenderSide(s)
 	}
 }
 
 func (s *SingleSenderSideContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitSingleSenderSide(s)
 	}
 }
 
-func (p *nevaParser) SingleSenderSide() (localctx ISingleSenderSideContext) {
+func (p *NevaParser) SingleSenderSide() (localctx ISingleSenderSideContext) {
 	localctx = NewSingleSenderSideContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 132, nevaParserRULE_singleSenderSide)
+	p.EnterRule(localctx, 132, NevaParserRULE_singleSenderSide)
 	p.SetState(916)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -12781,13 +12781,13 @@ type SenderConstRefContext struct {
 func NewEmptySenderConstRefContext() *SenderConstRefContext {
 	var p = new(SenderConstRefContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_senderConstRef
+	p.RuleIndex = NevaParserRULE_senderConstRef
 	return p
 }
 
 func InitEmptySenderConstRefContext(p *SenderConstRefContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_senderConstRef
+	p.RuleIndex = NevaParserRULE_senderConstRef
 }
 
 func (*SenderConstRefContext) IsSenderConstRefContext() {}
@@ -12798,7 +12798,7 @@ func NewSenderConstRefContext(parser antlr.Parser, parent antlr.ParserRuleContex
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_senderConstRef
+	p.RuleIndex = NevaParserRULE_senderConstRef
 
 	return p
 }
@@ -12806,7 +12806,7 @@ func NewSenderConstRefContext(parser antlr.Parser, parent antlr.ParserRuleContex
 func (s *SenderConstRefContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *SenderConstRefContext) DOLLAR() antlr.TerminalNode {
-	return s.GetToken(nevaParserDOLLAR, 0)
+	return s.GetToken(NevaParserDOLLAR, 0)
 }
 
 func (s *SenderConstRefContext) EntityRef() IEntityRefContext {
@@ -12834,24 +12834,24 @@ func (s *SenderConstRefContext) ToStringTree(ruleNames []string, recog antlr.Rec
 }
 
 func (s *SenderConstRefContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterSenderConstRef(s)
 	}
 }
 
 func (s *SenderConstRefContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitSenderConstRef(s)
 	}
 }
 
-func (p *nevaParser) SenderConstRef() (localctx ISenderConstRefContext) {
+func (p *NevaParser) SenderConstRef() (localctx ISenderConstRefContext) {
 	localctx = NewSenderConstRefContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 134, nevaParserRULE_senderConstRef)
+	p.EnterRule(localctx, 134, NevaParserRULE_senderConstRef)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(918)
-		p.Match(nevaParserDOLLAR)
+		p.Match(NevaParserDOLLAR)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -12898,13 +12898,13 @@ type ReceiverSideContext struct {
 func NewEmptyReceiverSideContext() *ReceiverSideContext {
 	var p = new(ReceiverSideContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_receiverSide
+	p.RuleIndex = NevaParserRULE_receiverSide
 	return p
 }
 
 func InitEmptyReceiverSideContext(p *ReceiverSideContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_receiverSide
+	p.RuleIndex = NevaParserRULE_receiverSide
 }
 
 func (*ReceiverSideContext) IsReceiverSideContext() {}
@@ -12915,7 +12915,7 @@ func NewReceiverSideContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_receiverSide
+	p.RuleIndex = NevaParserRULE_receiverSide
 
 	return p
 }
@@ -12963,20 +12963,20 @@ func (s *ReceiverSideContext) ToStringTree(ruleNames []string, recog antlr.Recog
 }
 
 func (s *ReceiverSideContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterReceiverSide(s)
 	}
 }
 
 func (s *ReceiverSideContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitReceiverSide(s)
 	}
 }
 
-func (p *nevaParser) ReceiverSide() (localctx IReceiverSideContext) {
+func (p *NevaParser) ReceiverSide() (localctx IReceiverSideContext) {
 	localctx = NewReceiverSideContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 136, nevaParserRULE_receiverSide)
+	p.EnterRule(localctx, 136, NevaParserRULE_receiverSide)
 	p.SetState(923)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -13037,13 +13037,13 @@ type ChainedNormConnContext struct {
 func NewEmptyChainedNormConnContext() *ChainedNormConnContext {
 	var p = new(ChainedNormConnContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_chainedNormConn
+	p.RuleIndex = NevaParserRULE_chainedNormConn
 	return p
 }
 
 func InitEmptyChainedNormConnContext(p *ChainedNormConnContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_chainedNormConn
+	p.RuleIndex = NevaParserRULE_chainedNormConn
 }
 
 func (*ChainedNormConnContext) IsChainedNormConnContext() {}
@@ -13054,7 +13054,7 @@ func NewChainedNormConnContext(parser antlr.Parser, parent antlr.ParserRuleConte
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_chainedNormConn
+	p.RuleIndex = NevaParserRULE_chainedNormConn
 
 	return p
 }
@@ -13086,20 +13086,20 @@ func (s *ChainedNormConnContext) ToStringTree(ruleNames []string, recog antlr.Re
 }
 
 func (s *ChainedNormConnContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterChainedNormConn(s)
 	}
 }
 
 func (s *ChainedNormConnContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitChainedNormConn(s)
 	}
 }
 
-func (p *nevaParser) ChainedNormConn() (localctx IChainedNormConnContext) {
+func (p *NevaParser) ChainedNormConn() (localctx IChainedNormConnContext) {
 	localctx = NewChainedNormConnContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 138, nevaParserRULE_chainedNormConn)
+	p.EnterRule(localctx, 138, NevaParserRULE_chainedNormConn)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(925)
@@ -13144,13 +13144,13 @@ type PortAddrContext struct {
 func NewEmptyPortAddrContext() *PortAddrContext {
 	var p = new(PortAddrContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portAddr
+	p.RuleIndex = NevaParserRULE_portAddr
 	return p
 }
 
 func InitEmptyPortAddrContext(p *PortAddrContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portAddr
+	p.RuleIndex = NevaParserRULE_portAddr
 }
 
 func (*PortAddrContext) IsPortAddrContext() {}
@@ -13161,7 +13161,7 @@ func NewPortAddrContext(parser antlr.Parser, parent antlr.ParserRuleContext, inv
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_portAddr
+	p.RuleIndex = NevaParserRULE_portAddr
 
 	return p
 }
@@ -13241,20 +13241,20 @@ func (s *PortAddrContext) ToStringTree(ruleNames []string, recog antlr.Recognize
 }
 
 func (s *PortAddrContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterPortAddr(s)
 	}
 }
 
 func (s *PortAddrContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitPortAddr(s)
 	}
 }
 
-func (p *nevaParser) PortAddr() (localctx IPortAddrContext) {
+func (p *NevaParser) PortAddr() (localctx IPortAddrContext) {
 	localctx = NewPortAddrContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 140, nevaParserRULE_portAddr)
+	p.EnterRule(localctx, 140, NevaParserRULE_portAddr)
 	p.SetState(931)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -13329,13 +13329,13 @@ type LonelySinglePortAddrContext struct {
 func NewEmptyLonelySinglePortAddrContext() *LonelySinglePortAddrContext {
 	var p = new(LonelySinglePortAddrContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_lonelySinglePortAddr
+	p.RuleIndex = NevaParserRULE_lonelySinglePortAddr
 	return p
 }
 
 func InitEmptyLonelySinglePortAddrContext(p *LonelySinglePortAddrContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_lonelySinglePortAddr
+	p.RuleIndex = NevaParserRULE_lonelySinglePortAddr
 }
 
 func (*LonelySinglePortAddrContext) IsLonelySinglePortAddrContext() {}
@@ -13346,7 +13346,7 @@ func NewLonelySinglePortAddrContext(parser antlr.Parser, parent antlr.ParserRule
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_lonelySinglePortAddr
+	p.RuleIndex = NevaParserRULE_lonelySinglePortAddr
 
 	return p
 }
@@ -13378,20 +13378,20 @@ func (s *LonelySinglePortAddrContext) ToStringTree(ruleNames []string, recog ant
 }
 
 func (s *LonelySinglePortAddrContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterLonelySinglePortAddr(s)
 	}
 }
 
 func (s *LonelySinglePortAddrContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitLonelySinglePortAddr(s)
 	}
 }
 
-func (p *nevaParser) LonelySinglePortAddr() (localctx ILonelySinglePortAddrContext) {
+func (p *NevaParser) LonelySinglePortAddr() (localctx ILonelySinglePortAddrContext) {
 	localctx = NewLonelySinglePortAddrContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 142, nevaParserRULE_lonelySinglePortAddr)
+	p.EnterRule(localctx, 142, NevaParserRULE_lonelySinglePortAddr)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(933)
@@ -13434,13 +13434,13 @@ type LonelyArrPortAddrContext struct {
 func NewEmptyLonelyArrPortAddrContext() *LonelyArrPortAddrContext {
 	var p = new(LonelyArrPortAddrContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_lonelyArrPortAddr
+	p.RuleIndex = NevaParserRULE_lonelyArrPortAddr
 	return p
 }
 
 func InitEmptyLonelyArrPortAddrContext(p *LonelyArrPortAddrContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_lonelyArrPortAddr
+	p.RuleIndex = NevaParserRULE_lonelyArrPortAddr
 }
 
 func (*LonelyArrPortAddrContext) IsLonelyArrPortAddrContext() {}
@@ -13451,7 +13451,7 @@ func NewLonelyArrPortAddrContext(parser antlr.Parser, parent antlr.ParserRuleCon
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_lonelyArrPortAddr
+	p.RuleIndex = NevaParserRULE_lonelyArrPortAddr
 
 	return p
 }
@@ -13499,20 +13499,20 @@ func (s *LonelyArrPortAddrContext) ToStringTree(ruleNames []string, recog antlr.
 }
 
 func (s *LonelyArrPortAddrContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterLonelyArrPortAddr(s)
 	}
 }
 
 func (s *LonelyArrPortAddrContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitLonelyArrPortAddr(s)
 	}
 }
 
-func (p *nevaParser) LonelyArrPortAddr() (localctx ILonelyArrPortAddrContext) {
+func (p *NevaParser) LonelyArrPortAddr() (localctx ILonelyArrPortAddrContext) {
 	localctx = NewLonelyArrPortAddrContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 144, nevaParserRULE_lonelyArrPortAddr)
+	p.EnterRule(localctx, 144, NevaParserRULE_lonelyArrPortAddr)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(935)
@@ -13560,13 +13560,13 @@ type SinglePortAddrContext struct {
 func NewEmptySinglePortAddrContext() *SinglePortAddrContext {
 	var p = new(SinglePortAddrContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_singlePortAddr
+	p.RuleIndex = NevaParserRULE_singlePortAddr
 	return p
 }
 
 func InitEmptySinglePortAddrContext(p *SinglePortAddrContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_singlePortAddr
+	p.RuleIndex = NevaParserRULE_singlePortAddr
 }
 
 func (*SinglePortAddrContext) IsSinglePortAddrContext() {}
@@ -13577,7 +13577,7 @@ func NewSinglePortAddrContext(parser antlr.Parser, parent antlr.ParserRuleContex
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_singlePortAddr
+	p.RuleIndex = NevaParserRULE_singlePortAddr
 
 	return p
 }
@@ -13585,7 +13585,7 @@ func NewSinglePortAddrContext(parser antlr.Parser, parent antlr.ParserRuleContex
 func (s *SinglePortAddrContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *SinglePortAddrContext) COLON() antlr.TerminalNode {
-	return s.GetToken(nevaParserCOLON, 0)
+	return s.GetToken(NevaParserCOLON, 0)
 }
 
 func (s *SinglePortAddrContext) PortAddrPort() IPortAddrPortContext {
@@ -13629,20 +13629,20 @@ func (s *SinglePortAddrContext) ToStringTree(ruleNames []string, recog antlr.Rec
 }
 
 func (s *SinglePortAddrContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterSinglePortAddr(s)
 	}
 }
 
 func (s *SinglePortAddrContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitSinglePortAddr(s)
 	}
 }
 
-func (p *nevaParser) SinglePortAddr() (localctx ISinglePortAddrContext) {
+func (p *NevaParser) SinglePortAddr() (localctx ISinglePortAddrContext) {
 	localctx = NewSinglePortAddrContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 146, nevaParserRULE_singlePortAddr)
+	p.EnterRule(localctx, 146, NevaParserRULE_singlePortAddr)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -13653,7 +13653,7 @@ func (p *nevaParser) SinglePortAddr() (localctx ISinglePortAddrContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserIDENTIFIER {
+	if _la == NevaParserIDENTIFIER {
 		{
 			p.SetState(938)
 			p.PortAddrNode()
@@ -13662,7 +13662,7 @@ func (p *nevaParser) SinglePortAddr() (localctx ISinglePortAddrContext) {
 	}
 	{
 		p.SetState(941)
-		p.Match(nevaParserCOLON)
+		p.Match(NevaParserCOLON)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -13711,13 +13711,13 @@ type ArrPortAddrContext struct {
 func NewEmptyArrPortAddrContext() *ArrPortAddrContext {
 	var p = new(ArrPortAddrContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_arrPortAddr
+	p.RuleIndex = NevaParserRULE_arrPortAddr
 	return p
 }
 
 func InitEmptyArrPortAddrContext(p *ArrPortAddrContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_arrPortAddr
+	p.RuleIndex = NevaParserRULE_arrPortAddr
 }
 
 func (*ArrPortAddrContext) IsArrPortAddrContext() {}
@@ -13728,7 +13728,7 @@ func NewArrPortAddrContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_arrPortAddr
+	p.RuleIndex = NevaParserRULE_arrPortAddr
 
 	return p
 }
@@ -13736,7 +13736,7 @@ func NewArrPortAddrContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 func (s *ArrPortAddrContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *ArrPortAddrContext) COLON() antlr.TerminalNode {
-	return s.GetToken(nevaParserCOLON, 0)
+	return s.GetToken(NevaParserCOLON, 0)
 }
 
 func (s *ArrPortAddrContext) PortAddrPort() IPortAddrPortContext {
@@ -13796,20 +13796,20 @@ func (s *ArrPortAddrContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *ArrPortAddrContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterArrPortAddr(s)
 	}
 }
 
 func (s *ArrPortAddrContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitArrPortAddr(s)
 	}
 }
 
-func (p *nevaParser) ArrPortAddr() (localctx IArrPortAddrContext) {
+func (p *NevaParser) ArrPortAddr() (localctx IArrPortAddrContext) {
 	localctx = NewArrPortAddrContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 148, nevaParserRULE_arrPortAddr)
+	p.EnterRule(localctx, 148, NevaParserRULE_arrPortAddr)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
@@ -13820,7 +13820,7 @@ func (p *nevaParser) ArrPortAddr() (localctx IArrPortAddrContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserIDENTIFIER {
+	if _la == NevaParserIDENTIFIER {
 		{
 			p.SetState(944)
 			p.PortAddrNode()
@@ -13829,7 +13829,7 @@ func (p *nevaParser) ArrPortAddr() (localctx IArrPortAddrContext) {
 	}
 	{
 		p.SetState(947)
-		p.Match(nevaParserCOLON)
+		p.Match(NevaParserCOLON)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -13879,13 +13879,13 @@ type PortAddrNodeContext struct {
 func NewEmptyPortAddrNodeContext() *PortAddrNodeContext {
 	var p = new(PortAddrNodeContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portAddrNode
+	p.RuleIndex = NevaParserRULE_portAddrNode
 	return p
 }
 
 func InitEmptyPortAddrNodeContext(p *PortAddrNodeContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portAddrNode
+	p.RuleIndex = NevaParserRULE_portAddrNode
 }
 
 func (*PortAddrNodeContext) IsPortAddrNodeContext() {}
@@ -13896,7 +13896,7 @@ func NewPortAddrNodeContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_portAddrNode
+	p.RuleIndex = NevaParserRULE_portAddrNode
 
 	return p
 }
@@ -13904,7 +13904,7 @@ func NewPortAddrNodeContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 func (s *PortAddrNodeContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *PortAddrNodeContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *PortAddrNodeContext) GetRuleContext() antlr.RuleContext {
@@ -13916,24 +13916,24 @@ func (s *PortAddrNodeContext) ToStringTree(ruleNames []string, recog antlr.Recog
 }
 
 func (s *PortAddrNodeContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterPortAddrNode(s)
 	}
 }
 
 func (s *PortAddrNodeContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitPortAddrNode(s)
 	}
 }
 
-func (p *nevaParser) PortAddrNode() (localctx IPortAddrNodeContext) {
+func (p *NevaParser) PortAddrNode() (localctx IPortAddrNodeContext) {
 	localctx = NewPortAddrNodeContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 150, nevaParserRULE_portAddrNode)
+	p.EnterRule(localctx, 150, NevaParserRULE_portAddrNode)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(951)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -13975,13 +13975,13 @@ type PortAddrPortContext struct {
 func NewEmptyPortAddrPortContext() *PortAddrPortContext {
 	var p = new(PortAddrPortContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portAddrPort
+	p.RuleIndex = NevaParserRULE_portAddrPort
 	return p
 }
 
 func InitEmptyPortAddrPortContext(p *PortAddrPortContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portAddrPort
+	p.RuleIndex = NevaParserRULE_portAddrPort
 }
 
 func (*PortAddrPortContext) IsPortAddrPortContext() {}
@@ -13992,7 +13992,7 @@ func NewPortAddrPortContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_portAddrPort
+	p.RuleIndex = NevaParserRULE_portAddrPort
 
 	return p
 }
@@ -14000,7 +14000,7 @@ func NewPortAddrPortContext(parser antlr.Parser, parent antlr.ParserRuleContext,
 func (s *PortAddrPortContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *PortAddrPortContext) IDENTIFIER() antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, 0)
+	return s.GetToken(NevaParserIDENTIFIER, 0)
 }
 
 func (s *PortAddrPortContext) GetRuleContext() antlr.RuleContext {
@@ -14012,24 +14012,24 @@ func (s *PortAddrPortContext) ToStringTree(ruleNames []string, recog antlr.Recog
 }
 
 func (s *PortAddrPortContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterPortAddrPort(s)
 	}
 }
 
 func (s *PortAddrPortContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitPortAddrPort(s)
 	}
 }
 
-func (p *nevaParser) PortAddrPort() (localctx IPortAddrPortContext) {
+func (p *NevaParser) PortAddrPort() (localctx IPortAddrPortContext) {
 	localctx = NewPortAddrPortContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 152, nevaParserRULE_portAddrPort)
+	p.EnterRule(localctx, 152, NevaParserRULE_portAddrPort)
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(953)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -14074,13 +14074,13 @@ type PortAddrIdxContext struct {
 func NewEmptyPortAddrIdxContext() *PortAddrIdxContext {
 	var p = new(PortAddrIdxContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portAddrIdx
+	p.RuleIndex = NevaParserRULE_portAddrIdx
 	return p
 }
 
 func InitEmptyPortAddrIdxContext(p *PortAddrIdxContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_portAddrIdx
+	p.RuleIndex = NevaParserRULE_portAddrIdx
 }
 
 func (*PortAddrIdxContext) IsPortAddrIdxContext() {}
@@ -14091,7 +14091,7 @@ func NewPortAddrIdxContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_portAddrIdx
+	p.RuleIndex = NevaParserRULE_portAddrIdx
 
 	return p
 }
@@ -14099,19 +14099,19 @@ func NewPortAddrIdxContext(parser antlr.Parser, parent antlr.ParserRuleContext, 
 func (s *PortAddrIdxContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *PortAddrIdxContext) LBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACK, 0)
+	return s.GetToken(NevaParserLBRACK, 0)
 }
 
 func (s *PortAddrIdxContext) RBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACK, 0)
+	return s.GetToken(NevaParserRBRACK, 0)
 }
 
 func (s *PortAddrIdxContext) INT() antlr.TerminalNode {
-	return s.GetToken(nevaParserINT, 0)
+	return s.GetToken(NevaParserINT, 0)
 }
 
 func (s *PortAddrIdxContext) STAR() antlr.TerminalNode {
-	return s.GetToken(nevaParserSTAR, 0)
+	return s.GetToken(NevaParserSTAR, 0)
 }
 
 func (s *PortAddrIdxContext) GetRuleContext() antlr.RuleContext {
@@ -14123,26 +14123,26 @@ func (s *PortAddrIdxContext) ToStringTree(ruleNames []string, recog antlr.Recogn
 }
 
 func (s *PortAddrIdxContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterPortAddrIdx(s)
 	}
 }
 
 func (s *PortAddrIdxContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitPortAddrIdx(s)
 	}
 }
 
-func (p *nevaParser) PortAddrIdx() (localctx IPortAddrIdxContext) {
+func (p *NevaParser) PortAddrIdx() (localctx IPortAddrIdxContext) {
 	localctx = NewPortAddrIdxContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 154, nevaParserRULE_portAddrIdx)
+	p.EnterRule(localctx, 154, NevaParserRULE_portAddrIdx)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(955)
-		p.Match(nevaParserLBRACK)
+		p.Match(NevaParserLBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -14152,7 +14152,7 @@ func (p *nevaParser) PortAddrIdx() (localctx IPortAddrIdxContext) {
 		p.SetState(956)
 		_la = p.GetTokenStream().LA(1)
 
-		if !(_la == nevaParserSTAR || _la == nevaParserINT) {
+		if !(_la == NevaParserSTAR || _la == NevaParserINT) {
 			p.GetErrorHandler().RecoverInline(p)
 		} else {
 			p.GetErrorHandler().ReportMatch(p)
@@ -14161,7 +14161,7 @@ func (p *nevaParser) PortAddrIdx() (localctx IPortAddrIdxContext) {
 	}
 	{
 		p.SetState(957)
-		p.Match(nevaParserRBRACK)
+		p.Match(NevaParserRBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -14206,13 +14206,13 @@ type StructSelectorsContext struct {
 func NewEmptyStructSelectorsContext() *StructSelectorsContext {
 	var p = new(StructSelectorsContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structSelectors
+	p.RuleIndex = NevaParserRULE_structSelectors
 	return p
 }
 
 func InitEmptyStructSelectorsContext(p *StructSelectorsContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_structSelectors
+	p.RuleIndex = NevaParserRULE_structSelectors
 }
 
 func (*StructSelectorsContext) IsStructSelectorsContext() {}
@@ -14223,7 +14223,7 @@ func NewStructSelectorsContext(parser antlr.Parser, parent antlr.ParserRuleConte
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_structSelectors
+	p.RuleIndex = NevaParserRULE_structSelectors
 
 	return p
 }
@@ -14231,19 +14231,19 @@ func NewStructSelectorsContext(parser antlr.Parser, parent antlr.ParserRuleConte
 func (s *StructSelectorsContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *StructSelectorsContext) AllDOT() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserDOT)
+	return s.GetTokens(NevaParserDOT)
 }
 
 func (s *StructSelectorsContext) DOT(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserDOT, i)
+	return s.GetToken(NevaParserDOT, i)
 }
 
 func (s *StructSelectorsContext) AllIDENTIFIER() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserIDENTIFIER)
+	return s.GetTokens(NevaParserIDENTIFIER)
 }
 
 func (s *StructSelectorsContext) IDENTIFIER(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserIDENTIFIER, i)
+	return s.GetToken(NevaParserIDENTIFIER, i)
 }
 
 func (s *StructSelectorsContext) GetRuleContext() antlr.RuleContext {
@@ -14255,26 +14255,26 @@ func (s *StructSelectorsContext) ToStringTree(ruleNames []string, recog antlr.Re
 }
 
 func (s *StructSelectorsContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterStructSelectors(s)
 	}
 }
 
 func (s *StructSelectorsContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitStructSelectors(s)
 	}
 }
 
-func (p *nevaParser) StructSelectors() (localctx IStructSelectorsContext) {
+func (p *NevaParser) StructSelectors() (localctx IStructSelectorsContext) {
 	localctx = NewStructSelectorsContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 156, nevaParserRULE_structSelectors)
+	p.EnterRule(localctx, 156, NevaParserRULE_structSelectors)
 	var _la int
 
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(959)
-		p.Match(nevaParserDOT)
+		p.Match(NevaParserDOT)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -14282,7 +14282,7 @@ func (p *nevaParser) StructSelectors() (localctx IStructSelectorsContext) {
 	}
 	{
 		p.SetState(960)
-		p.Match(nevaParserIDENTIFIER)
+		p.Match(NevaParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -14295,10 +14295,10 @@ func (p *nevaParser) StructSelectors() (localctx IStructSelectorsContext) {
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserDOT {
+	for _la == NevaParserDOT {
 		{
 			p.SetState(961)
-			p.Match(nevaParserDOT)
+			p.Match(NevaParserDOT)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -14306,7 +14306,7 @@ func (p *nevaParser) StructSelectors() (localctx IStructSelectorsContext) {
 		}
 		{
 			p.SetState(962)
-			p.Match(nevaParserIDENTIFIER)
+			p.Match(NevaParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -14357,13 +14357,13 @@ type SingleReceiverSideContext struct {
 func NewEmptySingleReceiverSideContext() *SingleReceiverSideContext {
 	var p = new(SingleReceiverSideContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_singleReceiverSide
+	p.RuleIndex = NevaParserRULE_singleReceiverSide
 	return p
 }
 
 func InitEmptySingleReceiverSideContext(p *SingleReceiverSideContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_singleReceiverSide
+	p.RuleIndex = NevaParserRULE_singleReceiverSide
 }
 
 func (*SingleReceiverSideContext) IsSingleReceiverSideContext() {}
@@ -14374,7 +14374,7 @@ func NewSingleReceiverSideContext(parser antlr.Parser, parent antlr.ParserRuleCo
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_singleReceiverSide
+	p.RuleIndex = NevaParserRULE_singleReceiverSide
 
 	return p
 }
@@ -14422,20 +14422,20 @@ func (s *SingleReceiverSideContext) ToStringTree(ruleNames []string, recog antlr
 }
 
 func (s *SingleReceiverSideContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterSingleReceiverSide(s)
 	}
 }
 
 func (s *SingleReceiverSideContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitSingleReceiverSide(s)
 	}
 }
 
-func (p *nevaParser) SingleReceiverSide() (localctx ISingleReceiverSideContext) {
+func (p *NevaParser) SingleReceiverSide() (localctx ISingleReceiverSideContext) {
 	localctx = NewSingleReceiverSideContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 158, nevaParserRULE_singleReceiverSide)
+	p.EnterRule(localctx, 158, NevaParserRULE_singleReceiverSide)
 	p.SetState(970)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -14503,13 +14503,13 @@ type MultipleReceiverSideContext struct {
 func NewEmptyMultipleReceiverSideContext() *MultipleReceiverSideContext {
 	var p = new(MultipleReceiverSideContext)
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_multipleReceiverSide
+	p.RuleIndex = NevaParserRULE_multipleReceiverSide
 	return p
 }
 
 func InitEmptyMultipleReceiverSideContext(p *MultipleReceiverSideContext) {
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, nil, -1)
-	p.RuleIndex = nevaParserRULE_multipleReceiverSide
+	p.RuleIndex = NevaParserRULE_multipleReceiverSide
 }
 
 func (*MultipleReceiverSideContext) IsMultipleReceiverSideContext() {}
@@ -14520,7 +14520,7 @@ func NewMultipleReceiverSideContext(parser antlr.Parser, parent antlr.ParserRule
 	antlr.InitBaseParserRuleContext(&p.BaseParserRuleContext, parent, invokingState)
 
 	p.parser = parser
-	p.RuleIndex = nevaParserRULE_multipleReceiverSide
+	p.RuleIndex = NevaParserRULE_multipleReceiverSide
 
 	return p
 }
@@ -14528,7 +14528,7 @@ func NewMultipleReceiverSideContext(parser antlr.Parser, parent antlr.ParserRule
 func (s *MultipleReceiverSideContext) GetParser() antlr.Parser { return s.parser }
 
 func (s *MultipleReceiverSideContext) LBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserLBRACK, 0)
+	return s.GetToken(NevaParserLBRACK, 0)
 }
 
 func (s *MultipleReceiverSideContext) AllSingleReceiverSide() []ISingleReceiverSideContext {
@@ -14573,23 +14573,23 @@ func (s *MultipleReceiverSideContext) SingleReceiverSide(i int) ISingleReceiverS
 }
 
 func (s *MultipleReceiverSideContext) RBRACK() antlr.TerminalNode {
-	return s.GetToken(nevaParserRBRACK, 0)
+	return s.GetToken(NevaParserRBRACK, 0)
 }
 
 func (s *MultipleReceiverSideContext) AllNEWLINE() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserNEWLINE)
+	return s.GetTokens(NevaParserNEWLINE)
 }
 
 func (s *MultipleReceiverSideContext) NEWLINE(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserNEWLINE, i)
+	return s.GetToken(NevaParserNEWLINE, i)
 }
 
 func (s *MultipleReceiverSideContext) AllCOMMA() []antlr.TerminalNode {
-	return s.GetTokens(nevaParserCOMMA)
+	return s.GetTokens(NevaParserCOMMA)
 }
 
 func (s *MultipleReceiverSideContext) COMMA(i int) antlr.TerminalNode {
-	return s.GetToken(nevaParserCOMMA, i)
+	return s.GetToken(NevaParserCOMMA, i)
 }
 
 func (s *MultipleReceiverSideContext) GetRuleContext() antlr.RuleContext {
@@ -14601,20 +14601,20 @@ func (s *MultipleReceiverSideContext) ToStringTree(ruleNames []string, recog ant
 }
 
 func (s *MultipleReceiverSideContext) EnterRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.EnterMultipleReceiverSide(s)
 	}
 }
 
 func (s *MultipleReceiverSideContext) ExitRule(listener antlr.ParseTreeListener) {
-	if listenerT, ok := listener.(nevaListener); ok {
+	if listenerT, ok := listener.(NevaListener); ok {
 		listenerT.ExitMultipleReceiverSide(s)
 	}
 }
 
-func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideContext) {
+func (p *NevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideContext) {
 	localctx = NewMultipleReceiverSideContext(p, p.GetParserRuleContext(), p.GetState())
-	p.EnterRule(localctx, 160, nevaParserRULE_multipleReceiverSide)
+	p.EnterRule(localctx, 160, NevaParserRULE_multipleReceiverSide)
 	var _la int
 
 	var _alt int
@@ -14622,7 +14622,7 @@ func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideConte
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(972)
-		p.Match(nevaParserLBRACK)
+		p.Match(NevaParserLBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
@@ -14635,10 +14635,10 @@ func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideConte
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	for _la == nevaParserNEWLINE {
+	for _la == NevaParserNEWLINE {
 		{
 			p.SetState(973)
-			p.Match(nevaParserNEWLINE)
+			p.Match(NevaParserNEWLINE)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -14669,7 +14669,7 @@ func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideConte
 		if _alt == 1 {
 			{
 				p.SetState(980)
-				p.Match(nevaParserCOMMA)
+				p.Match(NevaParserCOMMA)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -14682,10 +14682,10 @@ func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideConte
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(981)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -14710,10 +14710,10 @@ func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideConte
 			}
 			_la = p.GetTokenStream().LA(1)
 
-			for _la == nevaParserNEWLINE {
+			for _la == NevaParserNEWLINE {
 				{
 					p.SetState(988)
-					p.Match(nevaParserNEWLINE)
+					p.Match(NevaParserNEWLINE)
 					if p.HasError() {
 						// Recognition error - abort rule
 						goto errorExit
@@ -14746,10 +14746,10 @@ func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideConte
 	}
 	_la = p.GetTokenStream().LA(1)
 
-	if _la == nevaParserCOMMA {
+	if _la == NevaParserCOMMA {
 		{
 			p.SetState(999)
-			p.Match(nevaParserCOMMA)
+			p.Match(NevaParserCOMMA)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
@@ -14762,10 +14762,10 @@ func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideConte
 		}
 		_la = p.GetTokenStream().LA(1)
 
-		for _la == nevaParserNEWLINE {
+		for _la == NevaParserNEWLINE {
 			{
 				p.SetState(1000)
-				p.Match(nevaParserNEWLINE)
+				p.Match(NevaParserNEWLINE)
 				if p.HasError() {
 					// Recognition error - abort rule
 					goto errorExit
@@ -14783,7 +14783,7 @@ func (p *nevaParser) MultipleReceiverSide() (localctx IMultipleReceiverSideConte
 	}
 	{
 		p.SetState(1008)
-		p.Match(nevaParserRBRACK)
+		p.Match(NevaParserRBRACK)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit

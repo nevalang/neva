@@ -8,7 +8,7 @@ import (
 
 type treeShapeListener struct {
 	state src.File
-	*generated.BasenevaListener
+	*generated.BaseNevaListener
 	loc         core.Location
 	sourceLines []string
 	importCount int

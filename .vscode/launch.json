@@ -51,7 +51,7 @@
       "request": "launch",
       // "input": "${workspaceFolder}/internal/compiler/parser/smoke_test/happypath/024_const.mixed.neva",
       "input": "${workspaceFolder}/examples/image_png/main.neva",
-      "grammar": "${workspaceFolder}/internal/compiler/parser/neva.g4",
+      "grammar": "${workspaceFolder}/internal/compiler/parser/Neva.g4",
       "startRule": "prog",
       "printParseTree": true,
       "visualParseTree": true

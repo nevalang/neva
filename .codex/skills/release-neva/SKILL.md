@@ -81,7 +81,7 @@ When release notes include Nevalang snippets, they must be concise but real.
    - Prefer showing only the relevant node declarations + `---` + connections when that explains the change.
    - Full compile-ready files are optional.
 2. Keep snippets language-true.
-   - syntax must match current grammar (`internal/compiler/parser/neva.g4`)
+   - syntax must match current grammar (`internal/compiler/parser/Neva.g4`)
    - semantics should follow project invariants from `AGENTS.md` (for example `Main` port shape, chaining rules, `[*]` bypass form)
 3. Sanity-check against real code.
    - compare syntax patterns with 1-2 existing examples (`examples/**/*.neva`)

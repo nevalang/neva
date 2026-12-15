@@ -20,7 +20,9 @@ func (s *treeShapeListener) validateImportStmt(actx *generated.ImportStmtContext
 	}
 
 	return &compiler.Error{
-		Message: "file must contain at most one import statement",
+		Message: "file has more than one `import` block",
+		Note:    "A file has at most one `import` block, and it lists every import of the file.",
+		Help:    []string{"move these imports into the first `import` block"},
 		Meta: &core.Meta{
 			Text: actx.GetText(),
 			Start: core.Position{
@@ -125,29 +127,13 @@ func (s *treeShapeListener) parseTypeExpr(expr generated.ITypeExprContext) (ts.E
 		}, nil
 	}
 
-	meta := &core.Meta{
-		Text: expr.GetText(),
-		Start: core.Position{
-			Line:   expr.GetStart().GetLine(),
-			Column: expr.GetStart().GetColumn(),
-		},
-		Stop: core.Position{
-			Line:   expr.GetStop().GetLine(),
-			Column: expr.GetStop().GetColumn(),
-		},
-		Location: s.loc,
-	}
-
 	var result *ts.Expr
 	//nolint:nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	if instExpr := expr.TypeInstExpr(); instExpr != nil {
 		//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		v, err := s.parseTypeInstExpr(instExpr)
 		if err != nil {
-			return ts.Expr{}, &compiler.Error{
-				Message: err.Error(),
-				Meta:    meta,
-			}
+			return ts.Expr{}, err
 		}
 		result = v
 	} else if litExpr := expr.TypeLitExpr(); litExpr != nil {
@@ -157,21 +143,7 @@ func (s *treeShapeListener) parseTypeExpr(expr generated.ITypeExprContext) (ts.E
 		}
 		result = v
 	} else {
-		return ts.Expr{}, &compiler.Error{
-			Message: "Missing type expression",
-			Meta: &core.Meta{
-				Text: expr.GetText(),
-				Start: core.Position{
-					Line:   expr.GetStart().GetLine(),
-					Column: expr.GetStart().GetLine(),
-				},
-				Stop: core.Position{
-					Line:   expr.GetStop().GetLine(),
-					Column: expr.GetStop().GetLine(),
-				},
-				Location: s.loc,
-			},
-		}
+		return ts.Expr{}, s.internalError(expr, "type expression is neither an instance nor a literal")
 	}
 
 	result.Meta = s.getTypeExprMeta(expr)
@@ -213,21 +185,7 @@ func (s *treeShapeListener) parseLitExpr(litExpr generated.ITypeLitExprContext) 
 		return s.parseStructExpr(structExpr)
 	}
 
-	return nil, &compiler.Error{
-		Message: "Unknown literal type",
-		Meta: &core.Meta{
-			Text: litExpr.GetText(),
-			Start: core.Position{
-				Line:   litExpr.GetStart().GetLine(),
-				Column: litExpr.GetStart().GetColumn(),
-			},
-			Stop: core.Position{
-				Line:   litExpr.GetStop().GetLine(),
-				Column: litExpr.GetStop().GetColumn(),
-			},
-			Location: s.loc,
-		},
-	}
+	return nil, s.internalError(litExpr, "type literal is neither a struct nor a union")
 }
 
 func (s *treeShapeListener) parseUnionExpr(unionExpr generated.IUnionTypeExprContext) (*ts.Expr, *compiler.Error) {
@@ -337,21 +295,7 @@ func (s *treeShapeListener) parseStructExpr(
 func (s *treeShapeListener) parseTypeInstExpr(instExpr generated.ITypeInstExprContext) (*ts.Expr, *compiler.Error) {
 	parsedRef, err := s.parseEntityRef(instExpr.EntityRef())
 	if err != nil {
-		return nil, &compiler.Error{
-			Message: err.Error(),
-			Meta: &core.Meta{
-				Text: instExpr.GetText(),
-				Start: core.Position{
-					Line:   instExpr.GetStart().GetLine(),
-					Column: instExpr.GetStart().GetColumn(),
-				},
-				Stop: core.Position{
-					Line:   instExpr.GetStop().GetLine(),
-					Column: instExpr.GetStop().GetColumn(),
-				},
-				Location: s.loc,
-			},
-		}
+		return nil, err
 	}
 
 	result := ts.Expr{
@@ -408,10 +352,7 @@ func (s *treeShapeListener) parseEntityRef(expr generated.IEntityRefContext) (co
 
 	parts := strings.Split(expr.GetText(), ".")
 	if len(parts) > 2 {
-		return core.EntityRef{}, &compiler.Error{
-			Message: fmt.Sprintf("Invalid entity reference %v", expr.GetText()),
-			Meta:    &meta,
-		}
+		return core.EntityRef{}, s.internalError(expr, "entity reference %#q has more than one dot", expr.GetText())
 	}
 
 	if len(parts) == 1 {
@@ -552,7 +493,9 @@ func (s *treeShapeListener) parseNodes(
 		line := node.GetStart().GetLine()
 		if _, exists := nodeLines[line]; exists {
 			return nil, &compiler.Error{
-				Message: "only one node declaration is allowed per line",
+				Message: fmt.Sprintf("line %d declares more than one node", line),
+				Note:    "Each node is declared on its own line.",
+				Help:    []string{"move this node to a new line"},
 				Meta: &core.Meta{
 					Text:     node.GetText(),
 					Start:    core.Position{Line: line, Column: node.GetStart().GetColumn()},
@@ -572,21 +515,7 @@ func (s *treeShapeListener) parseNodes(
 
 		parsedRef, err := s.parseEntityRef(nodeInst.EntityRef())
 		if err != nil {
-			return nil, &compiler.Error{
-				Message: err.Error(),
-				Meta: &core.Meta{
-					Text: node.GetText(),
-					Start: core.Position{
-						Line:   node.GetStart().GetLine(),
-						Column: node.GetStart().GetColumn(),
-					},
-					Stop: core.Position{
-						Line:   node.GetStop().GetLine(),
-						Column: node.GetStop().GetColumn(),
-					},
-					Location: s.loc,
-				},
-			}
+			return nil, err
 		}
 
 		var typeArgs []ts.Expr
@@ -684,10 +613,7 @@ func (s *treeShapeListener) parsePortAddr(
 		expr.SinglePortAddr() == nil &&
 		expr.LonelySinglePortAddr() == nil &&
 		expr.LonelyArrPortAddr() == nil {
-		return src.PortAddr{}, &compiler.Error{
-			Message: fmt.Sprintf("Invalid port address %v", expr.GetText()),
-			Meta:    &meta,
-		}
+		return src.PortAddr{}, s.internalError(expr, "port address %#q has no known form", expr.GetText())
 	}
 
 	if expr.LonelyArrPortAddr() != nil {
@@ -753,13 +679,16 @@ func (s *treeShapeListener) parsePortAddrIdx(
 	idxUint, err := strconv.ParseUint(idxText, 10, 8)
 	if err != nil {
 		return nil, &compiler.Error{
-			Message: err.Error(),
+			Message: fmt.Sprintf("port index %#q is out of range", idxText),
+			Note:    "Array port indexes are integers from 0 to 254.",
 			Meta:    &meta,
 		}
 	}
 	if idxUint == uint64(src.ArrayBypassIdx) {
 		return nil, &compiler.Error{
-			Message: "Index 255 is reserved by the compiler to represent array-bypass [*]; maximum allowed index is 254",
+			Message: "port index `255` is reserved",
+			Note:    "Index 255 is reserved for the `[*]` wildcard, so array port indexes range from 0 to 254.",
+			Help:    []string{"use an index from 0 to 254, or `[*]` to connect all slots"},
 			Meta:    &meta,
 		}
 	}
@@ -846,8 +775,12 @@ func (s *treeShapeListener) parseConstSenderLiteral(
 		// The type of a list, dict or struct literal cannot be derived from the
 		// literal alone; a constant declares it explicitly.
 		return src.Const{}, &compiler.Error{
-			Message: "List, dict and struct literals cannot be used as network senders; " +
-				"declare a constant and send it with $<name>",
+			Message: "list, dict and struct literals can't be used as senders",
+			Note:    "Only a constant has a declared type, so these literals must be declared as constants first.",
+			Help: []string{
+				"declare it: `const name type = <literal>`",
+				"send it by name: `$name -> ...`",
+			},
 			Meta: &meta,
 		}
 	}
@@ -879,28 +812,15 @@ func (s *treeShapeListener) parseMessage( //nolint:cyclop,funlen,gocognit,lll //
 	case constVal.Bool_() != nil:
 		boolVal := constVal.Bool_().GetText()
 		if boolVal != "true" && boolVal != "false" {
-			return src.MsgLiteral{}, &compiler.Error{
-				Message: fmt.Sprintf("Invalid boolean value %v", boolVal),
-				Meta: &core.Meta{
-					Text: constVal.GetText(),
-					Start: core.Position{
-						Line:   constVal.GetStart().GetLine(),
-						Column: constVal.GetStart().GetColumn(),
-					},
-					Stop: core.Position{
-						Line:   constVal.GetStop().GetLine(),
-						Column: constVal.GetStop().GetColumn(),
-					},
-					Location: s.loc,
-				},
-			}
+			return src.MsgLiteral{}, s.internalError(constVal, "%#q is not a boolean", boolVal)
 		}
 		msg.Bool = new(boolVal == "true")
 	case constVal.INT() != nil:
 		parsedInt, err := strconv.ParseInt(constVal.INT().GetText(), 10, 64)
 		if err != nil {
 			return src.MsgLiteral{}, &compiler.Error{
-				Message: err.Error(),
+				Message: fmt.Sprintf("integer %#q is out of range", constVal.GetText()),
+				Note:    "An `int` is a 64-bit signed integer.",
 				Meta: &core.Meta{
 					Text: constVal.GetText(),
 					Start: core.Position{
@@ -924,7 +844,8 @@ func (s *treeShapeListener) parseMessage( //nolint:cyclop,funlen,gocognit,lll //
 		parsedFloat, err := strconv.ParseFloat(constVal.FLOAT().GetText(), 64)
 		if err != nil {
 			return src.MsgLiteral{}, &compiler.Error{
-				Message: err.Error(),
+				Message: fmt.Sprintf("float %#q is out of range", constVal.GetText()),
+				Note:    "A `float` is a 64-bit floating-point number.",
 				Meta: &core.Meta{
 					Text: constVal.GetText(),
 					Start: core.Position{
@@ -1111,7 +1032,9 @@ func (s *treeShapeListener) parseCompilerDirective(
 	case src.DirectiveKindAutoports:
 		if arg != nil {
 			return src.Directive{}, &compiler.Error{
-				Message: "#autoports does not accept an argument",
+				Message: "directive `#autoports` has an argument",
+				Note:    "`#autoports` takes no argument.",
+				Help:    []string{"write it without parentheses: `#autoports`"},
 				Meta:    &meta,
 			}
 		}
@@ -1122,7 +1045,9 @@ func (s *treeShapeListener) parseCompilerDirective(
 	case src.DirectiveKindBindType:
 		if arg == nil {
 			return src.Directive{}, &compiler.Error{
-				Message: "#bind_type requires a type expression",
+				Message: "directive `#bind_type` has no type",
+				Note:    "`#bind_type` takes the type to bind as its argument.",
+				Help:    []string{"write the type in parentheses: `#bind_type(Name<T>)`"},
 				Meta:    &meta,
 			}
 		}
@@ -1136,7 +1061,8 @@ func (s *treeShapeListener) parseCompilerDirective(
 		}, nil
 	default:
 		return src.Directive{}, &compiler.Error{
-			Message: "unknown compiler directive #" + name,
+			Message: fmt.Sprintf("unknown directive `#%s`", name),
+			Note:    "The directives are `#extern`, `#bind`, `#autoports` and `#bind_type`.",
 			Meta:    &meta,
 		}
 	}
@@ -1150,7 +1076,9 @@ func (s *treeShapeListener) parseDirectiveRef(
 ) (core.EntityRef, *compiler.Error) {
 	if arg == nil {
 		return core.EntityRef{}, &compiler.Error{
-			Message: "#" + name + " requires an identifier argument",
+			Message: fmt.Sprintf("directive `#%s` needs a name", name),
+			Note:    fmt.Sprintf("`#%s` takes a single name as its argument.", name),
+			Help:    []string{fmt.Sprintf("write the name in parentheses: `#%s(name)`", name)},
 			Meta:    directiveMeta,
 		}
 	}
@@ -1159,7 +1087,9 @@ func (s *treeShapeListener) parseDirectiveRef(
 	instExpr := typeExpr.TypeInstExpr()
 	if instExpr == nil || instExpr.TypeArgs() != nil || instExpr.EntityRef().LocalEntityRef() == nil {
 		return core.EntityRef{}, &compiler.Error{
-			Message: "#" + name + " requires an identifier argument",
+			Message: fmt.Sprintf("directive `#%s` needs a name", name),
+			Note:    fmt.Sprintf("`#%s` takes a single name as its argument.", name),
+			Help:    []string{fmt.Sprintf("write the name in parentheses: `#%s(name)`", name)},
 			Meta:    directiveMeta,
 		}
 	}
@@ -1246,10 +1176,7 @@ func (s *treeShapeListener) parseConstDef(
 
 	parsedTypeExpr, err := s.parseTypeExpr(actx.TypeExpr())
 	if err != nil {
-		return src.Entity{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &meta,
-		}
+		return src.Entity{}, err
 	}
 
 	parsedConst := src.Const{
@@ -1260,10 +1187,7 @@ func (s *treeShapeListener) parseConstDef(
 	if entityRef != nil {
 		parsedRef, err := s.parseEntityRef(entityRef)
 		if err != nil {
-			return src.Entity{}, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &meta,
-			}
+			return src.Entity{}, err
 		}
 		parsedConst.Value.Ref = &parsedRef
 		return src.Entity{
@@ -1274,10 +1198,7 @@ func (s *treeShapeListener) parseConstDef(
 
 	parsedMsgLit, err := s.parseMessage(constLit)
 	if err != nil {
-		return src.Entity{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &meta,
-		}
+		return src.Entity{}, err
 	}
 
 	parsedConst = src.Const{
@@ -1403,10 +1324,9 @@ func (s *treeShapeListener) parseConnDef(
 	meta core.Meta,
 ) (src.Connection, *compiler.Error) {
 	if actx == nil {
-		return src.Connection{}, &compiler.Error{
-			Message: "missing connection definition",
-			Meta:    &meta,
-		}
+		internal := compiler.NewInternalError("connection has no definition")
+		internal.Meta = &meta
+		return src.Connection{}, internal
 	}
 
 	parsedSenderSide, err := s.parseSenderSide(actx.SenderSide())
@@ -1430,12 +1350,7 @@ func (s *treeShapeListener) parseSenderSide(
 	actx generated.ISenderSideContext,
 ) ([]src.ConnectionSender, *compiler.Error) {
 	if actx == nil {
-		return nil, &compiler.Error{
-			Message: "missing sender side",
-			Meta: &core.Meta{
-				Location: s.loc,
-			},
-		}
+		return nil, s.internalErrorAt("connection has no sender side")
 	}
 
 	singleSender := actx.SingleSenderSide()
@@ -1455,10 +1370,9 @@ func (s *treeShapeListener) parseSenderSide(
 	}
 
 	if singleSender == nil && mulSenders == nil {
-		return nil, &compiler.Error{
-			Message: "Connection must have at least one sender side",
-			Meta:    &meta,
-		}
+		internal := compiler.NewInternalError("connection has no sender")
+		internal.Meta = &meta
+		return nil, internal
 	}
 
 	toParse := []generated.ISingleSenderSideContext{}
@@ -1468,7 +1382,9 @@ func (s *treeShapeListener) parseSenderSide(
 		toParse = mulSenders.AllSingleSenderSide()
 		if len(toParse) == 1 {
 			return nil, &compiler.Error{
-				Message: "Multiple sender expression must contain at least two senders",
+				Message: "list of senders has only one sender",
+				Note:    "Square brackets group at least two senders: `[a, b] -> ...`.",
+				Help:    []string{"remove the brackets: a single sender is written without them"},
 				Meta:    &meta,
 			}
 		}
@@ -1511,10 +1427,9 @@ func (s *treeShapeListener) parseSingleReceiverSide(
 	case portAddr != nil:
 		return s.parsePortAddrReceiver(portAddr)
 	default:
-		return src.ConnectionReceiver{}, &compiler.Error{
-			Message: "missing receiver side",
-			Meta:    &meta,
-		}
+		internal := compiler.NewInternalError("connection has no receiver")
+		internal.Meta = &meta
+		return src.ConnectionReceiver{}, internal
 	}
 }
 
@@ -1538,12 +1453,7 @@ func (s *treeShapeListener) parseReceiverSide(
 	actx generated.IReceiverSideContext,
 ) ([]src.ConnectionReceiver, *compiler.Error) {
 	if actx == nil {
-		return nil, &compiler.Error{
-			Message: "missing receiver side",
-			Meta: &core.Meta{
-				Location: s.loc,
-			},
-		}
+		return nil, s.internalErrorAt("connection has no receiver side")
 	}
 
 	singleReceiverSide := actx.SingleReceiverSide()
@@ -1572,10 +1482,9 @@ func (s *treeShapeListener) parseReceiverSide(
 	case multipleReceiverSide != nil:
 		return s.parseMultipleReceiverSides(multipleReceiverSide)
 	default:
-		return nil, &compiler.Error{
-			Message: "missing receiver side",
-			Meta:    &meta,
-		}
+		internal := compiler.NewInternalError("connection has no receiver")
+		internal.Meta = &meta
+		return nil, internal
 	}
 }
 
@@ -1612,21 +1521,7 @@ func (s *treeShapeListener) parseSingleSender(
 		constRefSender == nil &&
 		constLitSender == nil &&
 		structSelectors == nil {
-		return src.ConnectionSender{}, &compiler.Error{
-			Message: "Sender side is missing in connection",
-			Meta: &core.Meta{
-				Text: senderSide.GetText(),
-				Start: core.Position{
-					Line:   senderSide.GetStart().GetLine(),
-					Column: senderSide.GetStart().GetColumn(),
-				},
-				Stop: core.Position{
-					Line:   senderSide.GetStop().GetLine(),
-					Column: senderSide.GetStop().GetColumn(),
-				},
-				Location: s.loc,
-			},
-		}
+		return src.ConnectionSender{}, s.internalError(senderSide, "sender is neither a port, a constant nor a selector")
 	}
 
 	var senderSidePortAddr *src.PortAddr
@@ -1713,4 +1608,34 @@ func (s *treeShapeListener) parsePortAddrReceiver(
 			Location: s.loc,
 		},
 	}, nil
+}
+
+// internalError reports a parse tree shape the grammar never produces. It is a
+// compiler bug, not a mistake in the program.
+func (s *treeShapeListener) internalError(
+	ctx antlr.ParserRuleContext,
+	format string,
+	args ...any,
+) *compiler.Error {
+	err := compiler.NewInternalError(format, args...)
+	err.Meta = &core.Meta{
+		Text: ctx.GetText(),
+		Start: core.Position{
+			Line:   ctx.GetStart().GetLine(),
+			Column: ctx.GetStart().GetColumn(),
+		},
+		Stop: core.Position{
+			Line:   ctx.GetStop().GetLine(),
+			Column: ctx.GetStop().GetColumn(),
+		},
+		Location: s.loc,
+	}
+	return err
+}
+
+// internalErrorAt is internalError for a missing tree node, which has no position.
+func (s *treeShapeListener) internalErrorAt(format string, args ...any) *compiler.Error {
+	err := compiler.NewInternalError(format, args...)
+	err.Meta = &core.Meta{Location: s.loc}
+	return err
 }

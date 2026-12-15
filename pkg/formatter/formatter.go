@@ -304,7 +304,7 @@ func spaceAfter(previous indexedToken, layout *layoutAnnotations) bool {
 
 // layoutAnnotations records syntax-context exceptions to generic token spacing.
 type layoutAnnotations struct {
-	generated.BasenevaListener
+	generated.BaseNevaListener
 	structValueFieldColons map[int]bool
 	nodeDIArgBraces        map[int]bool
 	importPathSlashes      map[int]bool
