@@ -24,14 +24,14 @@ type ParsedSource struct {
 // preserve comments and newlines while rendering the parsed syntax.
 func ParseSource(source []byte) (ParsedSource, *compiler.Error) {
 	input := antlr.NewInputStream(string(source))
-	lexer := generated.NewnevaLexer(input)
+	lexer := generated.NewNevaLexer(input)
 	lexerErrors := &CustomErrorListener{}
 	lexer.RemoveErrorListeners()
 	lexer.AddErrorListener(lexerErrors)
 
 	tokenStream := antlr.NewCommonTokenStream(lexer, antlr.TokenDefaultChannel)
 	parserErrors := &CustomErrorListener{}
-	prsr := generated.NewnevaParser(tokenStream)
+	prsr := generated.NewNevaParser(tokenStream)
 	prsr.RemoveErrorListeners()
 	prsr.AddErrorListener(parserErrors)
 	prsr.BuildParseTrees = true

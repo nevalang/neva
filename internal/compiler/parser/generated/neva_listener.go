@@ -1,10 +1,10 @@
-// Code generated from ./neva.g4 by ANTLR 4.13.2. DO NOT EDIT.
+// Code generated from ./Neva.g4 by ANTLR 4.13.2. DO NOT EDIT.
 
-package parsing // neva
+package parsing // Neva
 import "github.com/antlr4-go/antlr/v4"
 
-// nevaListener is a complete listener for a parse tree produced by nevaParser.
-type nevaListener interface {
+// NevaListener is a complete listener for a parse tree produced by NevaParser.
+type NevaListener interface {
 	antlr.ParseTreeListener
 
 	// EnterProg is called when entering the prog production.

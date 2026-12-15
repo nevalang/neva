@@ -13,7 +13,7 @@ import (
 )
 
 type TreeShapeListener struct {
-	*generated.BasenevaListener
+	*generated.BaseNevaListener
 }
 
 func NewTreeShapeListener() *TreeShapeListener {
@@ -87,8 +87,8 @@ func TestSmoke(t *testing.T) {
 		require.NoError(t, err)
 
 		// create lexer and parser
-		lexer := generated.NewnevaLexer(input)
-		parser := generated.NewnevaParser(
+		lexer := generated.NewNevaLexer(input)
+		parser := generated.NewNevaParser(
 			antlr.NewCommonTokenStream(lexer, 0),
 		)
 

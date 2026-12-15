@@ -21,7 +21,7 @@ Use this skill for changes touching `*.neva` or Neva code snippets.
 
 - Read `docs/user/style_guide.md` before editing.
 - Keep edited `.neva` files syntactically valid.
-- If syntax is uncertain, consult `internal/compiler/parser/neva.g4` and nearby
+- If syntax is uncertain, consult `internal/compiler/parser/Neva.g4` and nearby
   `.neva` examples before editing.
 - When feasible, validate changed Neva programs by compiling or running them.
 - When editing documentation or snippets, prefer a quick local compile/run check

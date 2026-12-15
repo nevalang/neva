@@ -23,7 +23,7 @@ neva-fmt-check:
 .PHONY: antlr
 antlr:
 	@cd internal/compiler/parser && \
-	antlr4 -Dlanguage=Go -no-visitor -package parsing ./neva.g4 -o generated
+	antlr4 -Dlanguage=Go -no-visitor -package parsing ./Neva.g4 -o generated
 
 # fix struct field ordering for optimal padding/pointer data
 .PHONY: align

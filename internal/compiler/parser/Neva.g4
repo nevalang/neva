@@ -1,4 +1,4 @@
-grammar neva;
+grammar Neva;
 
 /* PARSER */
 
