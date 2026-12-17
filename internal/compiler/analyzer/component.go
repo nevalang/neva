@@ -40,20 +40,8 @@ func (a Analyzer) analyzeComponent(
 	}
 
 	if hasExtern {
-		if len(component.Nodes) != 0 || len(component.Net) != 0 {
-			externMeta := &component.Meta
-			if directive, ok := component.Directives.Find(src.DirectiveKindExtern); ok {
-				externMeta = &directive.Meta
-			}
-			return src.Component{}, &compiler.Error{
-				Message: fmt.Sprintf("component %#q has `#extern` and a body", componentName),
-				Note:    "An `#extern` component is implemented by the runtime, so it can't have nodes or a network.",
-				Help: []string{
-					"remove the nodes and the network",
-					"remove `#extern` to implement the component in Neva",
-				},
-				Meta: externMeta,
-			}
+		if err := validateExternBody(componentName, &component); err != nil {
+			return src.Component{}, err
 		}
 		return component, nil
 	}
@@ -101,6 +89,26 @@ func (a Analyzer) analyzeComponent(
 		Net:        analyzedNet,
 		Meta:       component.Meta,
 	}, nil
+}
+
+// validateExternBody rejects nodes and connections in an `#extern` component.
+func validateExternBody(componentName string, component *src.Component) *compiler.Error {
+	if len(component.Nodes) == 0 && len(component.Net) == 0 {
+		return nil
+	}
+	externMeta := &component.Meta
+	if directive, ok := component.Directives.Find(src.DirectiveKindExtern); ok {
+		externMeta = &directive.Meta
+	}
+	return &compiler.Error{
+		Message: fmt.Sprintf("component %#q has `#extern` and a body", componentName),
+		Note:    "An `#extern` component is implemented by the runtime, so it can't have nodes or a network.",
+		Help: []string{
+			"remove the nodes and the network",
+			"remove `#extern` to implement the component in Neva",
+		},
+		Meta: externMeta,
+	}
 }
 
 // validateComponentDirectives enforces declaration-level directive contracts
