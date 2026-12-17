@@ -245,16 +245,16 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 
 	if node.DIArgs == nil {
 		return src.Node{
-			Directives:    node.Directives,
-			EntityRef:     node.EntityRef,
-			TypeArgs:      resolvedNodeArgs,
-			Meta:          node.Meta,
-			OverloadIndex: overloadIndex,
-			ErrGuard:      node.ErrGuard,
-		}, foundInterface{
-			iface:    nodeIface,
-			location: location,
-		}, nil
+				Directives:    node.Directives,
+				EntityRef:     node.EntityRef,
+				TypeArgs:      resolvedNodeArgs,
+				Meta:          node.Meta,
+				OverloadIndex: overloadIndex,
+				ErrGuard:      node.ErrGuard,
+			}, foundInterface{
+				iface:    nodeIface,
+				location: location,
+			}, nil
 	}
 
 	resolvedFlowDI := make(map[string]src.Node, len(node.DIArgs))
@@ -282,17 +282,17 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 	}
 
 	return src.Node{
-		Directives:    node.Directives,
-		EntityRef:     node.EntityRef,
-		TypeArgs:      resolvedNodeArgs,
-		DIArgs:        resolvedFlowDI,
-		ErrGuard:      node.ErrGuard,
-		OverloadIndex: overloadIndex,
-		Meta:          node.Meta,
-	}, foundInterface{
-		iface:    nodeIface,
-		location: location,
-	}, nil
+			Directives:    node.Directives,
+			EntityRef:     node.EntityRef,
+			TypeArgs:      resolvedNodeArgs,
+			DIArgs:        resolvedFlowDI,
+			ErrGuard:      node.ErrGuard,
+			OverloadIndex: overloadIndex,
+			Meta:          node.Meta,
+		}, foundInterface{
+			iface:    nodeIface,
+			location: location,
+		}, nil
 }
 
 // getInterfaceAndOverloadingIndexForNode returns interface and overload index for the given node.
