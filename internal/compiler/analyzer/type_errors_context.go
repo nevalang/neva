@@ -2,6 +2,7 @@ package analyzer
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/nevalang/neva/internal/compiler"
@@ -36,6 +37,29 @@ func selectorsText(selectors []string) string {
 		text.WriteString("." + selector)
 	}
 	return text.String()
+}
+
+// constValueText renders a constant value as written in the source.
+func constValueText(value *src.ConstValue) string {
+	if value.Message != nil && value.Message.Meta.Text != "" {
+		return value.Message.Meta.Text
+	}
+	return value.String()
+}
+
+// constValueMeta locates a constant value, as precisely as the AST allows.
+//
+//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
+func constValueMeta(value *src.ConstValue, fallback core.Meta) core.Meta {
+	switch {
+	case hasMeta(value.Meta):
+		return value.Meta
+	case value.Message != nil && hasMeta(value.Message.Meta):
+		return value.Message.Meta
+	case value.Ref != nil && hasMeta(value.Ref.Meta):
+		return value.Ref.Meta
+	}
+	return fallback
 }
 
 // firstMeta returns the first location that is known.
@@ -102,4 +126,28 @@ func nodeTypeArgsCountError(
 		},
 		Meta: &meta,
 	}
+}
+
+// noSuchTagError reports a union tag that the union type doesn't declare.
+//
+//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
+func noSuchTagError(union ts.Expr, tag string, meta core.Meta) *compiler.Error {
+	result := &compiler.Error{
+		Message: fmt.Sprintf("union type %#q has no tag %#q", typeText(union), tag),
+		Note:    "A union value must use one of the tags that its union type declares.",
+		Meta:    &meta,
+	}
+
+	if union.Lit != nil {
+		tags := make([]string, 0, len(union.Lit.Union))
+		for name := range union.Lit.Union {
+			tags = append(tags, name)
+		}
+		sort.Strings(tags)
+		for _, name := range tags {
+			result.Help = append(result.Help, fmt.Sprintf("use tag %#q instead", name))
+		}
+	}
+
+	return result
 }
