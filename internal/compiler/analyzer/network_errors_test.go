@@ -61,6 +61,30 @@ func TestArraySlotUsedTwiceAndMixedWithBypass(t *testing.T) {
 	)
 }
 
+func TestArraySlotHolePointsAtNextUsedSlot(t *testing.T) {
+	usage := netNodesUsage{}
+	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "printf", Port: "args", Idx: new(uint8(0)), Meta: metaAt(5)}))
+	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "printf", Port: "args", Idx: new(uint8(3)), Meta: metaAt(7)}))
+
+	err := checkArraySlotsUsage(usage, nil)
+	requireError(t, err,
+		"slot 1 of array inport `printf:args` is not connected",
+		"Slots of an array port must be used in order, starting from `[0]` and without gaps.",
+		"connect it: `... -> printf:args[1]`",
+	)
+	require.Equal(t, 7, err.Meta.Start.Line)
+
+	usage = netNodesUsage{}
+	require.Nil(t, usage.trackOutportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(2)), Meta: metaAt(9)}))
+	err = checkArraySlotsUsage(usage, nil)
+	requireError(t, err,
+		"slot 0 of array outport `fan:data` is not connected",
+		"Slots of an array port must be used in order, starting from `[0]` and without gaps.",
+		"connect it: `fan:data[0] -> ...`",
+	)
+	require.Equal(t, 9, err.Meta.Start.Line)
+}
+
 func TestUnusedSelfPorts(t *testing.T) {
 	iface := src.Interface{IO: src.IO{
 		In:  map[string]src.Port{"data": {Meta: metaAt(2)}, "extra": {Meta: metaAt(3)}},
@@ -146,6 +170,29 @@ func TestNodePortsUsage(t *testing.T) {
 		"no outport of node `println` is connected",
 		"At least one outport of every node must be connected, otherwise its result is dropped.",
 		"connect an outport: `println:res -> ...`",
+	)
+}
+
+func TestIndexErrors(t *testing.T) {
+	addr := src.PortAddr{Node: "println", Port: "data", Idx: new(uint8(0)), Meta: metaAt(4)}
+	err := nonArrayPortIndexError(addr)
+	requireError(t, err,
+		"port `println:data` is not an array port and can't be indexed",
+		"Only array ports have slots, so only they can be written with an index like `[0]`.",
+		"remove the index: `println:data`",
+	)
+	require.Equal(t, 4, err.Meta.Start.Line)
+
+	addr.Idx = nil
+	requireError(t, missingSlotIndexError(addr, false),
+		"array inport `println:data` is used without a slot",
+		"An array port has several slots, so every use of it must name one, like `[0]`.",
+		"write the slot: `println:data[0]`",
+	)
+	requireError(t, missingSlotIndexError(addr, true),
+		"array outport `println:data` is used without a slot",
+		"An array port has several slots, so every use of it must name one, like `[0]`.",
+		"write the slot: `println:data[0]`",
 	)
 }
 

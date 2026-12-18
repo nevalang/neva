@@ -6,14 +6,17 @@ import (
 
 	"github.com/nevalang/neva/internal/compiler"
 	src "github.com/nevalang/neva/pkg/ast"
+	"github.com/nevalang/neva/pkg/core"
 )
 
 type netNodesUsage map[string]netNodeUsage
 
 func newNetNodeUsage() netNodeUsage {
 	return netNodeUsage{
-		In:  portsUsage{},
-		Out: portsUsage{},
+		In:       portsUsage{},
+		Out:      portsUsage{},
+		inSlots:  map[string]map[uint8]core.Meta{},
+		outSlots: map[string]map[uint8]core.Meta{},
 	}
 }
 
@@ -38,18 +41,40 @@ func (n netNodesUsage) trackOutportUsage(addr src.PortAddr) *compiler.Error {
 }
 
 // netNodeUsage records which ports of a node are used in a network.
+// inSlots and outSlots remember where each array-port slot is used,
+// so that errors about the port can point at the connection that uses it.
 type netNodeUsage struct {
-	In, Out portsUsage
+	In, Out           portsUsage
+	inSlots, outSlots map[string]map[uint8]core.Meta
 }
 
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (n netNodeUsage) trackOutportUsage(addr src.PortAddr) *compiler.Error {
-	return n.Out.trackSlotUsage(addr, true)
+	if err := n.Out.trackSlotUsage(addr, true); err != nil {
+		return err
+	}
+	rememberSlot(n.outSlots, addr)
+	return nil
 }
 
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (n netNodeUsage) trackInportUsage(addr src.PortAddr) *compiler.Error {
-	return n.In.trackSlotUsage(addr, false)
+	if err := n.In.trackSlotUsage(addr, false); err != nil {
+		return err
+	}
+	rememberSlot(n.inSlots, addr)
+	return nil
+}
+
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func rememberSlot(slots map[string]map[uint8]core.Meta, addr src.PortAddr) {
+	if addr.Idx == nil || src.IsArrayBypassIdx(addr.Idx) {
+		return
+	}
+	if slots[addr.Port] == nil {
+		slots[addr.Port] = map[uint8]core.Meta{}
+	}
+	slots[addr.Port][*addr.Idx] = addr.Meta
 }
 
 // portsUsage maps port name to slots used, slots map is nil for single ports
