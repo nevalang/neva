@@ -101,6 +101,12 @@ available instead.
   explicitly asks to work on an existing branch.
 - Never merge, enable auto-merge, or close a review PR without a direct user
   command in the current conversation.
+- Split pull requests before review, following the
+  [contributing guide](docs/developer/contributing.md#pull-requests): aim for
+  at most ~200 changed lines of non-test code, and split above ~400 unless the
+  change is mechanical and the PR says so. Tests, e2e expectations, generated
+  code, and pure renames don't count. Land a larger change as a chain of
+  stacked PRs, each of which builds, passes CI, and is reviewable on its own.
 - Keep this guide current when a recurring process or architecture rule changes.
 
 ## Validation
