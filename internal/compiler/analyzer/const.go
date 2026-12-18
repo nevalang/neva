@@ -1,20 +1,15 @@
 package analyzer
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/nevalang/neva/internal/compiler"
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
+	"github.com/nevalang/neva/pkg/core"
 )
 
-var (
-	ErrConstSeveralValues = errors.New("constant cannot have several values at once")
-)
-
-//nolint:gocyclo // Const analysis handles many literal/type branches.
-//nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func (a Analyzer) analyzeConst(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	constant src.Const,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -22,7 +17,8 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 ) (src.Const, *compiler.Error) {
 	if constant.Value.Message == nil && constant.Value.Ref == nil {
 		return src.Const{}, &compiler.Error{
-			Message: "Constant must either have value or reference to another constant",
+			Message: "constant has no value",
+			Note:    "A constant must be a literal or a reference to another constant.",
 			Meta:    &constant.Meta,
 		}
 	}
@@ -37,188 +33,33 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 
 	resolvedType, err := a.analyzeTypeExpr(constant.TypeExpr, scope)
 	if err != nil {
-		return src.Const{}, compiler.Error{
-			Message: "Cannot resolve constant type",
-			Meta:    &constant.Meta,
-		}.Wrap(err)
+		return src.Const{}, err
 	}
 
-	var typeExprStrRepr string
-	if inst := resolvedType.Inst; inst != nil {
-		typeExprStrRepr = inst.Ref.String()
-	} else if lit := resolvedType.Lit; lit != nil {
-		if lit.Union != nil {
-			typeExprStrRepr = "union"
-		} else if lit.Struct != nil {
-			typeExprStrRepr = "struct"
+	typeName := constTypeName(&resolvedType)
+	kind, ok := constKinds[typeName]
+	if !ok {
+		return src.Const{}, unsupportedConstType(constant)
+	}
+
+	if typeName == "bytes" {
+		return src.Const{}, &compiler.Error{
+			Message: "constants of type `bytes` are not supported",
+			Note:    "Bytes have no literal syntax, so a constant can't hold them.",
+			Help:    []string{"build the bytes in the network with `bytes.FromString`"},
+			Meta:    constantTypeMeta(constant),
 		}
 	}
 
-	switch typeExprStrRepr {
-	case "bool":
-		if constant.Value.Message.Bool == nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Boolean value is missing in boolean constant: %v", constant),
-				Meta:    &constant.Meta,
-			}
-		}
-		if constant.Value.Message.Int != nil ||
-			constant.Value.Message.Float != nil ||
-			constant.Value.Message.Str != nil ||
-			constant.Value.Message.List != nil ||
-			constant.Value.Message.DictOrStruct != nil ||
-			constant.Value.Message.Union != nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Constant cannot have several values at once: %v",
-					constant,
-				),
-				Meta: &constant.Meta,
-			}
-		}
-	case "int":
-		if constant.Value.Message.Int == nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Integer value is missing in integer constant: %v", constant),
-				Meta:    &constant.Meta,
-			}
-		}
-		if constant.Value.Message.Bool != nil ||
-			constant.Value.Message.Float != nil ||
-			constant.Value.Message.Str != nil ||
-			constant.Value.Message.List != nil ||
-			constant.Value.Message.DictOrStruct != nil ||
-			constant.Value.Message.Union != nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Constant cannot have several values at once: %v",
-					constant.Value.Message,
-				),
-				Meta: &constant.Meta,
-			}
-		}
-	case "float":
-		// Float is special case. Constant can have float type expression but integer literal.
-		// We must pass this case. Desugarer will turn integer literal into float.
-		if constant.Value.Message.Float == nil && constant.Value.Message.Int == nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Float or integer value is missing in float constant: %v", constant),
-				Meta:    &constant.Meta,
-			}
-		}
-		if constant.Value.Message.Float != nil && constant.Value.Message.Int != nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Constant cannot have several values at once: %v",
-					constant.Value.Message,
-				),
-				Meta: &constant.Meta,
-			}
-		}
-		if constant.Value.Message.Bool != nil ||
-			constant.Value.Message.Str != nil ||
-			constant.Value.Message.List != nil ||
-			constant.Value.Message.DictOrStruct != nil ||
-			constant.Value.Message.Union != nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Constant cannot have several values at once: %v",
-					constant.Value.Message,
-				),
-				Meta: &constant.Meta,
-			}
-		}
-	case "string":
-		if constant.Value.Message.Str == nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("String value is missing in string constant: %v", constant),
-				Meta:    &constant.Meta,
-			}
-		}
-		if constant.Value.Message.Bool != nil ||
-			constant.Value.Message.Int != nil ||
-			constant.Value.Message.Float != nil ||
-			constant.Value.Message.List != nil ||
-			constant.Value.Message.DictOrStruct != nil ||
-			constant.Value.Message.Union != nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Constant cannot have several values at once: %v",
-					constant.Value.Message,
-				),
-				Meta: &constant.Meta,
-			}
-		}
-	case "bytes":
-		return src.Const{}, &compiler.Error{
-			Message: "Bytes constants are not supported yet (no string/number byte literals), use bytes.FromString in network",
-			Meta:    &constant.Meta,
-		}
-	case "list":
-		if constant.Value.Message.List == nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("List value is missing in list constant: %v", constant),
-				Meta:    &constant.Meta,
-			}
-		}
-		if constant.Value.Message.Bool != nil ||
-			constant.Value.Message.Int != nil ||
-			constant.Value.Message.Float != nil ||
-			constant.Value.Message.DictOrStruct != nil ||
-			constant.Value.Message.Union != nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Constant cannot have several values at once: %v",
-					constant.Value.Message,
-				),
-				Meta: &constant.Meta,
-			}
-		}
-	case "dict", "struct":
-		if constant.Value.Message.DictOrStruct == nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Map or struct value is missing in map or struct constant: %v", constant),
-				Meta:    &constant.Meta,
-			}
-		}
-		if constant.Value.Message.Bool != nil ||
-			constant.Value.Message.Int != nil ||
-			constant.Value.Message.Float != nil ||
-			constant.Value.Message.List != nil ||
-			constant.Value.Message.Union != nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Constant cannot have several values at once: %v",
-					constant.Value.Message,
-				),
-				Meta: &constant.Meta,
-			}
-		}
-	case "union":
-		if constant.Value.Message.Union == nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf("Union value is missing in union constant: %v", constant),
-				Meta:    &constant.Meta,
-			}
-		}
-		if constant.Value.Message.Bool != nil ||
-			constant.Value.Message.Int != nil ||
-			constant.Value.Message.Float != nil ||
-			constant.Value.Message.List != nil ||
-			constant.Value.Message.DictOrStruct != nil {
-			return src.Const{}, &compiler.Error{
-				Message: fmt.Sprintf(
-					"Constant cannot have several values at once: %v",
-					constant.Value.Message,
-				),
-				Meta: &constant.Meta,
-			}
-		}
-	default:
-		return src.Const{}, &compiler.Error{
-			Message: fmt.Sprintf("Unknown constant type: %v", typeExprStrRepr),
-			Meta:    &constant.Meta,
-		}
+	msg := constant.Value.Message
+	if !kind.present(msg) {
+		return src.Const{}, constValueMismatch(constant, kind)
+	}
+	if kind.hasOthers(msg) {
+		// The parser produces one literal at a time, so this is not a user mistake.
+		return src.Const{}, compiler.NewInternalError(
+			"constant of type %#q holds several values at once", typeName,
+		)
 	}
 
 	return src.Const{
@@ -226,4 +67,153 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 		Value:    constant.Value,
 		Meta:     constant.Meta,
 	}, nil
+}
+
+// constTypeName names the base type of a resolved constant type: a reference
+// such as `int`, `union`, or `struct`.
+func constTypeName(resolved *ts.Expr) string {
+	switch {
+	case resolved.Inst != nil:
+		return resolved.Inst.Ref.String()
+	case resolved.Lit != nil && resolved.Lit.Union != nil:
+		return "union"
+	case resolved.Lit != nil && resolved.Lit.Struct != nil:
+		return "struct"
+	}
+	return ""
+}
+
+// constKind describes which literal a constant of some base type must hold.
+type constKind struct {
+	// present reports whether the required literal is set.
+	present func(*src.MsgLiteral) bool
+	// hasOthers reports whether a literal of another kind is set as well.
+	hasOthers func(*src.MsgLiteral) bool
+	// requirement says what the constant must be, for the note.
+	requirement string
+}
+
+func anySet(values ...bool) bool {
+	for _, set := range values {
+		if set {
+			return true
+		}
+	}
+	return false
+}
+
+//nolint:gochecknoglobals // Read-only table of constant kinds.
+var constKinds = map[string]constKind{
+	"bool": {
+		requirement: "a boolean literal, `true` or `false`",
+		present:     func(m *src.MsgLiteral) bool { return m.Bool != nil },
+		hasOthers: func(m *src.MsgLiteral) bool {
+			return anySet(m.Int != nil, m.Float != nil, m.Str != nil, m.List != nil, m.DictOrStruct != nil, m.Union != nil)
+		},
+	},
+	"int": {
+		requirement: "an integer literal",
+		present:     func(m *src.MsgLiteral) bool { return m.Int != nil },
+		hasOthers: func(m *src.MsgLiteral) bool {
+			return anySet(m.Bool != nil, m.Float != nil, m.Str != nil, m.List != nil, m.DictOrStruct != nil, m.Union != nil)
+		},
+	},
+	// A float constant may hold an integer literal: the desugarer turns it into a float.
+	"float": {
+		requirement: "a float or an integer literal",
+		present:     func(m *src.MsgLiteral) bool { return m.Float != nil || m.Int != nil },
+		hasOthers: func(m *src.MsgLiteral) bool {
+			return anySet(
+				m.Float != nil && m.Int != nil,
+				m.Bool != nil, m.Str != nil, m.List != nil, m.DictOrStruct != nil, m.Union != nil,
+			)
+		},
+	},
+	"string": {
+		requirement: "a string literal",
+		present:     func(m *src.MsgLiteral) bool { return m.Str != nil },
+		hasOthers: func(m *src.MsgLiteral) bool {
+			return anySet(m.Bool != nil, m.Int != nil, m.Float != nil, m.List != nil, m.DictOrStruct != nil, m.Union != nil)
+		},
+	},
+	"bytes": {
+		requirement: "a bytes literal",
+		present:     func(*src.MsgLiteral) bool { return true },
+		hasOthers:   func(*src.MsgLiteral) bool { return false },
+	},
+	"list": {
+		requirement: "a list literal",
+		present:     func(m *src.MsgLiteral) bool { return m.List != nil },
+		hasOthers: func(m *src.MsgLiteral) bool {
+			return anySet(m.Bool != nil, m.Int != nil, m.Float != nil, m.DictOrStruct != nil, m.Union != nil)
+		},
+	},
+	"dict": {
+		requirement: "a dict literal",
+		present:     func(m *src.MsgLiteral) bool { return m.DictOrStruct != nil },
+		hasOthers: func(m *src.MsgLiteral) bool {
+			return anySet(m.Bool != nil, m.Int != nil, m.Float != nil, m.List != nil, m.Union != nil)
+		},
+	},
+	"struct": {
+		requirement: "a struct literal",
+		present:     func(m *src.MsgLiteral) bool { return m.DictOrStruct != nil },
+		hasOthers: func(m *src.MsgLiteral) bool {
+			return anySet(m.Bool != nil, m.Int != nil, m.Float != nil, m.List != nil, m.Union != nil)
+		},
+	},
+	"union": {
+		requirement: "a union tag value such as `Type::Tag`",
+		present:     func(m *src.MsgLiteral) bool { return m.Union != nil },
+		hasOthers: func(m *src.MsgLiteral) bool {
+			return anySet(m.Bool != nil, m.Int != nil, m.Float != nil, m.List != nil, m.DictOrStruct != nil)
+		},
+	},
+}
+
+// constantTypeMeta locates the declared type of a constant, or the constant itself.
+//
+//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
+func constantTypeMeta(constant src.Const) *core.Meta {
+	meta := constant.Meta
+	if hasMeta(constant.TypeExpr.Meta) {
+		meta = constant.TypeExpr.Meta
+	}
+	return &meta
+}
+
+//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
+func unsupportedConstType(constant src.Const) *compiler.Error {
+	return &compiler.Error{
+		Message: fmt.Sprintf("type %#q can't be the type of a constant", typeText(constant.TypeExpr)),
+		Note: "A constant must have one of the types `bool`, `int`, `float`, `string`, " +
+			"`list`, `dict`, a struct type, or a union type.",
+		Meta: constantTypeMeta(constant),
+	}
+}
+
+// constValueMismatch reports a literal that doesn't match the constant's declared type.
+//
+//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
+func constValueMismatch(constant src.Const, kind constKind) *compiler.Error {
+	meta := constant.Meta
+	valueText := constant.Value.Message.String()
+	if hasMeta(constant.Value.Message.Meta) {
+		meta = constant.Value.Message.Meta
+		if meta.Text != "" {
+			valueText = meta.Text
+		}
+	}
+
+	return &compiler.Error{
+		Message: fmt.Sprintf(
+			"%#q can't be the value of a constant of type %#q",
+			valueText, typeText(constant.TypeExpr),
+		),
+		Note: fmt.Sprintf(
+			"A constant of type %#q must be %s.",
+			typeText(constant.TypeExpr), kind.requirement,
+		),
+		Meta: &meta,
+	}
 }
