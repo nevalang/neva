@@ -2,6 +2,7 @@ package parser
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	src "github.com/nevalang/neva/pkg/ast"
@@ -452,10 +453,8 @@ func TestParser_ParseFile_EntityComments(t *testing.T) {
 	entity := got.Entities["Process"]
 	require.NotNil(t, entity.Comments)
 	require.Equal(t, []string{"Processes payload.\nStable behavior."}, entity.Comments.TextBlocks)
-	require.Equal(t, "Trigger signal.", entity.Comments.Inports["start"])
-	require.Equal(t, "Input payload.", entity.Comments.Inports["data"])
-	require.Equal(t, "Processed result.", entity.Comments.Outports["res"])
-	require.Equal(t, "Processing error.", entity.Comments.Outports["err"])
+	require.Equal(t, []string{"start Trigger signal.", "data Input payload."}, portTagTexts(entity.Comments.Inports))
+	require.Equal(t, []string{"res Processed result.", "err Processing error."}, portTagTexts(entity.Comments.Outports))
 	require.Equal(t, []string{":start -> process:start", "'hello' -> process:data"}, entity.Comments.Examples)
 	require.Len(t, entity.Comments.Tags, 1)
 	require.Equal(t, "custom", entity.Comments.Tags[0].Name)
@@ -475,48 +474,51 @@ func TestParser_ParseFile_EntityCommentsBlankLineNotAttached(t *testing.T) {
 	require.Nil(t, got.Entities["Process"].Comments)
 }
 
-func TestParser_ParseFile_EntityCommentsUnknownPortFails(t *testing.T) {
+func TestParser_ParseFile_EntityCommentsKeepPortTagsAsWritten(t *testing.T) {
 	text := []byte(`
-		// @inport missing does-not-exist
-		def Process(start any) (stop any)
-	`)
-
-	p := New()
-	_, err := p.parseFile(location.ModRef, location.Package, location.Filename, text)
-	require.NotNil(t, err)
-	require.Contains(t, err.Message, "`@inport` refers to inport `missing`, which is not declared")
-}
-
-func TestParser_ParseFile_EntityCommentsAnonymousInterfacePorts(t *testing.T) {
-	text := []byte(`
-		// Transforms one message.
-		//
-		// @inport _ Receives the message to transform.
-		//
-		// @outport _ Sends the transformed message.
-		interface Transform<T, Y>(T) (Y)
-	`)
+// Transforms one message.
+//
+// @inport _ Receives the message to transform.
+//   @inport missing does-not-exist
+// @outport _ Sends the transformed message.
+def Process(start any) (stop any)
+`)
 
 	p := New()
 	got, err := p.parseFile(location.ModRef, location.Package, location.Filename, text)
 	require.True(t, err == nil)
 
-	comments := got.Entities["Transform"].Comments
-	require.Equal(t, "Receives the message to transform.", comments.Inports[""])
-	require.Equal(t, "Sends the transformed message.", comments.Outports[""])
+	comments := got.Entities["Process"].Comments
+	require.Equal(t, []string{"_ Receives the message to transform.", "missing does-not-exist"}, portTagTexts(comments.Inports))
+	require.Equal(t, []string{"_ Sends the transformed message."}, portTagTexts(comments.Outports))
+
+	missing := comments.Inports[1].Meta
+	require.Equal(t, "@inport missing does-not-exist", missing.Text)
+	require.Equal(t, core.Position{Line: 5, Column: 5}, missing.Start)
+	require.Equal(t, core.Position{Line: 5, Column: 35}, missing.Stop)
+	require.Equal(t, location.Filename, missing.Location.Filename)
 }
 
-func TestParser_ParseFile_EntityCommentsAnonymousPortMarkerRequiresAnonymousPort(t *testing.T) {
+func TestParser_ParseFile_EntityCommentsPortTagWithoutName(t *testing.T) {
 	text := []byte(`
-		// @inport _ Does not name an actual port.
-		// @outport res Sends a result.
-		def Process(data any) (res any)
-	`)
+// @inport
+def Process(start any) (stop any)
+`)
 
 	p := New()
 	_, err := p.parseFile(location.ModRef, location.Package, location.Filename, text)
 	require.NotNil(t, err)
-	require.Contains(t, err.Message, "`@inport _` has no single unnamed port to refer to")
+	require.Equal(t, "`@inport` tag has no port name", err.Message)
+	require.Equal(t, 2, err.Meta.Start.Line)
+	require.Equal(t, 3, err.Meta.Start.Column)
+}
+
+func portTagTexts(tags []src.PortTag) []string {
+	texts := make([]string, 0, len(tags))
+	for i := range tags {
+		texts = append(texts, strings.TrimSpace(tags[i].Port+" "+tags[i].Description))
+	}
+	return texts
 }
 
 func TestParser_ParseFile_Directives(t *testing.T) {

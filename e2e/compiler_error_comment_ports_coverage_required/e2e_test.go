@@ -9,5 +9,5 @@ import (
 
 func Test(t *testing.T) {
 	_, stderr := e2e.Run(t, []string{"run", "main"}, e2e.WithCode(1))
-	require.Contains(t, stderr, "comment must document all outports; missing @outport err")
+	require.Contains(t, stderr, "outport `err` of component `Worker` has no `@outport` tag")
 }
