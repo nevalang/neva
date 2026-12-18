@@ -24,7 +24,7 @@ func newRunCmd(
 	workdir string,
 	bldr builder.Builder,
 	parser compiler.Parser,
-	desugarer desugarer.Desugarer,
+	desugarer *desugarer.Desugarer,
 	analyzer compiler.Analyzer,
 	irgen compiler.Irgen,
 ) *cli.Command {
@@ -110,7 +110,7 @@ func newRunCmd(
 					irCompiler := compiler.New(
 						bldr,
 						parser,
-						&desugarer,
+						desugarer,
 						analyzer,
 						irgen,
 						ir_backend.NewBackend(emitIRFormat),
@@ -124,7 +124,7 @@ func newRunCmd(
 				compilerToNative := compiler.New(
 					bldr,
 					parser,
-					&desugarer,
+					desugarer,
 					analyzer,
 					irgen,
 					native.NewBackend(

@@ -253,19 +253,9 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		resolvedEntity.Interface = resolvedInterface
 	case src.ComponentEntity:
 		isBuiltin := isStd && scope.Location().Package == "builtin"
-		if err := validateComponentOverloading(entityName, entity.Component, isBuiltin); err != nil {
+		analyzedVersions, err := a.analyzeComponentVersions(entityName, entity.Component, &scope, isBuiltin)
+		if err != nil {
 			return src.Entity{}, err
-		}
-		analyzedVersions := make([]src.Component, 0, len(entity.Component))
-		//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		for _, component := range entity.Component {
-			analyzedComponent, err := a.analyzeComponent(entityName, component, scope)
-			if err != nil {
-				return src.Entity{}, compiler.Error{
-					Meta: &component.Meta,
-				}.Wrap(err)
-			}
-			analyzedVersions = append(analyzedVersions, analyzedComponent)
 		}
 		resolvedEntity.Component = analyzedVersions
 	default:
@@ -275,6 +265,31 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 	}
 
 	return resolvedEntity, nil
+}
+
+// analyzeComponentVersions analyzes every component declared under one entity name.
+// Only the builtin package may declare several of them.
+func (a Analyzer) analyzeComponentVersions(
+	entityName string,
+	versions []src.Component,
+	scope *src.Scope,
+	isBuiltin bool,
+) ([]src.Component, *compiler.Error) {
+	if err := validateComponentOverloading(entityName, versions, isBuiltin); err != nil {
+		return nil, err
+	}
+	analyzedVersions := make([]src.Component, 0, len(versions))
+	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+	for _, component := range versions {
+		analyzedComponent, err := a.analyzeComponent(entityName, component, *scope)
+		if err != nil {
+			return nil, compiler.Error{
+				Meta: &component.Meta,
+			}.Wrap(err)
+		}
+		analyzedVersions = append(analyzedVersions, analyzedComponent)
+	}
+	return analyzedVersions, nil
 }
 
 // validateComponentOverloading rejects overloaded components outside std/builtin.

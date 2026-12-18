@@ -653,8 +653,8 @@ func (b Backend) insertRuntimeFiles(files map[string][]byte, replacements map[st
 
 			if replacements != nil {
 				s := string(bb)
-				for old, new := range replacements {
-					s = strings.ReplaceAll(s, old, new)
+				for old, replacement := range replacements {
+					s = strings.ReplaceAll(s, old, replacement)
 				}
 				bb = []byte(s)
 			}

@@ -10,8 +10,8 @@ import (
 )
 
 type analyzeTypeDefParams struct {
-	allowEmptyBody bool
 	name           string // Optional: the defined type's name, for diagnostics.
+	allowEmptyBody bool
 }
 
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.

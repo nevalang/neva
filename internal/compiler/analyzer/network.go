@@ -371,11 +371,7 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		return err
 	}
 
-	if err := netNodesUsage(nodesUsage).trackInportUsage(receiverPort); err != nil {
-		return err
-	}
-
-	return nil
+	return netNodesUsage(nodesUsage).trackInportUsage(receiverPort)
 }
 
 // analyzeNetPortsUsage checks that every port that must be connected is connected:
