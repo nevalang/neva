@@ -207,3 +207,109 @@ func TestAnalyzeMainComponentRejectsTypeParams(t *testing.T) {
 	require.Equal(t, []string{"remove the type parameters: `def Main(start any) (stop any)`"}, err.Help)
 	require.Equal(t, &typeParamsMeta, err.Meta)
 }
+
+func TestAnalyzeComponentExternWithBody(t *testing.T) {
+	externMeta := core.Meta{Start: core.Position{Line: 2, Column: 0}}
+	component := src.Component{
+		Directives: src.Directives{{Extern: &src.ExternDirective{Ref: "x"}, Meta: externMeta}},
+		IO: src.IO{
+			In:  map[string]src.Port{"data": anyPort(&core.Meta{})},
+			Out: map[string]src.Port{"res": anyPort(&core.Meta{})},
+		},
+		Nodes: map[string]src.Node{"n": {}},
+	}
+
+	_, err := testAnalyzer(t).analyzeComponent("Foo", component, testScope(t))
+
+	require.NotNil(t, err)
+	require.Equal(t, "component `Foo` has `#extern` and a body", err.Message)
+	require.Equal(
+		t,
+		"An `#extern` component is implemented by the runtime, so it can't have nodes or a network.",
+		err.Note,
+	)
+	require.Len(t, err.Help, 2)
+	require.Equal(t, &externMeta, err.Meta)
+}
+
+func TestAnalyzeComponentRequiresInportsAndNetwork(t *testing.T) {
+	scope := testScope(t)
+	meta := core.Meta{Start: core.Position{Line: 9, Column: 4}}
+
+	t.Run("no inports", func(t *testing.T) {
+		component := src.Component{
+			IO: src.IO{
+				Out:  map[string]src.Port{"res": anyPort(&core.Meta{})},
+				Meta: meta,
+			},
+		}
+
+		_, err := testAnalyzer(t).analyzeComponent("Foo", component, scope)
+
+		require.NotNil(t, err)
+		got := err.Unwrap()
+		require.Equal(t, "component `Foo` has no inports", got.Message)
+		require.Equal(t, "A component or an interface must have at least one inport and one outport.", got.Note)
+		require.Equal(t, []string{"declare an inport, for example `(data any)`"}, got.Help)
+	})
+
+	t.Run("no network", func(t *testing.T) {
+		component := src.Component{
+			IO: src.IO{
+				In:  map[string]src.Port{"data": anyPort(&core.Meta{})},
+				Out: map[string]src.Port{"res": anyPort(&core.Meta{})},
+			},
+			Meta: meta,
+		}
+
+		_, err := testAnalyzer(t).analyzeComponent("Foo", component, scope)
+
+		require.NotNil(t, err)
+		require.Equal(t, "component `Foo` has no network", err.Message)
+		require.NotEmpty(t, err.Note)
+		require.Len(t, err.Help, 1)
+		require.Equal(t, &meta, err.Meta)
+	})
+}
+
+func TestAnalyzeNodesRequiresName(t *testing.T) {
+	nodeMeta := core.Meta{Start: core.Position{Line: 6, Column: 1}}
+	nodes := map[string]src.Node{
+		src.MissingNodeName(1): {
+			EntityRef: core.EntityRef{Pkg: "fmt", Name: "Println"},
+			TypeArgs:  []ts.Expr{{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "any"}}}},
+			Meta:      nodeMeta,
+		},
+	}
+
+	resolved, ifaces, hasGuard, err := (Analyzer{}).analyzeNodes("Main", src.Interface{}, nodes, nil, src.Scope{})
+
+	require.Nil(t, resolved)
+	require.Nil(t, ifaces)
+	require.False(t, hasGuard)
+	require.NotNil(t, err)
+	require.Equal(t, "node `fmt.Println<any>` has no name", err.Message)
+	require.Equal(t, "Every node needs a name to be used in the network.", err.Note)
+	require.Equal(t, []string{"name the node: `println fmt.Println<any>`"}, err.Help)
+	require.Equal(t, &nodeMeta, err.Meta)
+}
+
+func TestAnalyzeNodeRejectsRecursiveReference(t *testing.T) {
+	refMeta := core.Meta{Start: core.Position{Line: 9, Column: 9}}
+	node := src.Node{
+		EntityRef: core.EntityRef{Name: "Printer", Meta: refMeta},
+		Meta:      core.Meta{Start: core.Position{Line: 9, Column: 1}},
+	}
+
+	_, _, err := (Analyzer{}).analyzeNode("printer", node, "Printer", src.Scope{}, src.Interface{}, nil, nil)
+
+	require.NotNil(t, err)
+	require.Equal(t, "component `Printer` contains a node of itself", err.Message)
+	require.Equal(
+		t,
+		"A component can't be its own node, and a local component shadows a builtin one with the same name.",
+		err.Note,
+	)
+	require.Len(t, err.Help, 2)
+	require.Equal(t, &refMeta, err.Meta)
+}

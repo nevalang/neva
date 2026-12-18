@@ -12,6 +12,9 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:9:1: error: Recursive reference to component \"Printer\" is not allowed. If you meant the builtin component, rename this component: local entities shadow builtin ones.\n",
+		"main/main.neva:9:9: error: component `Printer` contains a node of itself\n"+
+			"  note: A component can't be its own node, and a local component shadows a builtin one with the same name.\n"+
+			"  help: use another component for this node\n"+
+			"  help: rename `Printer` if you meant the builtin component\n",
 	)
 }
