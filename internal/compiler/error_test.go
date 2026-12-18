@@ -63,3 +63,15 @@ func TestNewInternalErrorFromPanic(t *testing.T) {
 func panicForTest() {
 	panic("boom")
 }
+
+// A location without a source position, such as a package, is printed alone.
+func TestErrorRendersLocationWithoutPosition(t *testing.T) {
+	t.Parallel()
+
+	err := &Error{
+		Meta:    &core.Meta{Location: core.Location{ModRef: core.ModuleRef{Path: "@"}, Package: "app"}},
+		Message: "component `Main` is not defined in package `app`",
+	}
+
+	require.Equal(t, "app: error: component `Main` is not defined in package `app`", err.Error())
+}
