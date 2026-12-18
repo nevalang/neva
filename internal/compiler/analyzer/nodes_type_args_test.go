@@ -18,8 +18,7 @@ func TestAnalyzeNodeRequiresExplicitTypeArgs(t *testing.T) {
 	require.NotNil(t, err)
 	msg := err.Error()
 	require.True(t,
-		strings.Contains(msg, "wrong number of type arguments: want 1, got 0") ||
-			strings.Contains(msg, "Referenced node not found"),
+		strings.Contains(msg, "wrong number of type arguments: want 1, got 0"),
 		"unexpected analyzer error: %s", msg,
 	)
 }
@@ -71,7 +70,7 @@ func analyzerBuildWithGenericNode(nodeTypeArgs src.TypeArgs) src.Build {
 											Net: []src.Connection{
 												{
 													Senders: []src.ConnectionSender{{
-														PortAddr: &src.PortAddr{Port: "start"},
+														PortAddr: &src.PortAddr{Node: "in", Port: "start"},
 													}},
 													Receivers: []src.ConnectionReceiver{{
 														PortAddr: &src.PortAddr{
@@ -88,7 +87,7 @@ func analyzerBuildWithGenericNode(nodeTypeArgs src.TypeArgs) src.Build {
 														},
 													}},
 													Receivers: []src.ConnectionReceiver{{
-														PortAddr: &src.PortAddr{Port: "stop"},
+														PortAddr: &src.PortAddr{Node: "out", Port: "stop"},
 													}},
 												},
 											},
@@ -118,10 +117,10 @@ func analyzerBuildWithGenericNode(nodeTypeArgs src.TypeArgs) src.Build {
 											Net: []src.Connection{
 												{
 													Senders: []src.ConnectionSender{{
-														PortAddr: &src.PortAddr{Port: "in"},
+														PortAddr: &src.PortAddr{Node: "in", Port: "in"},
 													}},
 													Receivers: []src.ConnectionReceiver{{
-														PortAddr: &src.PortAddr{Port: "out"},
+														PortAddr: &src.PortAddr{Node: "out", Port: "out"},
 													}},
 												},
 											},

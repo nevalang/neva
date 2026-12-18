@@ -615,13 +615,13 @@ func (a Analyzer) getResolvedPortType(
 
 	port, ok := ports[portAddr.Port]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf(
-				"Port not found '%v'",
-				portAddr,
-			),
-			Meta: &portAddr.Meta,
+		kindWord := "outport"
+		if isInput {
+			kindWord = "inport"
 		}
+		return src.PortAddr{}, ts.Expr{}, false, unknownPortError(
+			portAddr, fmt.Sprintf("node %#q", portAddr.Node), kindWord,
+		)
 	}
 
 	resolvedPortType, err := a.resolvePortTypeWithFrame(
@@ -760,6 +760,7 @@ func (a Analyzer) getResolvedSenderType(
 			chainLinkType,
 			sender.StructSelector,
 			scope,
+			sender.Meta,
 		)
 		if err != nil {
 			return src.ConnectionSender{}, ts.Expr{}, false, compiler.Error{
@@ -812,10 +813,9 @@ func (a Analyzer) getPortSenderType(
 
 		inport, ok := inports[senderSidePortAddr.Port]
 		if !ok {
-			return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-				Message: fmt.Sprintf("Referenced inport not found in component's interface: %v", senderSidePortAddr.Port),
-				Meta:    &senderSidePortAddr.Meta,
-			}
+			return src.PortAddr{}, ts.Expr{}, false, unknownPortError(
+				senderSidePortAddr, "this component", "inport",
+			)
 		}
 
 		resolvedInportType, err := a.resolver.ResolveExprWithFrame(
@@ -917,18 +917,12 @@ func (a Analyzer) getNodeOutportType(
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	node, ok := nodes[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("Referenced node not found: %v", portAddr.Node),
-			Meta:    &portAddr.Meta,
-		}
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr)
 	}
 
 	nodeIface, ok := nodesIfaces[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("Referenced node not found: %v", portAddr.Node),
-			Meta:    &portAddr.Meta,
-		}
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr)
 	}
 
 	resolvedPort, resolvedType, isArray, err := a.getResolvedPortType(
@@ -954,10 +948,7 @@ func (a Analyzer) getResolvedConstTypeByRef(
 ) (ts.Expr, *compiler.Error) {
 	constant, loc, err := scope.GetConst(ref)
 	if err != nil {
-		return ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &ref.Meta,
-		}
+		return ts.Expr{}, entityLookupError(err, ref, "constant")
 	}
 
 	if constant.Value.Ref != nil {
@@ -989,6 +980,8 @@ func (a Analyzer) getSelectorsSenderType(
 	selectors []string,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
+	//nolint:gocritic // Meta is a small value object throughout the analyzer.
+	selectorMeta core.Meta, // Where the selectors are written; the AST keeps no location per selector.
 ) (ts.Expr, *compiler.Error) {
 	if len(selectors) == 0 {
 		return senderType, nil
@@ -1000,6 +993,7 @@ func (a Analyzer) getSelectorsSenderType(
 		if err != nil {
 			return ts.Expr{}, &compiler.Error{
 				Message: fmt.Sprintf("Failed to resolve type: %v", err),
+				Meta:    &selectorMeta,
 			}
 		}
 		senderType = resolvedType
@@ -1008,6 +1002,7 @@ func (a Analyzer) getSelectorsSenderType(
 	if senderType.Lit == nil || senderType.Lit.Struct == nil {
 		return ts.Expr{}, &compiler.Error{
 			Message: fmt.Sprintf("Type not struct: %v", senderType.String()),
+			Meta:    &selectorMeta,
 		}
 	}
 
@@ -1016,8 +1011,9 @@ func (a Analyzer) getSelectorsSenderType(
 	if !ok {
 		return ts.Expr{}, &compiler.Error{
 			Message: fmt.Sprintf("struct field '%v' not found", curField),
+			Meta:    &selectorMeta,
 		}
 	}
 
-	return a.getSelectorsSenderType(fieldType, selectors[1:], scope)
+	return a.getSelectorsSenderType(fieldType, selectors[1:], scope, selectorMeta)
 }
