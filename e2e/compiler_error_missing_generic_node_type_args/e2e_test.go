@@ -9,5 +9,11 @@ import (
 
 func Test(t *testing.T) {
 	_, stderr := e2e.Run(t, []string{"run", "main"}, e2e.WithCode(1))
-	require.Contains(t, stderr, "wrong number of type arguments: want 1, got 0")
+	require.Contains(
+		t,
+		stderr,
+		"main/main.neva:8:9: error: component `fmt.Println` takes 1 type argument, but 0 were given\n"+
+			"  note: A generic component needs one type argument for each of its type parameters.\n"+
+			"  help: write the type arguments in angle brackets: `fmt.Println<T>`",
+	)
 }

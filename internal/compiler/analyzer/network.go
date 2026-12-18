@@ -804,10 +804,7 @@ func (a Analyzer) resolvePortTypeWithFrame(
 		scope,
 	)
 	if err != nil {
-		return ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &port.Meta,
-		}
+		return ts.Expr{}, typeResolutionError(err, port.Meta)
 	}
 
 	return resolvedPortType, nil
@@ -927,10 +924,7 @@ func (a Analyzer) getPortSenderType(
 			scope,
 		)
 		if err != nil {
-			return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &senderSidePortAddr.Meta,
-			}
+			return src.PortAddr{}, ts.Expr{}, false, typeResolutionError(err, senderSidePortAddr.Meta)
 		}
 
 		return senderSidePortAddr, resolvedInportType, inport.IsArray, nil
@@ -971,10 +965,9 @@ func (a Analyzer) getConstSenderType(
 		scope,
 	)
 	if err != nil {
-		return src.Const{}, ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &constSender.Value.Message.Meta,
-		}
+		return src.Const{}, ts.Expr{}, typeResolutionError(
+			err, firstMeta(constSender.TypeExpr.Meta, constSender.Value.Message.Meta, constSender.Meta),
+		)
 	}
 
 	if constSender.Value.Message.Union != nil {
@@ -1068,10 +1061,7 @@ func (a Analyzer) getResolvedConstTypeByRef(
 
 	resolvedExpr, err := a.resolver.ResolveExpr(constant.TypeExpr, scope)
 	if err != nil {
-		return ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &constant.Value.Message.Meta,
-		}
+		return ts.Expr{}, typeResolutionError(err, firstMeta(constant.TypeExpr.Meta, constant.Meta))
 	}
 
 	return resolvedExpr, nil

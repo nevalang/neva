@@ -384,10 +384,7 @@ func (a Analyzer) getReceiverPortType(
 			scope,
 		)
 		if err != nil {
-			return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &receiverSide.Meta,
-			}
+			return src.PortAddr{}, ts.Expr{}, false, typeResolutionError(err, receiverSide.Meta)
 		}
 
 		return receiverSide, resolvedOutportType, outport.IsArray, nil
