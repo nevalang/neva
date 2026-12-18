@@ -12,6 +12,8 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"Constants must be triggered by a signal (e.g. :start -> 42 -> ...)",
+		"main/main.neva:12:1: error: constant `$myConst` is not triggered by a sender\n"+
+			"  note: A constant sends its message endlessly unless a sender triggers it, so it must be chained after a sender.\n"+
+			"  help: trigger it with a signal: `:start -> $myConst -> ...`\n",
 	)
 }

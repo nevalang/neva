@@ -666,6 +666,10 @@ func checkArraySlotsUsage(nodesUsage map[string]netNodeUsage, nodes map[string]s
 	return nil
 }
 
+// selfPortDirectionNote is the start of the rule about direction of the component's own ports.
+const selfPortDirectionNote = "A component receives messages through its inports and sends them through its outports, " +
+	"so inside its network "
+
 // getResolvedPortType returns resolved port-addr, type expr and isArray bool.
 // Resolved port is equal to the given one unless it was an "" empty string.
 func (a Analyzer) getResolvedPortType(
@@ -726,12 +730,10 @@ func (a Analyzer) resolveUnnamedPort(
 			kind = "inports"
 		}
 		return src.PortAddr{}, &compiler.Error{
-			Message: fmt.Sprintf(
-				"node '%v' has multiple %s - port name must be specified",
-				portAddr.Node,
-				kind,
-			),
-			Meta: &portAddr.Meta,
+			Message: fmt.Sprintf("node %#q has several %s, so the port name is required", portAddr.Node, kind),
+			Note:    "The port name can be omitted only when the node has a single port on that side.",
+			Help:    []string{fmt.Sprintf("write the port name: `%s:<port>`", portAddr.Node)},
+			Meta:    &portAddr.Meta,
 		}
 	}
 
@@ -877,7 +879,9 @@ func (a Analyzer) getPortSenderType(
 ) (src.PortAddr, ts.Expr, bool, *compiler.Error) {
 	if senderSidePortAddr.Node == "out" {
 		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: "Component cannot read from self outport",
+			Message: fmt.Sprintf("outport %#q can't be a sender", portAddrText(senderSidePortAddr)),
+			Note:    selfPortDirectionNote + "an outport can only be a receiver.",
+			Help:    []string{fmt.Sprintf("send to it instead: `... -> %s`", portAddrText(senderSidePortAddr))},
 			Meta:    &senderSidePortAddr.Meta,
 		}
 	}

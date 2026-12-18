@@ -148,3 +148,44 @@ func TestNodePortsUsage(t *testing.T) {
 		"connect an outport: `println:res -> ...`",
 	)
 }
+
+func TestConstWithoutTriggerError(t *testing.T) {
+	text := "hi"
+	literal := src.ConnectionSender{Const: &src.Const{Value: src.ConstValue{
+		Message: &src.MsgLiteral{Str: &text},
+	}}}
+	requireError(t, constWithoutTriggerError(literal),
+		"constant `'hi'` is not triggered by a sender",
+		"A constant sends its message endlessly unless a sender triggers it, so it must be chained after a sender.",
+		"trigger it with a signal: `:start -> 'hi' -> ...`",
+	)
+
+	ref := src.ConnectionSender{Const: &src.Const{Value: src.ConstValue{
+		Ref: &core.EntityRef{Name: "greeting"},
+	}}}
+	require.Equal(t, "constant `$greeting` is not triggered by a sender", constWithoutTriggerError(ref).Message)
+}
+
+func TestSelfPortDirectionErrors(t *testing.T) {
+	a := Analyzer{}
+
+	_, _, _, err := a.getPortSenderType( //nolint:dogsled // only the error is under test
+		src.PortAddr{Node: "out", Port: "stop"}, src.Scope{}, src.Interface{}, nil, nil,
+	)
+	requireError(t, err,
+		"outport `:stop` can't be a sender",
+		"A component receives messages through its inports and sends them through its outports, "+
+			"so inside its network an outport can only be a receiver.",
+		"send to it instead: `... -> :stop`",
+	)
+
+	_, _, _, err = a.getReceiverPortType( //nolint:dogsled // only the error is under test
+		src.PortAddr{Node: "in", Port: "start"}, src.Interface{}, nil, nil, src.Scope{},
+	)
+	requireError(t, err,
+		"inport `:start` can't be a receiver",
+		"A component receives messages through its inports and sends them through its outports, "+
+			"so inside its network an inport can only be a sender.",
+		"send from it instead: `:start -> ...`",
+	)
+}
