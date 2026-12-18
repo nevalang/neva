@@ -131,10 +131,8 @@ func (a Analyzer) analyzeSender(
 		// but it's important not to return it, so syntax sugar remains untouched
 		// otherwise desugarer won't be able to properly desugar such port-addresses
 		if err := netNodesUsage(nodesUsage).trackOutportUsage(*resolvedSenderAddr.PortAddr); err != nil {
-			return nil, nil, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &sender.PortAddr.Meta,
-			}
+			err.Meta = &sender.PortAddr.Meta
+			return nil, nil, err
 		}
 
 		return &src.ConnectionSender{
