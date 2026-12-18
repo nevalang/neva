@@ -29,6 +29,13 @@ Follow the [engineering guide](../../AGENTS.md) for repository routing,
 canonical documentation, and validation expectations. Use the matching skill
 for Go, Neva, or review work.
 
+## Pull requests
+
+Keep a pull request to one topic and as small as still makes sense on its own:
+small pull requests get reviewed sooner and more carefully. A big change is
+welcome too; maintainers may ask to split it into a chain of smaller pull
+requests and can help with that.
+
 ## Releasing a new version
 
 Follow these steps to publish a new Nevalang release:
