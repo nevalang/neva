@@ -358,13 +358,13 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		receiverType,
 		scope,
 	); err != nil {
-		return &compiler.Error{
-			Message: fmt.Sprintf(
-				"Incompatible types: %v -> %v: %v",
-				senderPort, receiverPort, err.Error(),
-			),
-			Meta: &connMeta,
-		}
+		return typeMismatchError(err, &mismatchContext{
+			meta:     firstMeta(senderPort.Meta, connMeta),
+			from:     portAddrText(senderPort),
+			to:       portAddrText(receiverPort),
+			fromType: senderType,
+			toType:   receiverType,
+		})
 	}
 
 	if err := netNodesUsage(nodesUsage).trackOutportUsage(senderPort); err != nil {
@@ -1084,28 +1084,30 @@ func (a Analyzer) getSelectorsSenderType(
 	if senderType.Inst != nil {
 		resolvedType, err := a.resolver.ResolveExpr(senderType, scope)
 		if err != nil {
-			return ts.Expr{}, &compiler.Error{
-				Message: fmt.Sprintf("Failed to resolve type: %v", err),
-				Meta:    &selectorMeta,
-			}
+			return ts.Expr{}, typeResolutionError(err, selectorMeta)
 		}
 		senderType = resolvedType
 	}
 
+	curField := selectors[0]
 	if senderType.Lit == nil || senderType.Lit.Struct == nil {
 		return ts.Expr{}, &compiler.Error{
-			Message: fmt.Sprintf("Type not struct: %v", senderType.String()),
+			Message: fmt.Sprintf("can't select field %#q: type %#q is not a struct", curField, typeText(senderType)),
+			Note:    "A field selector reads a field of a struct, so the value before it must be a struct.",
 			Meta:    &selectorMeta,
 		}
 	}
 
-	curField := selectors[0]
 	fieldType, ok := senderType.Lit.Struct[curField]
 	if !ok {
-		return ts.Expr{}, &compiler.Error{
-			Message: fmt.Sprintf("struct field '%v' not found", curField),
+		result := &compiler.Error{
+			Message: fmt.Sprintf("type %#q has no field %#q", typeText(senderType), curField),
 			Meta:    &selectorMeta,
 		}
+		for _, name := range slices.Sorted(maps.Keys(senderType.Lit.Struct)) {
+			result.Help = append(result.Help, fmt.Sprintf("select field %#q instead", name))
+		}
+		return ts.Expr{}, result
 	}
 
 	return a.getSelectorsSenderType(fieldType, selectors[1:], scope, selectorMeta)

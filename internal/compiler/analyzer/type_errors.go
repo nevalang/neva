@@ -245,6 +245,70 @@ func describeIncompatibleArg(result *compiler.Error, cause *ts.Error) {
 	}
 }
 
+// mismatchContext describes one value of a type offered where another type is
+// required, such as a sender and a receiver.
+type mismatchContext struct {
+	fromType    ts.Expr // Type of the value that is offered.
+	toType      ts.Expr // Type that is required.
+	from, to    string  // Source text of the two sides, without quotes.
+	fromNoun    string  // For notes, e.g. "the sender". Defaults to that.
+	toNoun      string  // For notes, e.g. "the receiver". Defaults to that.
+	verb        string  // What is done with the value, e.g. "sent to". Defaults to that.
+	contextNote string  // Sentence appended to the note, for context only the caller knows.
+	meta        core.Meta
+}
+
+// typeMismatchError words a failed compatibility check, such as
+// `'hi'` (`string`) can't be sent to `println:data` (`int`). When err is not a
+// mismatch (for example, a type in it is undefined) it is worded as a type
+// resolution error instead.
+func typeMismatchError(err error, ctx *mismatchContext) *compiler.Error {
+	chain := typeErrorChain(err)
+	if len(chain) == 0 || !isMismatchKind(chain[len(chain)-1].Kind) {
+		return typeResolutionError(err, ctx.meta)
+	}
+
+	fromNoun, toNoun, verb := ctx.fromNoun, ctx.toNoun, ctx.verb
+	if fromNoun == "" {
+		fromNoun = "the sender"
+	}
+	if toNoun == "" {
+		toNoun = "the receiver"
+	}
+	if verb == "" {
+		verb = "sent to"
+	}
+
+	meta := ctx.meta
+	result := &compiler.Error{
+		Meta: &meta,
+		Message: fmt.Sprintf(
+			"%#q (%#q) can't be %s %#q (%#q)",
+			ctx.from, typeText(ctx.fromType), verb, ctx.to, typeText(ctx.toType),
+		),
+	}
+
+	if detail := mismatchDetail(chain, fromNoun, toNoun); detail != "" {
+		result.Note = upperFirst(detail) + "."
+	}
+	if ctx.contextNote != "" {
+		result.Note = strings.TrimSpace(result.Note + " " + ctx.contextNote)
+	}
+
+	return result
+}
+
+func isMismatchKind(kind ts.ErrorKind) bool {
+	switch kind { //nolint:exhaustive // Only mismatch kinds matter here.
+	case ts.ErrDiffKinds, ts.ErrDiffRefs, ts.ErrArgsCount, ts.ErrArgNotSubtype,
+		ts.ErrStructLen, ts.ErrStructField, ts.ErrStructNoField, ts.ErrUnionArg,
+		ts.ErrUnionsLen, ts.ErrUnionTagNotFound, ts.ErrUnionTagPayload,
+		ts.ErrUnions, ts.ErrDiffLitTypes:
+		return true
+	}
+	return false
+}
+
 // mismatchStep is one level between the compared types and the place where
 // they differ: a struct field, a union tag, or a type argument.
 type mismatchStep struct {
