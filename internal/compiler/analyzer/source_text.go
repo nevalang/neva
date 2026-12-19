@@ -101,7 +101,7 @@ func senderText(sender *src.ConnectionSender) string {
 	case sender.Const != nil && sender.Const.Value.Message != nil && sender.Const.Value.Message.Meta.Text != "":
 		return sender.Const.Value.Message.Meta.Text
 	case sender.Const != nil && sender.Const.Value.Ref != nil:
-		return sender.Const.Value.Ref.String()
+		return "$" + sender.Const.Value.Ref.String()
 	case sender.PortAddr != nil:
 		return portAddrText(sender.PortAddr) + selectorsText(sender.StructSelector)
 	}

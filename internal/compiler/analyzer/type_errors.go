@@ -226,11 +226,13 @@ func isMismatchKind(kind ts.ErrorKind) bool {
 }
 
 // mismatchStep is one level between the compared types and the place where
-// they differ: a struct field, a union tag, or a type argument.
+// they differ: a struct field, a union tag, or a type argument of a base type
+// such as `list`, whose name is in baseType.
 type mismatchStep struct {
-	name    string
-	isField bool
-	isTag   bool
+	name     string
+	baseType string
+	isField  bool
+	isTag    bool
 }
 
 // mismatchPath collects the levels the checker descended through, outermost first.
@@ -243,7 +245,7 @@ func mismatchPath(wrappers []*ts.Error) []mismatchStep {
 		case ts.ErrUnions:
 			path = append(path, mismatchStep{name: step.Name, isTag: true})
 		case ts.ErrArgNotSubtype:
-			path = append(path, mismatchStep{})
+			path = append(path, mismatchStep{baseType: step.Name})
 		}
 	}
 	return path
@@ -266,12 +268,26 @@ func describePath(path []mismatchStep) string {
 			parts = append(parts, fmt.Sprintf("tag %#q", step.name))
 			idx++
 		default:
-			parts = append(parts, "the type argument")
+			parts = append(parts, typeArgumentPart(step.baseType))
 			idx++
 		}
 	}
 	slices.Reverse(parts)
 	return strings.Join(parts, " of ")
+}
+
+// typeArgumentPart names a type argument the way users think of it: the
+// elements of a list, the values of a dict, or a type argument otherwise.
+func typeArgumentPart(baseType string) string {
+	switch baseType {
+	case "list":
+		return "the list elements"
+	case "dict":
+		return "the dict values"
+	case "":
+		return "the type argument"
+	}
+	return fmt.Sprintf("the type argument of %#q", baseType)
 }
 
 // mismatchDetail explains the deepest reason of a compatibility failure in one

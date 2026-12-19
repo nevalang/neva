@@ -36,7 +36,7 @@ const (
 	ErrDiffKinds        ErrorKind = iota + 32
 	ErrDiffRefs                   // Got, Want.
 	ErrArgsCount                  // GotCount, WantCount.
-	ErrArgNotSubtype              // Got, Want: the type arguments.
+	ErrArgNotSubtype              // Got, Want: the type arguments; Name: the base type, e.g. list.
 	ErrStructLen                  // GotCount, WantCount.
 	ErrStructField                // Name: the field.
 	ErrStructNoField              // Name: the missing field.
