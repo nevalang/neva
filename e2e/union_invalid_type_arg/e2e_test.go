@@ -12,7 +12,7 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:2:18: error: type argument `int` of `Union` is not a union type\n"+
-			"  note: `Union<T>` wraps a value in one of the tags of the union type `T`.",
+		"main/main.neva:2:18: error: type argument `int` of component `Union` is not a union type\n"+
+			"  note: `Union<T>` wraps a value in one of the tags of the union type `T`, so `T` must be a union type.",
 	)
 }

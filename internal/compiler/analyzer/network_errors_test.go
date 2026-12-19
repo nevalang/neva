@@ -25,9 +25,9 @@ func TestPortUsedTwice(t *testing.T) {
 	usage := netNodesUsage{}
 
 	sender := src.PortAddr{Node: "in", Port: "start", Meta: metaAt(1)}
-	require.Nil(t, usage.trackOutportUsage(sender))
+	require.Nil(t, usage.trackOutportUsage(&sender))
 	sender.Meta = metaAt(2)
-	err := usage.trackOutportUsage(sender)
+	err := usage.trackOutportUsage(&sender)
 	requireError(t, err,
 		"inport `:start` is used twice",
 		"Every port can be used only once in a network.",
@@ -36,8 +36,8 @@ func TestPortUsedTwice(t *testing.T) {
 	require.Equal(t, 2, err.Meta.Start.Line)
 
 	receiver := src.PortAddr{Node: "println", Port: "data", Meta: metaAt(3)}
-	require.Nil(t, usage.trackInportUsage(receiver))
-	err = usage.trackInportUsage(receiver)
+	require.Nil(t, usage.trackInportUsage(&receiver))
+	err = usage.trackInportUsage(&receiver)
 	requireError(t, err,
 		"inport `println:data` is used twice",
 		"Every port can be used only once in a network.",
@@ -48,11 +48,11 @@ func TestPortUsedTwice(t *testing.T) {
 func TestArraySlotUsedTwiceAndMixedWithBypass(t *testing.T) {
 	usage := netNodesUsage{}
 
-	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(0))}))
-	err := usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(0))})
+	require.Nil(t, usage.trackInportUsage(&src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(0))}))
+	err := usage.trackInportUsage(&src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(0))})
 	require.Equal(t, "inport `fan:data[0]` is used twice", err.Message)
 
-	err = usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(src.ArrayBypassIdx)})
+	err = usage.trackInportUsage(&src.PortAddr{Node: "fan", Port: "data", Idx: new(src.ArrayBypassIdx)})
 	requireError(t, err,
 		"array inport `fan:data` is used both with `[*]` and with a slot index",
 		"Array-bypass `[*]` takes all slots of an array port, so the same port can't also be used by slot.",
@@ -63,8 +63,8 @@ func TestArraySlotUsedTwiceAndMixedWithBypass(t *testing.T) {
 
 func TestArraySlotHolePointsAtNextUsedSlot(t *testing.T) {
 	usage := netNodesUsage{}
-	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "printf", Port: "args", Idx: new(uint8(0)), Meta: metaAt(5)}))
-	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "printf", Port: "args", Idx: new(uint8(3)), Meta: metaAt(7)}))
+	require.Nil(t, usage.trackInportUsage(&src.PortAddr{Node: "printf", Port: "args", Idx: new(uint8(0)), Meta: metaAt(5)}))
+	require.Nil(t, usage.trackInportUsage(&src.PortAddr{Node: "printf", Port: "args", Idx: new(uint8(3)), Meta: metaAt(7)}))
 
 	err := checkArraySlotsUsage(usage, nil)
 	requireError(t, err,
@@ -75,7 +75,7 @@ func TestArraySlotHolePointsAtNextUsedSlot(t *testing.T) {
 	require.Equal(t, 7, err.Meta.Start.Line)
 
 	usage = netNodesUsage{}
-	require.Nil(t, usage.trackOutportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(2)), Meta: metaAt(9)}))
+	require.Nil(t, usage.trackOutportUsage(&src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(2)), Meta: metaAt(9)}))
 	err = checkArraySlotsUsage(usage, nil)
 	requireError(t, err,
 		"slot 0 of array outport `fan:data` is not connected",
@@ -93,7 +93,7 @@ func TestUnusedSelfPorts(t *testing.T) {
 	usage := map[string]netNodeUsage{"in": newNetNodeUsage(), "out": newNetNodeUsage()}
 	usage["in"].Out["data"] = nil
 
-	err := checkSelfInportsUsage(iface, usage)
+	err := checkSelfInportsUsage(&iface, usage)
 	requireError(t, err,
 		"inport `:extra` is not used",
 		"Every inport of a component must be used in its network.",
@@ -102,7 +102,7 @@ func TestUnusedSelfPorts(t *testing.T) {
 	require.Equal(t, 3, err.Meta.Start.Line)
 
 	usage["out"].In["res"] = nil
-	err = checkSelfOutportsUsage(iface, false, usage)
+	err = checkSelfOutportsUsage(&iface, false, usage)
 	requireError(t, err,
 		"outport `:err` is not connected",
 		"Neva doesn't allow dropping errors: every `:err` outport must be handled.",
@@ -111,10 +111,10 @@ func TestUnusedSelfPorts(t *testing.T) {
 	)
 	require.Equal(t, 4, err.Meta.Start.Line)
 
-	require.Nil(t, checkSelfOutportsUsage(iface, true, usage))
+	require.Nil(t, checkSelfOutportsUsage(&iface, true, usage))
 
 	delete(usage["out"].In, "res")
-	err = checkSelfOutportsUsage(iface, true, usage)
+	err = checkSelfOutportsUsage(&iface, true, usage)
 	requireError(t, err,
 		"outport `:res` is not connected",
 		"Every outport of a component must receive messages from its network.",
@@ -134,7 +134,7 @@ func TestNodePortsUsage(t *testing.T) {
 	withoutErr := src.Interface{}
 
 	usage := map[string]netNodeUsage{}
-	err := checkNodesPortsUsage(withErr, nodesIfaces, usage, nodes)
+	err := checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes)
 	requireError(t, err,
 		"node `println` is not connected",
 		"Every node must be used in the network.",
@@ -144,7 +144,7 @@ func TestNodePortsUsage(t *testing.T) {
 	require.Equal(t, 6, err.Meta.Start.Line)
 
 	usage["println"] = newNetNodeUsage()
-	err = checkNodesPortsUsage(withErr, nodesIfaces, usage, nodes)
+	err = checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes)
 	requireError(t, err,
 		"inport `println:data` is not connected",
 		"Every inport of a node must receive messages from a sender.",
@@ -152,7 +152,7 @@ func TestNodePortsUsage(t *testing.T) {
 	)
 
 	usage["println"].In["data"] = nil
-	err = checkNodesPortsUsage(withErr, nodesIfaces, usage, nodes)
+	err = checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes)
 	requireError(t, err,
 		"outport `println:err` is not connected",
 		"Neva doesn't allow dropping errors: every `:err` outport must be handled.",
@@ -161,11 +161,11 @@ func TestNodePortsUsage(t *testing.T) {
 	)
 
 	// The parent has no `:err`, so `?` is not a fix.
-	err = checkNodesPortsUsage(withoutErr, nodesIfaces, usage, nodes)
+	err = checkNodesPortsUsage(&withoutErr, nodesIfaces, usage, nodes)
 	require.Equal(t, []string{"connect it: `println:err -> ...`"}, err.Help)
 
 	nodes["println"] = src.Node{Meta: metaAt(6), ErrGuard: true}
-	err = checkNodesPortsUsage(withErr, nodesIfaces, usage, nodes)
+	err = checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes)
 	requireError(t, err,
 		"no outport of node `println` is connected",
 		"At least one outport of every node must be connected, otherwise its result is dropped.",
@@ -175,7 +175,7 @@ func TestNodePortsUsage(t *testing.T) {
 
 func TestIndexErrors(t *testing.T) {
 	addr := src.PortAddr{Node: "println", Port: "data", Idx: new(uint8(0)), Meta: metaAt(4)}
-	err := nonArrayPortIndexError(addr)
+	err := nonArrayPortIndexError(&addr)
 	requireError(t, err,
 		"port `println:data` is not an array port and can't be indexed",
 		"Only array ports have slots, so only they can be written with an index like `[0]`.",
@@ -184,12 +184,12 @@ func TestIndexErrors(t *testing.T) {
 	require.Equal(t, 4, err.Meta.Start.Line)
 
 	addr.Idx = nil
-	requireError(t, missingSlotIndexError(addr, false),
+	requireError(t, missingSlotIndexError(&addr, false),
 		"array inport `println:data` is used without a slot",
 		"An array port has several slots, so every use of it must name one, like `[0]`.",
 		"write the slot: `println:data[0]`",
 	)
-	requireError(t, missingSlotIndexError(addr, true),
+	requireError(t, missingSlotIndexError(&addr, true),
 		"array outport `println:data` is used without a slot",
 		"An array port has several slots, so every use of it must name one, like `[0]`.",
 		"write the slot: `println:data[0]`",
@@ -201,7 +201,7 @@ func TestConstWithoutTriggerError(t *testing.T) {
 	literal := src.ConnectionSender{Const: &src.Const{Value: src.ConstValue{
 		Message: &src.MsgLiteral{Str: &text},
 	}}}
-	requireError(t, constWithoutTriggerError(literal),
+	requireError(t, constWithoutTriggerError(&literal),
 		"constant `'hi'` is not triggered by a sender",
 		"A constant sends its message endlessly unless a sender triggers it, so it must be chained after a sender.",
 		"trigger it with a signal: `:start -> 'hi' -> ...`",
@@ -210,7 +210,7 @@ func TestConstWithoutTriggerError(t *testing.T) {
 	ref := src.ConnectionSender{Const: &src.Const{Value: src.ConstValue{
 		Ref: &core.EntityRef{Name: "greeting"},
 	}}}
-	require.Equal(t, "constant `$greeting` is not triggered by a sender", constWithoutTriggerError(ref).Message)
+	require.Equal(t, "constant `$greeting` is not triggered by a sender", constWithoutTriggerError(&ref).Message)
 }
 
 func TestSelfPortDirectionErrors(t *testing.T) {

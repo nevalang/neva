@@ -53,6 +53,21 @@ func TestSimilarNameHelp(t *testing.T) {
 	require.Nil(t, similarNameHelp("node", "zzz", []string{"println"}))
 }
 
+func TestSimilarOrListHelp(t *testing.T) {
+	tags := []string{"Fri", "Mon", "Tue"}
+	require.Equal(
+		t,
+		[]string{"a tag with a similar name exists: `Mon`"},
+		similarOrListHelp("tag", "Mn", tags),
+	)
+	require.Equal(
+		t,
+		[]string{"use one of the tags: `Fri`, `Mon`, `Tue`"},
+		similarOrListHelp("tag", "Wednesday", tags),
+	)
+	require.Nil(t, similarOrListHelp("field", "age", nil))
+}
+
 // namesTestScope builds a main package that imports package `lib` from the same module.
 func namesTestScope(t *testing.T) src.Scope {
 	t.Helper()

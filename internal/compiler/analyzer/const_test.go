@@ -30,7 +30,8 @@ func TestAnalyzeConstBytesLiteralRejected(t *testing.T) {
 	}, scope)
 
 	require.NotNil(t, err)
-	require.Equal(t, "constants of type `bytes` are not supported", err.Message)
+	require.Equal(t, "type `bytes` can't be the type of a constant", err.Message)
+	require.Equal(t, "Bytes have no literal syntax, so a constant can't hold them.", err.Note)
 }
 
 func TestAnalyzeConstStringLiteralAllowed(t *testing.T) {

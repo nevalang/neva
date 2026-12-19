@@ -263,7 +263,7 @@ func (r Resolver) resolveInstExpr(
 	frame map[string]Def,
 	trace *Trace,
 ) (Expr, error) {
-	def, scopeWhereDefFound, err := r.getDef(expr.Inst.Ref, expr.Meta, frame, scope)
+	def, scopeWhereDefFound, err := r.getDef(expr.Inst.Ref, &expr.Meta, frame, scope)
 	if err != nil {
 		return Expr{}, err
 	}
@@ -369,8 +369,7 @@ func (r Resolver) resolveInstBaseOrBody(
 func (Resolver) getDef(
 	//nolint:gocritic // EntityRef is a value object used as a scope lookup key.
 	ref core.EntityRef,
-	//nolint:gocritic // Meta is a small value object throughout the type system.
-	exprMeta core.Meta, // Used when the reference itself has no location.
+	exprMeta *core.Meta, // Used when the reference itself has no location.
 	frame map[string]Def,
 	scope Scope,
 ) (Def, Scope, error) {
@@ -390,7 +389,7 @@ func (Resolver) getDef(
 	if err != nil {
 		meta := ref.Meta
 		if meta.Start.Line == 0 {
-			meta = exprMeta
+			meta = *exprMeta
 		}
 		return Def{}, nil, &Error{Kind: ErrScope, Name: strRef, Meta: meta, Cause: err}
 	}

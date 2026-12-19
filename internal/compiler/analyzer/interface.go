@@ -24,7 +24,7 @@ func (a Analyzer) analyzeInterface(
 	scope src.Scope,
 	params analyzeInterfaceParams,
 ) (src.Interface, *compiler.Error) {
-	resolvedParams, err := a.analyzeTypeParams(iface.TypeParams.Params, scope, iface.Meta)
+	resolvedParams, err := a.analyzeTypeParams(iface.TypeParams.Params, scope, &iface.Meta)
 	if err != nil {
 		return src.Interface{}, err
 	}
