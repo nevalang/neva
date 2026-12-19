@@ -374,7 +374,7 @@ func (a Analyzer) getReceiverPortType(
 		outport, ok := outports[receiverSide.Port]
 		if !ok {
 			return src.PortAddr{}, ts.Expr{}, false, unknownPortError(
-				receiverSide, "this component", "outport", outports,
+				&receiverSide, "this component", "outport", outports,
 			)
 		}
 
@@ -418,12 +418,12 @@ func (a Analyzer) getNodeInportType(
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	node, ok := nodes[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr, nodes)
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(&portAddr, nodes)
 	}
 
 	nodeIface, ok := nodesIfaces[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr, nodes)
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(&portAddr, nodes)
 	}
 
 	resolvedPortAddr, resolvedInportType, isArray, err := a.getResolvedPortType(

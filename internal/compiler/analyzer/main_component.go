@@ -99,7 +99,7 @@ func (Analyzer) analyzeMainComponentNodes(
 	for _, nodeName := range keysBySourceOrder(nodes, metaOfNode) {
 		node := nodes[nodeName]
 		if _, err := scope.GetComponent(node.EntityRef); err != nil {
-			return entityLookupError(err, node.EntityRef, "component", src.ComponentEntity)
+			return entityLookupError(err, &node.EntityRef, "component", src.ComponentEntity)
 		}
 	}
 	return nil

@@ -126,7 +126,7 @@ func entityKindWord(kind src.EntityKind) string {
 // entities of the given kinds, or all kinds when none is given.
 func entityLookupError(
 	err error,
-	ref core.EntityRef, //nolint:gocritic // value is read-only here.
+	ref *core.EntityRef,
 	usage string,
 	wantKinds ...src.EntityKind,
 ) *compiler.Error {
@@ -218,7 +218,7 @@ func containsKind(kinds []src.EntityKind, kind src.EntityKind) bool {
 }
 
 // unknownNodeError reports a port address whose node is not declared.
-func unknownNodeError(portAddr src.PortAddr, nodes map[string]src.Node) *compiler.Error { //nolint:gocritic // read-only.
+func unknownNodeError(portAddr *src.PortAddr, nodes map[string]src.Node) *compiler.Error {
 	meta := portAddrNodeMeta(portAddr)
 	return &compiler.Error{
 		Message: fmt.Sprintf("node %#q is not defined", portAddr.Node),
@@ -231,7 +231,7 @@ func unknownNodeError(portAddr src.PortAddr, nodes map[string]src.Node) *compile
 // owner is where the port was looked up, such as "node `println`" or "this component".
 // kindWord is "inport" or "outport".
 func unknownPortError(
-	portAddr src.PortAddr, //nolint:gocritic // read-only.
+	portAddr *src.PortAddr,
 	owner, kindWord string,
 	ports map[string]src.Port,
 ) *compiler.Error {
@@ -245,27 +245,28 @@ func unknownPortError(
 
 // subMeta returns the meta of a token inside meta's single-line text, given as
 // a rune offset and length. The original meta is returned when the text is unknown.
-func subMeta(meta core.Meta, offset, length int) core.Meta { //nolint:gocritic // value copy is intended.
+func subMeta(meta *core.Meta, offset, length int) core.Meta {
 	if meta.Text == "" || meta.Start.Line == 0 {
-		return meta
+		return *meta
 	}
+	sub := *meta
 	start := meta.Start
 	start.Column += offset
 	stop := start
 	stop.Column += length
-	meta.Start = start
-	meta.Stop = stop
-	return meta
+	sub.Start = start
+	sub.Stop = stop
+	return sub
 }
 
-func entityRefPkgMeta(ref core.EntityRef) core.Meta { //nolint:gocritic // read-only.
+func entityRefPkgMeta(ref *core.EntityRef) core.Meta {
 	if ref.Pkg == "" || !strings.HasPrefix(ref.Meta.Text, ref.Pkg+".") {
 		return ref.Meta
 	}
-	return subMeta(ref.Meta, 0, utf8.RuneCountInString(ref.Pkg))
+	return subMeta(&ref.Meta, 0, utf8.RuneCountInString(ref.Pkg))
 }
 
-func entityRefNameMeta(ref core.EntityRef) core.Meta { //nolint:gocritic // read-only.
+func entityRefNameMeta(ref *core.EntityRef) core.Meta {
 	if ref.Meta.Text != ref.String() {
 		return ref.Meta
 	}
@@ -273,21 +274,21 @@ func entityRefNameMeta(ref core.EntityRef) core.Meta { //nolint:gocritic // read
 	if ref.Pkg != "" {
 		offset = utf8.RuneCountInString(ref.Pkg) + 1
 	}
-	return subMeta(ref.Meta, offset, utf8.RuneCountInString(ref.Name))
+	return subMeta(&ref.Meta, offset, utf8.RuneCountInString(ref.Name))
 }
 
-func portAddrNodeMeta(portAddr src.PortAddr) core.Meta { //nolint:gocritic // read-only.
+func portAddrNodeMeta(portAddr *src.PortAddr) core.Meta {
 	if !strings.HasPrefix(portAddr.Meta.Text, portAddr.Node) {
 		return portAddr.Meta
 	}
-	return subMeta(portAddr.Meta, 0, utf8.RuneCountInString(portAddr.Node))
+	return subMeta(&portAddr.Meta, 0, utf8.RuneCountInString(portAddr.Node))
 }
 
-func portAddrPortMeta(portAddr src.PortAddr) core.Meta { //nolint:gocritic // read-only.
+func portAddrPortMeta(portAddr *src.PortAddr) core.Meta {
 	text := portAddr.Meta.Text
 	colon := strings.Index(text, ":")
 	if colon < 0 || !strings.HasPrefix(text[colon+1:], portAddr.Port) {
 		return portAddr.Meta
 	}
-	return subMeta(portAddr.Meta, utf8.RuneCountInString(text[:colon+1]), utf8.RuneCountInString(portAddr.Port))
+	return subMeta(&portAddr.Meta, utf8.RuneCountInString(text[:colon+1]), utf8.RuneCountInString(portAddr.Port))
 }

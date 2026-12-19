@@ -186,7 +186,7 @@ func TestEntityLookupError(t *testing.T) {
 			_, _, err := scope.Entity(tt.ref)
 			require.Error(t, err)
 
-			got := entityLookupError(err, tt.ref, tt.usage, tt.wantKinds...)
+			got := entityLookupError(err, &tt.ref, tt.usage, tt.wantKinds...)
 			require.Equal(t, tt.wantMsg, got.Message)
 			require.Equal(t, tt.wantNote, got.Note)
 			require.Equal(t, tt.wantHelp, got.Help)
@@ -230,13 +230,13 @@ func TestUnknownNodeAndPortErrors(t *testing.T) {
 		Meta: core.Meta{Text: "printl:dat", Start: core.Position{Line: 5, Column: 18}},
 	}
 
-	nodeErr := unknownNodeError(addr, map[string]src.Node{"println": {}, "other": {}})
+	nodeErr := unknownNodeError(&addr, map[string]src.Node{"println": {}, "other": {}})
 	require.Equal(t, "node `printl` is not defined", nodeErr.Message)
 	require.Equal(t, []string{"a node with a similar name exists: `println`"}, nodeErr.Help)
 	require.Equal(t, 18, nodeErr.Meta.Start.Column)
 
 	ports := map[string]src.Port{"data": {}, "err": {}}
-	portErr := unknownPortError(addr, "node `println`", "inport", ports)
+	portErr := unknownPortError(&addr, "node `println`", "inport", ports)
 	require.Equal(t, "node `println` has no inport `dat`", portErr.Message)
 	require.Equal(t, []string{"an inport with a similar name exists: `data`"}, portErr.Help)
 	require.Equal(t, 25, portErr.Meta.Start.Column) // after `printl:`
@@ -246,7 +246,7 @@ func TestUnknownNodeAndPortErrors(t *testing.T) {
 		Port: "strt",
 		Meta: core.Meta{Text: ":strt", Start: core.Position{Line: 5, Column: 1}},
 	}
-	selfErr := unknownPortError(selfAddr, "this component", "inport", map[string]src.Port{"start": {}})
+	selfErr := unknownPortError(&selfAddr, "this component", "inport", map[string]src.Port{"start": {}})
 	require.Equal(t, "this component has no inport `strt`", selfErr.Message)
 	require.Equal(t, 2, selfErr.Meta.Start.Column)
 }

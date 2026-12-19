@@ -121,7 +121,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 	nodeEntity, location, err := scope.Entity(node.EntityRef)
 	if err != nil {
 		return src.Node{}, foundInterface{}, entityLookupError(
-			err, node.EntityRef, "component", src.ComponentEntity, src.InterfaceEntity,
+			err, &node.EntityRef, "component", src.ComponentEntity, src.InterfaceEntity,
 		)
 	}
 
@@ -140,7 +140,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 			Message: fmt.Sprintf("node of interface %#q uses `#bind`", node.EntityRef.String()),
 			Note:    "`#bind` works only with a component that uses `#extern`, not with an interface.",
 			Help:    []string{"remove `#bind` from the node"},
-			Meta:    bindMeta(&node),
+			Meta:    getBindDirectiveMeta(&node),
 		}
 	}
 
@@ -351,7 +351,7 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 			Message: fmt.Sprintf("node of component %#q uses `#bind`", node.EntityRef.String()),
 			Note:    "`#bind` works only with a component that uses `#extern`.",
 			Help:    []string{"remove `#bind` from the node"},
-			Meta:    bindMeta(&node),
+			Meta:    getBindDirectiveMeta(&node),
 		}
 	}
 	if hasBind && version.Directives.Has(src.DirectiveKindBindType) {
@@ -1614,8 +1614,8 @@ func (a Analyzer) resolvePortName(
 //nolint:gocritic // value receiver mirrors map value type used by keysBySourceOrder.
 func metaOfNode(n src.Node) core.Meta { return n.Meta }
 
-// bindMeta points at the `#bind` directive of the node, or at the node itself.
-func bindMeta(node *src.Node) *core.Meta {
+// getBindDirectiveMeta points at the `#bind` directive of the node, or at the node itself.
+func getBindDirectiveMeta(node *src.Node) *core.Meta {
 	if directive, ok := node.Directives.Find(src.DirectiveKindBind); ok {
 		return &directive.Meta
 	}
