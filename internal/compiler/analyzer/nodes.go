@@ -159,7 +159,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		scope,
 	)
 	if err != nil {
-		return src.Node{}, foundInterface{}, typeResolutionError(err, node.Meta)
+		return src.Node{}, foundInterface{}, typeResolutionError(err, &node.Meta)
 	}
 
 	// Now when we have frame made of parent type parameters constraints
@@ -171,7 +171,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		scope,
 	)
 	if err != nil {
-		return src.Node{}, foundInterface{}, typeResolutionError(err, node.Meta)
+		return src.Node{}, foundInterface{}, typeResolutionError(err, &node.Meta)
 	}
 
 	var (
@@ -235,7 +235,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 	if a.isUnionNode(node) {
 		firstResolvedNodeArg := resolvedNodeArgs[0]
 		if firstResolvedNodeArg.Lit == nil || firstResolvedNodeArg.Lit.Union == nil {
-			return src.Node{}, foundInterface{}, unionTypeArgError(node, firstResolvedNodeArg)
+			return src.Node{}, foundInterface{}, unionTypeArgError(&node, &firstResolvedNodeArg)
 		}
 	}
 
@@ -384,7 +384,7 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 
 	resolvedTypeParamConstr, err := a.resolver.ResolveExpr(versionIface.TypeParams.Params[0].Constr, scope)
 	if err != nil {
-		return src.Interface{}, nil, typeResolutionError(err, *entity.Meta())
+		return src.Interface{}, nil, typeResolutionError(err, entity.Meta())
 	}
 
 	if resolvedTypeParamConstr.Lit == nil || resolvedTypeParamConstr.Lit.Struct == nil {
@@ -403,7 +403,8 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 
 	resolvedNodeArg, err := a.resolver.ResolveExpr(resolvedNodeArgs[0], scope)
 	if err != nil {
-		return src.Interface{}, nil, typeResolutionError(err, firstMeta(node.Meta, *entity.Meta()))
+		fallback := firstMeta(node.Meta, *entity.Meta())
+		return src.Interface{}, nil, typeResolutionError(err, &fallback)
 	}
 
 	if resolvedNodeArg.Lit == nil || resolvedNodeArg.Lit.Struct == nil {
@@ -1258,7 +1259,7 @@ func (a Analyzer) getPossibleSenderTypes( //nolint:cyclop,funlen,gocognit,lll //
 			)
 			//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 			for _, headType := range headTypes {
-				resolvedSelectorType, err := a.getSelectorsSenderType(headType, sender.StructSelector, scope, sender.Meta)
+				resolvedSelectorType, err := a.getSelectorsSenderType(headType, sender.StructSelector, scope, &sender.Meta)
 				if err != nil {
 					continue
 				}

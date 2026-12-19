@@ -38,15 +38,13 @@ func typeErrorChain(err error) []*ts.Error {
 
 // bestMeta picks the most specific known location among chain[:upTo+1],
 // preferring errors closer to the failure, and falls back to the given one.
-//
-//nolint:gocritic // Meta is a small value object throughout the analyzer.
-func bestMeta(chain []*ts.Error, upTo int, fallback core.Meta) core.Meta {
+func bestMeta(chain []*ts.Error, upTo int, fallback *core.Meta) core.Meta {
 	for i := upTo; i >= 0; i-- {
-		if hasMeta(chain[i].Meta) {
+		if hasMeta(&chain[i].Meta) {
 			return chain[i].Meta
 		}
 	}
-	return fallback
+	return *fallback
 }
 
 // typeResolutionError words a failure to resolve a type expression: an
@@ -54,9 +52,7 @@ func bestMeta(chain []*ts.Error, upTo int, fallback core.Meta) core.Meta {
 // parameter doesn't accept, or a recursive definition. The location is the most
 // specific expression the type system reported, or fallback when it reported
 // none.
-//
-//nolint:gocritic // Meta is a small value object throughout the analyzer.
-func typeResolutionError(err error, fallback core.Meta) *compiler.Error {
+func typeResolutionError(err error, fallback *core.Meta) *compiler.Error {
 	chain := typeErrorChain(err)
 
 	// The most specific resolution failure wins. Mismatch kinds below it only
@@ -74,7 +70,7 @@ func typeResolutionError(err error, fallback core.Meta) *compiler.Error {
 	meta := bestMeta(chain, picked, fallback)
 	result := &compiler.Error{Meta: &meta}
 	if !describeResolutionFailure(result, chain, picked) {
-		return internalTypeError(meta, "invalid type expression: %v", err)
+		return internalTypeError(&meta, "invalid type expression: %v", err)
 	}
 	return result
 }
@@ -124,11 +120,10 @@ func describeDuplicateParam(result *compiler.Error, outer []*ts.Error, cause *ts
 	result.Note = "Type parameter names must be unique within one type."
 }
 
-//nolint:gocritic // Meta is a small value object throughout the analyzer.
-func internalTypeError(meta core.Meta, format string, args ...any) *compiler.Error {
+func internalTypeError(meta *core.Meta, format string, args ...any) *compiler.Error {
 	result := compiler.NewInternalError(format, args...)
 	if hasMeta(meta) {
-		result.Meta = &meta
+		result.Meta = meta
 	}
 	return result
 }
@@ -186,7 +181,7 @@ type mismatchContext struct {
 func typeMismatchError(err error, ctx *mismatchContext) *compiler.Error {
 	chain := typeErrorChain(err)
 	if len(chain) == 0 || !isMismatchKind(chain[len(chain)-1].Kind) {
-		return typeResolutionError(err, ctx.meta)
+		return typeResolutionError(err, &ctx.meta)
 	}
 
 	fromNoun, toNoun, verb := ctx.fromNoun, ctx.toNoun, ctx.verb
@@ -205,7 +200,7 @@ func typeMismatchError(err error, ctx *mismatchContext) *compiler.Error {
 		Meta: &meta,
 		Message: fmt.Sprintf(
 			"%#q (%#q) can't be %s %#q (%#q)",
-			ctx.from, typeText(ctx.fromType), verb, ctx.to, typeText(ctx.toType),
+			ctx.from, typeText(&ctx.fromType), verb, ctx.to, typeText(&ctx.toType),
 		),
 	}
 
@@ -393,7 +388,7 @@ func nodeTypeArgsError(err error, entityKind src.EntityKind, node *src.Node, par
 		}
 	}
 
-	return typeResolutionError(err, fallback)
+	return typeResolutionError(err, &fallback)
 }
 
 // nodeTypeArgsCountError words a node that gives too few or too many type arguments.
