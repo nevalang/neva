@@ -59,7 +59,7 @@ func (r Terminator) shouldTerminate(cur Trace, scope Scope, swapChecks int) (boo
 		if def, _, err := scope.GetType(cur.cur); err == nil && def.BodyExpr == nil {
 			return false, nil
 		}
-		return false, &Error{Kind: ErrDirectRecursion, Name: cur.String()}
+		return false, &Error{Kind: ErrDirectRecursion, Name: cur.cur.String()}
 	}
 
 	// A repeated reference is valid only when the path back to it crosses a
@@ -99,15 +99,15 @@ func (r Terminator) shouldTerminate(cur Trace, scope Scope, swapChecks int) (boo
 		)
 		if err != nil {
 			if errors.Is(err, ErrCounter) || errors.Is(err, ErrIndirectRecursion) {
-				return false, &Error{Kind: ErrIndirectRecursion, Name: cur.String()}
+				return false, &Error{Kind: ErrIndirectRecursion, Name: cur.cur.String()}
 			}
-			return false, &Error{Kind: ErrSwapRun, Name: cur.String(), Cause: err}
+			return false, &Error{Kind: ErrSwapRun, Name: cur.cur.String(), Cause: err}
 		}
 		if swappedTerminates {
 			return true, nil
 		}
 
-		return false, &Error{Kind: ErrUnclassifiedRecursion, Name: cur.String()}
+		return false, &Error{Kind: ErrUnclassifiedRecursion, Name: cur.cur.String()}
 	}
 
 	return false, nil

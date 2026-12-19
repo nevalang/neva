@@ -44,7 +44,9 @@ func TestValidateFileImports(t *testing.T) {
 				return
 			}
 			require.NotNil(t, err)
-			require.Equal(t, builtinImportMessage, err.Message)
+			require.Equal(t, "package `builtin` is imported explicitly", err.Message)
+			require.Equal(t, builtinImportNote, err.Note)
+			require.Equal(t, []string{"remove `builtin` from the imports"}, err.Help)
 		})
 	}
 }

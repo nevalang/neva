@@ -81,7 +81,13 @@ func (s Scope) GetConst(entityRef core.EntityRef) (Const, core.Location, error) 
 	}
 
 	if entity.Kind != ConstEntity {
-		return Const{}, core.Location{}, fmt.Errorf("entity is not a constant: %v", entity.Kind)
+		return Const{}, core.Location{}, &LookupError{
+			Kind:     LookupWrongKind,
+			Name:     entityRef.Name,
+			Pkg:      entityRef.Pkg,
+			Found:    entity.Kind,
+			Expected: ConstEntity,
+		}
 	}
 
 	return entity.Const, loc, nil
@@ -98,7 +104,13 @@ func (s Scope) GetComponent(entityRef core.EntityRef) ([]Component, error) { //n
 	}
 
 	if entity.Kind != ComponentEntity {
-		return nil, fmt.Errorf("entity is not a component: %v", entity.Kind)
+		return nil, &LookupError{
+			Kind:     LookupWrongKind,
+			Name:     entityRef.Name,
+			Pkg:      entityRef.Pkg,
+			Found:    entity.Kind,
+			Expected: ComponentEntity,
+		}
 	}
 
 	return entity.Component, nil
@@ -130,25 +142,7 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 			}, nil
 		}
 
-		stdModRef := core.ModuleRef{Path: "std", Version: pkg.Version}
-		stdMod, ok := s.build.Modules[stdModRef]
-		if !ok {
-			return Entity{}, core.Location{}, fmt.Errorf("std module not found: %v", stdModRef)
-		}
-
-		entity, fileName, err := stdMod.Entity(core.EntityRef{
-			Pkg:  "builtin",
-			Name: entityRef.Name,
-		})
-		if err != nil {
-			return Entity{}, core.Location{}, err
-		}
-
-		return entity, core.Location{
-			ModRef:   stdModRef,
-			Package:  "builtin",
-			Filename: fileName,
-		}, nil
+		return builtinEntity(s.build.Modules, entityRef.Name, curPkg)
 	}
 
 	curFile, ok := curPkg[s.loc.Filename]
@@ -158,7 +152,15 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 
 	pkgImport, ok := curFile.Imports[entityRef.Pkg]
 	if !ok {
-		return Entity{}, core.Location{}, fmt.Errorf("import not found: %v", entityRef.Pkg)
+		aliases := make([]Candidate, 0, len(curFile.Imports))
+		for alias := range curFile.Imports {
+			aliases = append(aliases, Candidate{Name: alias})
+		}
+		return Entity{}, core.Location{}, &LookupError{
+			Kind:       LookupUnknownImport,
+			Name:       entityRef.Pkg,
+			Candidates: sortCandidates(aliases),
+		}
 	}
 
 	var (
@@ -187,16 +189,56 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 
 	entity, fileName, err := mod.Entity(ref)
 	if err != nil {
+		// Module.Entity knows the package by its path, but the user wrote an import
+		// alias: report the alias as written, and for a missing package, the path
+		// that the alias imports.
+		if lookupErr, ok := errors.AsType[*LookupError](err); ok {
+			lookupErr.Pkg = entityRef.Pkg
+			if lookupErr.Kind == LookupUnknownPackage {
+				lookupErr.Name = pkgImport.Package
+			}
+		}
 		return Entity{}, core.Location{}, err
 	}
 
 	if !entity.IsPublic {
-		return Entity{}, core.Location{}, errors.New("entity is not public")
+		return Entity{}, core.Location{}, &LookupError{
+			Kind:  LookupNotPublic,
+			Name:  entityRef.Name,
+			Pkg:   entityRef.Pkg,
+			Found: entity.Kind,
+		}
 	}
 
 	return entity, core.Location{
 		ModRef:   modRef,
 		Package:  pkgImport.Package,
+		Filename: fileName,
+	}, nil
+}
+
+// builtinEntity looks up a local name that the current package doesn't define
+// in the builtin package of std.
+func builtinEntity(modules map[core.ModuleRef]Module, name string, curPkg Package) (Entity, core.Location, error) {
+	stdModRef := core.ModuleRef{Path: "std", Version: pkg.Version}
+	stdMod, ok := modules[stdModRef]
+	if !ok {
+		return Entity{}, core.Location{}, fmt.Errorf("std module not found: %v", stdModRef)
+	}
+
+	entity, fileName, err := stdMod.Entity(core.EntityRef{Pkg: "builtin", Name: name})
+	if err != nil {
+		// A local name is looked up in the current package and then in builtin,
+		// so suggestions come from both.
+		if lookupErr, ok := errors.AsType[*LookupError](err); ok && lookupErr.Kind == LookupUnknownEntity {
+			lookupErr.Candidates = sortCandidates(append(curPkg.candidates(false), lookupErr.Candidates...))
+		}
+		return Entity{}, core.Location{}, err
+	}
+
+	return entity, core.Location{
+		ModRef:   stdModRef,
+		Package:  "builtin",
 		Filename: fileName,
 	}, nil
 }

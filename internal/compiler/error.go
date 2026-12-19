@@ -44,7 +44,12 @@ func (e *Error) Error() string {
 
 	var builder strings.Builder
 	if current.Meta != nil {
-		fmt.Fprintf(&builder, "%v:%v: ", current.Meta.Location, current.Meta.Start)
+		// Packages and manifests have no source position, only a location.
+		if current.Meta.Start.Line == 0 {
+			fmt.Fprintf(&builder, "%v: ", current.Meta.Location)
+		} else {
+			fmt.Fprintf(&builder, "%v:%v: ", current.Meta.Location, current.Meta.Start)
+		}
 	}
 	builder.WriteString("error: ")
 	builder.WriteString(current.Message)
