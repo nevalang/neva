@@ -15,7 +15,9 @@ var (
 )
 
 type analyzeInterfaceParams struct {
-	owner              string // e.g. "component `Foo`", used in errors
+	// owner names the entity in errors, e.g. "component `Foo`" or "interface `Bar`".
+	// Every caller sets it.
+	owner              string
 	allowEmptyInports  bool
 	allowEmptyOutports bool
 }
@@ -56,10 +58,8 @@ func (a Analyzer) analyzeInterface(
 }
 
 // portsRequiredError reports a component or interface without inports or outports.
+// The owner names it as the user wrote it, e.g. "component `Foo`".
 func portsRequiredError(owner, portKind string, meta *core.Meta) *compiler.Error {
-	if owner == "" {
-		owner = "interface"
-	}
 	return &compiler.Error{
 		Message: fmt.Sprintf("%s has no %ss", owner, portKind),
 		Note:    "A component or an interface must have at least one inport and one outport.",
