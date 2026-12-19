@@ -22,6 +22,112 @@ func at(line, column int) core.Meta {
 	return core.Meta{Start: core.Position{Line: line, Column: column}}
 }
 
+// mismatch runs the real type checker on sender -> receiver and words the failure.
+func mismatch(t *testing.T, from, to *ts.Expr) (string, string) {
+	t.Helper()
+
+	err := testAnalyzer(t).resolver.IsSubtypeOf(*from, *to, testScope(t))
+	require.Error(t, err)
+
+	got := typeMismatchError(err, &mismatchContext{
+		meta:     at(3, 4),
+		from:     "x",
+		to:       "y:data",
+		fromType: *from,
+		toType:   *to,
+	})
+	require.Equal(t, 3, got.Meta.Start.Line)
+	require.Empty(t, got.Help)
+	return got.Message, got.Note
+}
+
+func TestTypeMismatchErrorWording(t *testing.T) {
+	str := typeInst("string")
+	bytes := typeInst("bytes")
+	payload := typeInst("string")
+
+	tests := []struct {
+		name    string
+		message string
+		note    string
+		from    ts.Expr
+		to      ts.Expr
+	}{
+		{
+			name:    "different types",
+			from:    bytes,
+			to:      str,
+			message: "`x` (`bytes`) can't be sent to `y:data` (`string`)",
+		},
+		{
+			name: "missing struct field",
+			from: structType(map[string]ts.Expr{"name": str}),
+			to:   structType(map[string]ts.Expr{"name": str, "age": str}),
+			message: "`x` (`struct { name string }`) can't be sent to " +
+				"`y:data` (`struct { age string, name string }`)",
+			note: "The sender's type has no field `age`, which the receiver requires.",
+		},
+		{
+			name: "nested struct field",
+			from: structType(map[string]ts.Expr{"user": structType(map[string]ts.Expr{"age": bytes})}),
+			to:   structType(map[string]ts.Expr{"user": structType(map[string]ts.Expr{"age": str})}),
+			message: "`x` (`struct { user struct { age bytes } }`) can't be sent to " +
+				"`y:data` (`struct { user struct { age string } }`)",
+			note: "In field `user.age`, the sender has `bytes`, but the receiver expects `string`.",
+		},
+		{
+			name:    "union tag that the receiver lacks",
+			from:    unionType(map[string]*ts.Expr{"A": nil, "B": nil}),
+			to:      unionType(map[string]*ts.Expr{"A": nil}),
+			message: "`x` (`union { A, B }`) can't be sent to `y:data` (`union { A }`)",
+			note:    "Tag `B` of the sender's union doesn't exist in the receiver's union.",
+		},
+		{
+			name:    "tag without value sent where a value is required",
+			from:    unionType(map[string]*ts.Expr{"A": nil}),
+			to:      unionType(map[string]*ts.Expr{"A": &payload}),
+			message: "`x` (`union { A }`) can't be sent to `y:data` (`union { A string }`)",
+			note: "Tag `A` carries no value in the sender's union, " +
+				"but the receiver requires a value of type `string`.",
+		},
+		{
+			name:    "tag payload of another type",
+			from:    unionType(map[string]*ts.Expr{"A": &bytes}),
+			to:      unionType(map[string]*ts.Expr{"A": &payload}),
+			message: "`x` (`union { A bytes }`) can't be sent to `y:data` (`union { A string }`)",
+			note:    "In tag `A`, the sender has `bytes`, but the receiver expects `string`.",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			message, note := mismatch(t, &test.from, &test.to)
+			require.Equal(t, test.message, message)
+			require.Equal(t, test.note, note)
+		})
+	}
+}
+
+func TestTypeMismatchErrorKeepsContext(t *testing.T) {
+	// The caller can add what only it knows, and rename the sides.
+	str := typeInst("string")
+	bytes := typeInst("bytes")
+	err := testAnalyzer(t).resolver.IsSubtypeOf(bytes, str, testScope(t))
+
+	got := typeMismatchError(err, &mismatchContext{
+		meta:        at(1, 2),
+		from:        "'x'",
+		to:          "Some",
+		fromType:    bytes,
+		toType:      str,
+		verb:        "used as the value of tag",
+		contextNote: "Context.",
+	})
+
+	require.Equal(t, "`'x'` (`bytes`) can't be used as the value of tag `Some` (`string`)", got.Message)
+	require.Equal(t, "Context.", got.Note)
+}
+
 func TestTypeResolutionErrorWording(t *testing.T) {
 	scope := testScope(t)
 	resolver := testAnalyzer(t).resolver

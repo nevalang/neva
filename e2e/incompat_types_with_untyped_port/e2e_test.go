@@ -12,6 +12,6 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"Incompatible types: in:data -> println: subtype instance must have same ref as supertype: got any, want int",
+		"main/main.neva:18:1: error: `:data` (`any`) can't be sent to `println:data` (`int`)",
 	)
 }

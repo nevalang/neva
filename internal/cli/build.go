@@ -27,7 +27,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 	workdir string,
 	bldr builder.Builder,
 	parser parser.Parser,
-	desugarer desugarer.Desugarer,
+	desugarer *desugarer.Desugarer,
 	analyzer analyzer.Analyzer,
 	irgen irgen.Generator,
 ) *cli.Command {
@@ -186,7 +186,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				compilerToUse = compiler.New(
 					bldr,
 					parser,
-					&desugarer,
+					desugarer,
 					analyzer,
 					irgen,
 					golangBackend,
@@ -196,7 +196,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				compilerToUse = compiler.New(
 					bldr,
 					parser,
-					&desugarer,
+					desugarer,
 					analyzer,
 					irgen,
 					wasm.NewBackend(golangBackend),
@@ -206,7 +206,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				compilerToUse = compiler.New(
 					bldr,
 					parser,
-					&desugarer,
+					desugarer,
 					analyzer,
 					irgen,
 					ir.NewBackend(irTargetFormat),
@@ -216,7 +216,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				compilerToUse = compiler.New(
 					bldr,
 					parser,
-					&desugarer,
+					desugarer,
 					analyzer,
 					irgen,
 					native.NewBackend(golangBackend),

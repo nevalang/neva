@@ -19,13 +19,13 @@ func (v Validator) ValidateDef(def Def) error {
 
 // CheckParamUnique doesn't validate constraints, only ensures uniqueness
 func (v Validator) CheckParamUnique(params []Param) error {
-	m := make(map[string]struct{}, len(params))
+	seen := make(map[string]struct{}, len(params))
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for _, param := range params {
-		if _, ok := m[param.Name]; ok {
+		if _, ok := seen[param.Name]; ok {
 			return &Error{Kind: ErrParamDuplicate, Name: param.Name}
 		}
-		m[param.Name] = struct{}{}
+		seen[param.Name] = struct{}{}
 	}
 	return nil
 }

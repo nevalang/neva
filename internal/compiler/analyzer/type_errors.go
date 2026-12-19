@@ -6,6 +6,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
@@ -58,6 +60,11 @@ func plural(count int, noun string) string {
 		return "1 " + noun
 	}
 	return fmt.Sprintf("%d %ss", count, noun)
+}
+
+func upperFirst(text string) string {
+	r, size := utf8.DecodeRuneInString(text)
+	return string(unicode.ToUpper(r)) + text[size:]
 }
 
 // exprString renders a type, where nil stands for "no type", i.e. any.
@@ -232,4 +239,217 @@ func describeIncompatibleArg(result *compiler.Error, cause *ts.Error) {
 		cause.Name,
 	)
 	result.Note = fmt.Sprintf("Type parameter %#q accepts only %#q.", cause.Name, exprString(cause.Want))
+
+	if detail := mismatchDetail(typeErrorChain(cause.Cause), "the argument", "the parameter"); detail != "" {
+		result.Note += " " + upperFirst(detail) + "."
+	}
+}
+
+// mismatchContext describes one value of a type offered where another type is
+// required, such as a sender and a receiver.
+type mismatchContext struct {
+	fromType    ts.Expr // Type of the value that is offered.
+	toType      ts.Expr // Type that is required.
+	from, to    string  // Source text of the two sides, without quotes.
+	fromNoun    string  // For notes, e.g. "the sender". Defaults to that.
+	toNoun      string  // For notes, e.g. "the receiver". Defaults to that.
+	verb        string  // What is done with the value, e.g. "sent to". Defaults to that.
+	contextNote string  // Sentence appended to the note, for context only the caller knows.
+	meta        core.Meta
+}
+
+// typeMismatchError words a failed compatibility check, such as
+// `'hi'` (`string`) can't be sent to `println:data` (`int`). When err is not a
+// mismatch (for example, a type in it is undefined) it is worded as a type
+// resolution error instead.
+func typeMismatchError(err error, ctx *mismatchContext) *compiler.Error {
+	chain := typeErrorChain(err)
+	if len(chain) == 0 || !isMismatchKind(chain[len(chain)-1].Kind) {
+		return typeResolutionError(err, ctx.meta)
+	}
+
+	fromNoun, toNoun, verb := ctx.fromNoun, ctx.toNoun, ctx.verb
+	if fromNoun == "" {
+		fromNoun = "the sender"
+	}
+	if toNoun == "" {
+		toNoun = "the receiver"
+	}
+	if verb == "" {
+		verb = "sent to"
+	}
+
+	meta := ctx.meta
+	result := &compiler.Error{
+		Meta: &meta,
+		Message: fmt.Sprintf(
+			"%#q (%#q) can't be %s %#q (%#q)",
+			ctx.from, typeText(ctx.fromType), verb, ctx.to, typeText(ctx.toType),
+		),
+	}
+
+	if detail := mismatchDetail(chain, fromNoun, toNoun); detail != "" {
+		result.Note = upperFirst(detail) + "."
+	}
+	if ctx.contextNote != "" {
+		result.Note = strings.TrimSpace(result.Note + " " + ctx.contextNote)
+	}
+
+	return result
+}
+
+func isMismatchKind(kind ts.ErrorKind) bool {
+	switch kind { //nolint:exhaustive // Only mismatch kinds matter here.
+	case ts.ErrDiffKinds, ts.ErrDiffRefs, ts.ErrArgsCount, ts.ErrArgNotSubtype,
+		ts.ErrStructLen, ts.ErrStructField, ts.ErrStructNoField, ts.ErrUnionArg,
+		ts.ErrUnionsLen, ts.ErrUnionTagNotFound, ts.ErrUnionTagPayload,
+		ts.ErrUnions, ts.ErrDiffLitTypes:
+		return true
+	}
+	return false
+}
+
+// mismatchStep is one level between the compared types and the place where
+// they differ: a struct field, a union tag, or a type argument.
+type mismatchStep struct {
+	name    string
+	isField bool
+	isTag   bool
+}
+
+// mismatchPath collects the levels the checker descended through, outermost first.
+func mismatchPath(wrappers []*ts.Error) []mismatchStep {
+	var path []mismatchStep
+	for _, step := range wrappers {
+		switch step.Kind { //nolint:exhaustive // Other kinds don't add to the path.
+		case ts.ErrStructField:
+			path = append(path, mismatchStep{name: step.Name, isField: true})
+		case ts.ErrUnions:
+			path = append(path, mismatchStep{name: step.Name, isTag: true})
+		case ts.ErrArgNotSubtype:
+			path = append(path, mismatchStep{})
+		}
+	}
+	return path
+}
+
+// describePath reads a path from its innermost level outwards, as in
+// "field `age` of tag `Some`". Consecutive struct fields read as `user.age`.
+func describePath(path []mismatchStep) string {
+	var parts []string
+	for idx := 0; idx < len(path); {
+		step := path[idx]
+		switch {
+		case step.isField:
+			names := []string{}
+			for ; idx < len(path) && path[idx].isField; idx++ {
+				names = append(names, path[idx].name)
+			}
+			parts = append(parts, fmt.Sprintf("field %#q", strings.Join(names, ".")))
+		case step.isTag:
+			parts = append(parts, fmt.Sprintf("tag %#q", step.name))
+			idx++
+		default:
+			parts = append(parts, "the type argument")
+			idx++
+		}
+	}
+	slices.Reverse(parts)
+	return strings.Join(parts, " of ")
+}
+
+// mismatchDetail explains the deepest reason of a compatibility failure in one
+// clause, or returns "" when the two types shown in the headline already say
+// everything (a plain difference at the top level).
+func mismatchDetail(chain []*ts.Error, fromNoun, toNoun string) string {
+	if len(chain) == 0 {
+		return ""
+	}
+
+	leaf := chain[len(chain)-1]
+	path := mismatchPath(chain[:len(chain)-1])
+
+	sentence := leafSentence(leaf, fromNoun, toNoun)
+	if sentence == "" && len(path) > 0 {
+		// Different types somewhere inside: the headline can't show where.
+		sentence = fmt.Sprintf(
+			"%s has %#q, but %s expects %#q",
+			fromNoun, exprString(leaf.Got), toNoun, exprString(leaf.Want),
+		)
+	}
+	if sentence == "" || len(path) == 0 {
+		return sentence
+	}
+
+	return fmt.Sprintf("in %s, %s", describePath(path), sentence)
+}
+
+// leafSentence words the deepest failure when it carries more than "different
+// types", or returns "".
+func leafSentence(leaf *ts.Error, fromNoun, toNoun string) string {
+	switch leaf.Kind { //nolint:exhaustive // Plain differences are worded by the caller.
+	case ts.ErrStructNoField, ts.ErrStructLen:
+		name := leaf.Name
+		if leaf.Kind == ts.ErrStructLen {
+			name = firstMissingField(leaf.Got, leaf.Want)
+		}
+		if name == "" {
+			return ""
+		}
+		return fmt.Sprintf("%s's type has no field %#q, which %s requires", fromNoun, name, toNoun)
+	case ts.ErrUnionTagNotFound, ts.ErrUnionsLen:
+		name := leaf.Name
+		if leaf.Kind == ts.ErrUnionsLen {
+			name = firstExtraTag(leaf.Got, leaf.Want)
+		}
+		if name == "" {
+			return ""
+		}
+		return fmt.Sprintf("tag %#q of %s's union doesn't exist in %s's union", name, fromNoun, toNoun)
+	case ts.ErrUnionTagPayload:
+		return fmt.Sprintf(
+			"tag %#q carries no value in %s's union, but %s requires a value of type %#q",
+			leaf.Name, fromNoun, toNoun, tagPayloadType(leaf.Want, leaf.Name),
+		)
+	case ts.ErrArgsCount:
+		return fmt.Sprintf(
+			"%#q has %s, but %#q has %d",
+			exprString(leaf.Got), plural(leaf.GotCount, "type argument"),
+			exprString(leaf.Want), leaf.WantCount,
+		)
+	}
+	return ""
+}
+
+// firstMissingField returns the first field of want that got lacks.
+func firstMissingField(got, want *ts.Expr) string {
+	if got == nil || want == nil || got.Lit == nil || want.Lit == nil {
+		return ""
+	}
+	for _, name := range slices.Sorted(maps.Keys(want.Lit.Struct)) {
+		if _, ok := got.Lit.Struct[name]; !ok {
+			return name
+		}
+	}
+	return ""
+}
+
+// firstExtraTag returns the first tag of got that want lacks.
+func firstExtraTag(got, want *ts.Expr) string {
+	if got == nil || want == nil || got.Lit == nil || want.Lit == nil {
+		return ""
+	}
+	for _, name := range slices.Sorted(maps.Keys(got.Lit.Union)) {
+		if _, ok := want.Lit.Union[name]; !ok {
+			return name
+		}
+	}
+	return ""
+}
+
+func tagPayloadType(union *ts.Expr, tag string) string {
+	if union == nil || union.Lit == nil {
+		return "any"
+	}
+	return exprString(union.Lit.Union[tag])
 }

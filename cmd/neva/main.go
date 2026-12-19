@@ -31,7 +31,7 @@ func main() {
 	irgen := irgen.New()
 
 	// command-line app that can compile and interpret neva code
-	app := cli.NewApp(workdir, bldr, prsr, desugarer, analyzer, irgen)
+	app := cli.NewApp(workdir, bldr, prsr, &desugarer, analyzer, irgen)
 
 	// run CLI app
 	if err := app.Run(os.Args); err != nil {

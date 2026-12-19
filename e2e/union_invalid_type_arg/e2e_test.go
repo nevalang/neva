@@ -9,5 +9,10 @@ import (
 
 func Test(t *testing.T) {
 	_, stderr := e2e.Run(t, []string{"run", "main"}, e2e.WithCode(1))
-	require.Contains(t, stderr, "Union<T> expects union type argument")
+	require.Contains(
+		t,
+		stderr,
+		"main/main.neva:2:18: error: type argument `int` of `Union` is not a union type\n"+
+			"  note: `Union<T>` wraps a value in one of the tags of the union type `T`.",
+	)
 }

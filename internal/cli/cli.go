@@ -19,7 +19,7 @@ func NewApp(
 	workdir string,
 	bldr builder.Builder,
 	prsr parser.Parser,
-	desugarer desugarer.Desugarer,
+	desugarer *desugarer.Desugarer,
 	analyzer analyzer.Analyzer,
 	irgen irgen.Generator,
 ) *cli.App {

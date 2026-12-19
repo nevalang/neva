@@ -358,24 +358,20 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		receiverType,
 		scope,
 	); err != nil {
-		return &compiler.Error{
-			Message: fmt.Sprintf(
-				"Incompatible types: %v -> %v: %v",
-				senderPort, receiverPort, err.Error(),
-			),
-			Meta: &connMeta,
-		}
+		return typeMismatchError(err, &mismatchContext{
+			meta:     firstMeta(senderPort.Meta, connMeta),
+			from:     portAddrText(senderPort),
+			to:       portAddrText(receiverPort),
+			fromType: senderType,
+			toType:   receiverType,
+		})
 	}
 
 	if err := netNodesUsage(nodesUsage).trackOutportUsage(senderPort); err != nil {
 		return err
 	}
 
-	if err := netNodesUsage(nodesUsage).trackInportUsage(receiverPort); err != nil {
-		return err
-	}
-
-	return nil
+	return netNodesUsage(nodesUsage).trackInportUsage(receiverPort)
 }
 
 // analyzeNetPortsUsage checks that every port that must be connected is connected:
@@ -804,10 +800,7 @@ func (a Analyzer) resolvePortTypeWithFrame(
 		scope,
 	)
 	if err != nil {
-		return ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &port.Meta,
-		}
+		return ts.Expr{}, typeResolutionError(err, port.Meta)
 	}
 
 	return resolvedPortType, nil
@@ -927,10 +920,7 @@ func (a Analyzer) getPortSenderType(
 			scope,
 		)
 		if err != nil {
-			return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &senderSidePortAddr.Meta,
-			}
+			return src.PortAddr{}, ts.Expr{}, false, typeResolutionError(err, senderSidePortAddr.Meta)
 		}
 
 		return senderSidePortAddr, resolvedInportType, inport.IsArray, nil
@@ -971,10 +961,9 @@ func (a Analyzer) getConstSenderType(
 		scope,
 	)
 	if err != nil {
-		return src.Const{}, ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &constSender.Value.Message.Meta,
-		}
+		return src.Const{}, ts.Expr{}, typeResolutionError(
+			err, firstMeta(constSender.TypeExpr.Meta, constSender.Value.Message.Meta, constSender.Meta),
+		)
 	}
 
 	if constSender.Value.Message.Union != nil {
@@ -1068,10 +1057,7 @@ func (a Analyzer) getResolvedConstTypeByRef(
 
 	resolvedExpr, err := a.resolver.ResolveExpr(constant.TypeExpr, scope)
 	if err != nil {
-		return ts.Expr{}, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &constant.Value.Message.Meta,
-		}
+		return ts.Expr{}, typeResolutionError(err, firstMeta(constant.TypeExpr.Meta, constant.Meta))
 	}
 
 	return resolvedExpr, nil
@@ -1094,28 +1080,30 @@ func (a Analyzer) getSelectorsSenderType(
 	if senderType.Inst != nil {
 		resolvedType, err := a.resolver.ResolveExpr(senderType, scope)
 		if err != nil {
-			return ts.Expr{}, &compiler.Error{
-				Message: fmt.Sprintf("Failed to resolve type: %v", err),
-				Meta:    &selectorMeta,
-			}
+			return ts.Expr{}, typeResolutionError(err, selectorMeta)
 		}
 		senderType = resolvedType
 	}
 
+	curField := selectors[0]
 	if senderType.Lit == nil || senderType.Lit.Struct == nil {
 		return ts.Expr{}, &compiler.Error{
-			Message: fmt.Sprintf("Type not struct: %v", senderType.String()),
+			Message: fmt.Sprintf("can't select field %#q: type %#q is not a struct", curField, typeText(senderType)),
+			Note:    "A field selector reads a field of a struct, so the value before it must be a struct.",
 			Meta:    &selectorMeta,
 		}
 	}
 
-	curField := selectors[0]
 	fieldType, ok := senderType.Lit.Struct[curField]
 	if !ok {
-		return ts.Expr{}, &compiler.Error{
-			Message: fmt.Sprintf("struct field '%v' not found", curField),
+		result := &compiler.Error{
+			Message: fmt.Sprintf("type %#q has no field %#q", typeText(senderType), curField),
 			Meta:    &selectorMeta,
 		}
+		for _, name := range slices.Sorted(maps.Keys(senderType.Lit.Struct)) {
+			result.Help = append(result.Help, fmt.Sprintf("select field %#q instead", name))
+		}
+		return ts.Expr{}, result
 	}
 
 	return a.getSelectorsSenderType(fieldType, selectors[1:], scope, selectorMeta)
