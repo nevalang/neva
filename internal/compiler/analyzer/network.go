@@ -723,7 +723,7 @@ func (a Analyzer) getResolvedPortType(
 			kindWord = "inport"
 		}
 		return src.PortAddr{}, ts.Expr{}, false, unknownPortError(
-			portAddr, fmt.Sprintf("node %#q", portAddr.Node), kindWord, ports,
+			&portAddr, fmt.Sprintf("node %#q", portAddr.Node), kindWord, ports,
 		)
 	}
 
@@ -917,7 +917,7 @@ func (a Analyzer) getPortSenderType(
 		inport, ok := inports[senderSidePortAddr.Port]
 		if !ok {
 			return src.PortAddr{}, ts.Expr{}, false, unknownPortError(
-				senderSidePortAddr, "this component", "inport", inports,
+				&senderSidePortAddr, "this component", "inport", inports,
 			)
 		}
 
@@ -1020,12 +1020,12 @@ func (a Analyzer) getNodeOutportType(
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	node, ok := nodes[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr, nodes)
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(&portAddr, nodes)
 	}
 
 	nodeIface, ok := nodesIfaces[portAddr.Node]
 	if !ok {
-		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(portAddr, nodes)
+		return src.PortAddr{}, ts.Expr{}, false, unknownNodeError(&portAddr, nodes)
 	}
 
 	resolvedPort, resolvedType, isArray, err := a.getResolvedPortType(
@@ -1051,7 +1051,7 @@ func (a Analyzer) getResolvedConstTypeByRef(
 ) (ts.Expr, *compiler.Error) {
 	constant, loc, err := scope.GetConst(ref)
 	if err != nil {
-		return ts.Expr{}, entityLookupError(err, ref, "constant", src.ConstEntity)
+		return ts.Expr{}, entityLookupError(err, &ref, "constant", src.ConstEntity)
 	}
 
 	if constant.Value.Ref != nil {

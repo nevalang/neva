@@ -30,7 +30,7 @@ func (a Analyzer) analyzeConst( //nolint:cyclop,funlen,gocognit,lll,maintidx // 
 	if constant.Value.Message == nil { // is ref
 		found, _, err := scope.GetConst(*constant.Value.Ref)
 		if err != nil {
-			return src.Const{}, entityLookupError(err, *constant.Value.Ref, "constant", src.ConstEntity)
+			return src.Const{}, entityLookupError(err, constant.Value.Ref, "constant", src.ConstEntity)
 		}
 		return a.analyzeConst(found, scope)
 	}
