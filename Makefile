@@ -56,6 +56,14 @@ test-unit:
 		| grep -Ev '^github.com/nevalang/neva/(e2e|examples|benchmarks)(/|$$)' \
 		| xargs -r go test -race -shuffle=on -count=1 -v
 
+# GOFLAGS also reaches the native backend's build of each generated program.
+.PHONY: test-e2e-race
+test-e2e-race:
+	CGO_ENABLED=1 GOFLAGS=-race GORACE="halt_on_error=1 atexit_sleep_ms=0" \
+		go test -count=1 -p=1 -timeout=5m -v \
+			./e2e/simple_fan_out ./e2e/lists_concat ./e2e/stream_to_dict \
+			./examples/stream_zip_many ./examples/file_handles
+
 .PHONY: vulncheck
 vulncheck:
 	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...

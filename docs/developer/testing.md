@@ -12,9 +12,12 @@
 
 `make test-unit` and the unit CI job run non-e2e packages with Go's race
 detector and a shuffled test order. `-count=1` prevents cached results; Go
-prints the shuffle seed so an order-dependent failure can be reproduced. E2E
-and example tests remain ordinary `go test` runs because their Go harness
-launches a separately compiled Neva CLI.
+prints the shuffle seed so an order-dependent failure can be reproduced.
+The e2e job also runs `make test-e2e-race` on a focused set of graphs covering
+fan-out, collections, stream joins, and file-handle lifetimes. The target needs
+a C toolchain. It passes `GOFLAGS=-race` through the Neva CLI to the Go
+build of each generated program, so the detector sees their runtime activity.
+The full e2e and examples run uses ordinary `go test`.
 
 Run the smallest meaningful scope while iterating, then widen validation when a
 change crosses compiler, runtime, or public standard-library boundaries.
