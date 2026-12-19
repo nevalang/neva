@@ -106,7 +106,7 @@ func (a Analyzer) analyzeReceiver(
 	}
 
 	return nil, &compiler.Error{
-		Message: "Connection must have receiver-side",
+		Message: "connection has no receiver",
 		Meta:    &receiver.Meta,
 	}
 }
@@ -249,9 +249,15 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 ) (src.Connection, *compiler.Error) {
 	// Chain head fan-in is intentionally disallowed to keep semantics simple.
 	if len(chainedConn.Senders) != 1 {
+		meta := chainedConn.Meta
+		if len(chainedConn.Senders) > 1 {
+			meta = chainedConn.Senders[1].Meta
+		}
 		return src.Connection{}, &compiler.Error{
-			Message: "chained connection head must have exactly one sender (fan-in is not supported there yet)",
-			Meta:    &chainedConn.Meta,
+			Message: "chained connection starts with several senders",
+			Note:    "A chain continues from exactly one sender, so fan-in can't start it.",
+			Help:    []string{"write a separate connection for each sender"},
+			Meta:    &meta,
 		}
 	}
 
@@ -361,7 +367,9 @@ func (a Analyzer) getReceiverPortType(
 ) (src.PortAddr, ts.Expr, bool, *compiler.Error) {
 	if receiverSide.Node == "in" {
 		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: "Component cannot read from self inport",
+			Message: fmt.Sprintf("inport %#q can't be a receiver", portAddrText(receiverSide)),
+			Note:    selfPortDirectionNote + "an inport can only be a sender.",
+			Help:    []string{fmt.Sprintf("send from it instead: `%s -> ...`", portAddrText(receiverSide))},
 			Meta:    &receiverSide.Meta,
 		}
 	}

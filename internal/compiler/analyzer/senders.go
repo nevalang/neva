@@ -1,6 +1,9 @@
 package analyzer
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
@@ -76,15 +79,15 @@ func (a Analyzer) analyzeSender(
 	}
 
 	if sender.Const != nil && len(prevChainLink) == 0 {
-		return nil, nil, &compiler.Error{
-			Message: "Constants must be triggered by a signal (e.g. :start -> 42 -> ...)",
-			Meta:    &sender.Meta,
-		}
+		return nil, nil, constWithoutTriggerError(sender)
 	}
 
 	if len(sender.StructSelector) > 0 && len(prevChainLink) == 0 {
+		selector := "." + strings.Join(sender.StructSelector, ".")
 		return nil, nil, &compiler.Error{
-			Message: "struct selectors cannot be used in non-chained connection",
+			Message: fmt.Sprintf("struct selector %#q has no sender before it", selector),
+			Note:    "A struct selector reads fields of the message sent before it, so it must be chained after a sender.",
+			Help:    []string{fmt.Sprintf("chain it after a sender: `sender -> %s -> ...`", selector)},
 			Meta:    &sender.Meta,
 		}
 	}
@@ -121,8 +124,16 @@ func (a Analyzer) analyzeSender(
 
 		if sender.PortAddr.Port == "err" && nodes[sender.PortAddr.Node].ErrGuard {
 			return nil, nil, &compiler.Error{
-				Message: "if node has error guard '?' it's ':err' outport must not be explicitly used in the network",
-				Meta:    &sender.PortAddr.Meta,
+				Message: fmt.Sprintf(
+					"outport %#q is connected, but its node uses `?`",
+					portAddrText(*sender.PortAddr),
+				),
+				Note: "The `?` operator already passes the error of the node to the parent's `:err`.",
+				Help: []string{
+					"remove this connection to let `?` handle the error",
+					fmt.Sprintf("remove `?` from node `%v` to handle the error yourself", sender.PortAddr.Node),
+				},
+				Meta: &sender.PortAddr.Meta,
 			}
 		}
 
@@ -181,4 +192,42 @@ func (a Analyzer) getChainHeadInputType(
 		Message: "Chained connection must start with port address or range expression",
 		Meta:    &chainHead.Meta,
 	}
+}
+
+// constWithoutTriggerError reports a constant or literal that is not chained after a sender.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func constWithoutTriggerError(sender src.ConnectionSender) *compiler.Error {
+	text := constSenderText(sender)
+	return &compiler.Error{
+		Message: fmt.Sprintf("constant %#q is not triggered by a sender", text),
+		Note:    "A constant sends its message endlessly unless a sender triggers it, so it must be chained after a sender.",
+		Help:    []string{fmt.Sprintf("trigger it with a signal: `:start -> %s -> ...`", text)},
+		Meta:    &sender.Meta,
+	}
+}
+
+// constSenderText renders a constant sender the way it is written in the network:
+// `$name` for a constant reference and the literal itself otherwise.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func constSenderText(sender src.ConnectionSender) string {
+	value := sender.Const.Value
+	switch {
+	case value.Ref != nil:
+		return "$" + value.Ref.String()
+	case value.Message != nil && value.Message.Str != nil:
+		return "'" + *value.Message.Str + "'"
+	case value.Message != nil && value.Message.Union != nil:
+		union := value.Message.Union
+		text := union.EntityRef.String() + "::" + union.Tag
+		if union.EntityRef.Name == "" {
+			text = union.Tag
+		}
+		if union.Data != nil {
+			text += "(" + union.Data.String() + ")"
+		}
+		return text
+	}
+	return sender.String()
 }
