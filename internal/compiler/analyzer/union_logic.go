@@ -2,7 +2,8 @@ package analyzer
 
 import (
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
@@ -29,7 +30,7 @@ func (a Analyzer) inferUnionLiteralSenderType(
 
 	tagTypeExpr, ok := unionTypeExpr.Lit.Union[unionLiteral.Tag]
 	if !ok {
-		return ts.Expr{}, noSuchTagError(&unionTypeExpr, unionLiteral.Tag, &unionLiteral.Meta)
+		return ts.Expr{}, noSuchTagError(unionLiteral.EntityRef.String(), &unionTypeExpr, unionLiteral.Tag, &unionLiteral.Meta)
 	}
 
 	var literalTagType *ts.Expr
@@ -105,7 +106,7 @@ func (a Analyzer) validateUnionTagPatternSender(
 		}
 	}
 	if _, ok := receiverType.Lit.Union[unionLiteral.Tag]; !ok {
-		return false, noSuchTagError(receiverType, unionLiteral.Tag, &sender.Meta)
+		return false, noSuchTagError("", receiverType, unionLiteral.Tag, &sender.Meta)
 	}
 
 	return true, nil
@@ -252,7 +253,7 @@ func (a Analyzer) buildUnionActiveTagBindings(
 		// Validate tag exists on the union and has a payload type.
 		memberTypeExpr, ok := resolvedUnionTypeArg.Lit.Union[unionLiteral.Tag]
 		if !ok {
-			return nil, noSuchTagError(&resolvedUnionTypeArg, unionLiteral.Tag, &tagSender.Meta)
+			return nil, noSuchTagError("", &resolvedUnionTypeArg, unionLiteral.Tag, &tagSender.Meta)
 		}
 		if memberTypeExpr == nil {
 			return nil, &compiler.Error{
@@ -423,8 +424,8 @@ func unionTypeArgError(node *src.Node, resolvedArg *ts.Expr) *compiler.Error {
 		meta = firstMeta(node.TypeArgs[0].Meta, node.Meta)
 	}
 	return &compiler.Error{
-		Message: fmt.Sprintf("type argument %#q of `Union` is not a union type", typeText(resolvedArg)),
-		Note:    "`Union<T>` wraps a value in one of the tags of the union type `T`.",
+		Message: fmt.Sprintf("type argument %#q of component `Union` is not a union type", typeText(resolvedArg)),
+		Note:    "`Union<T>` wraps a value in one of the tags of the union type `T`, so `T` must be a union type.",
 		Meta:    &meta,
 	}
 }
@@ -473,23 +474,19 @@ func constValueMeta(value *src.ConstValue, fallback *core.Meta) core.Meta {
 }
 
 // noSuchTagError reports a union tag that the union type doesn't declare.
-func noSuchTagError(union *ts.Expr, tag string, meta *core.Meta) *compiler.Error {
+// typeName is the union type as the user wrote it, when known; otherwise the
+// resolved type is shown.
+func noSuchTagError(typeName string, union *ts.Expr, tag string, meta *core.Meta) *compiler.Error {
+	if typeName == "" {
+		typeName = typeText(union)
+	}
 	result := &compiler.Error{
-		Message: fmt.Sprintf("union type %#q has no tag %#q", typeText(union), tag),
+		Message: fmt.Sprintf("type %#q has no tag %#q", typeName, tag),
 		Note:    "A union value must use one of the tags that its union type declares.",
 		Meta:    meta,
 	}
-
 	if union.Lit != nil {
-		tags := make([]string, 0, len(union.Lit.Union))
-		for name := range union.Lit.Union {
-			tags = append(tags, name)
-		}
-		sort.Strings(tags)
-		for _, name := range tags {
-			result.Help = append(result.Help, fmt.Sprintf("use tag %#q instead", name))
-		}
+		result.Help = similarOrListHelp("tag", tag, slices.Sorted(maps.Keys(union.Lit.Union)))
 	}
-
 	return result
 }

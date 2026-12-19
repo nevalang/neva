@@ -1083,9 +1083,7 @@ func (a Analyzer) getSelectorsSenderType(
 			Message: fmt.Sprintf("type %#q has no field %#q", typeText(&senderType), curField),
 			Meta:    selectorMeta,
 		}
-		for _, name := range slices.Sorted(maps.Keys(senderType.Lit.Struct)) {
-			result.Help = append(result.Help, fmt.Sprintf("select field %#q instead", name))
-		}
+		result.Help = similarOrListHelp("field", curField, slices.Sorted(maps.Keys(senderType.Lit.Struct)))
 		return ts.Expr{}, result
 	}
 
