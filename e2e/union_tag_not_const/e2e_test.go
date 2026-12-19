@@ -9,5 +9,10 @@ import (
 
 func Test(t *testing.T) {
 	_, stderr := e2e.Run(t, []string{"run", "main"}, e2e.WithCode(1))
-	require.Contains(t, stderr, "Union tag sender must be a union constant")
+	require.Contains(
+		t,
+		stderr,
+		"error: `:start` can't be sent to a `Union` tag inport\n"+
+			"  note: The tag inport of `Union` accepts only union tag constants such as `Type::Tag`.",
+	)
 }

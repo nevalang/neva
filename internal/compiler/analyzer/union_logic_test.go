@@ -26,7 +26,7 @@ func TestInferUnionLiteralSenderTypeRejectsPayloadTypeMismatch(t *testing.T) {
 	)
 
 	require.Error(t, err)
-	require.Contains(t, err.Message, "Union literal payload type")
+	require.Equal(t, "`\"bad\"` (`string`) can't be used as the value of tag `Int` (`int`)", err.Message)
 }
 
 func unionLiteralTestScope(t *testing.T) src.Scope {

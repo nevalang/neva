@@ -34,10 +34,7 @@ func (a Analyzer) getSwitchCaseOutportType(
 	// Resolve T to check if it's a Union
 	resolvedT, err := a.resolver.ResolveExpr(typeArg, scope)
 	if err != nil {
-		return nil, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &switchPort.Meta,
-		}
+		return nil, typeResolutionError(err, firstMeta(typeArg.Meta, switchPort.Meta))
 	}
 
 	if resolvedT.Lit == nil || resolvedT.Lit.Union == nil {
@@ -61,18 +58,19 @@ func (a Analyzer) getSwitchCaseOutportType(
 	tag, tagErr := a.getUnionTagFromSender(*inputSender, scope)
 	if tagErr != nil {
 		return nil, &compiler.Error{
-			Message: "Switch case input must be a Union pattern when T passed to Switch<T> is a union",
-			Meta:    &inputSender.Meta,
+			Message: fmt.Sprintf(
+				"%#q can't be a case of `Switch` over the union type %#q",
+				senderText(*inputSender), typeText(resolvedT),
+			),
+			Note: "When the type argument of `Switch` is a union, every case must be a union tag such as `Type::Tag`.",
+			Meta: &inputSender.Meta,
 		}
 	}
 
 	// 4. Lookup Tag in T (Union)
 	memberType, ok := resolvedT.Lit.Union[tag]
 	if !ok {
-		return nil, &compiler.Error{
-			Message: fmt.Sprintf("Tag %q not found in union %v", tag, resolvedT),
-			Meta:    &inputSender.Meta,
-		}
+		return nil, noSuchTagError(resolvedT, tag, inputSender.Meta)
 	}
 
 	if memberType == nil {
@@ -92,10 +90,7 @@ func (a Analyzer) getUnionTagFromSender(
 	scope src.Scope,
 ) (string, *compiler.Error) {
 	if sender.Const == nil {
-		return "", &compiler.Error{
-			Message: "sender is not a union constant",
-			Meta:    &sender.Meta,
-		}
+		return "", notUnionConstError(senderText(sender), sender.Meta)
 	}
 
 	if sender.Const.Value.Message != nil && sender.Const.Value.Message.Union != nil {
@@ -110,10 +105,7 @@ func (a Analyzer) getUnionTagFromSender(
 		return unionLiteral.Tag, nil
 	}
 
-	return "", &compiler.Error{
-		Message: "sender is not a union constant",
-		Meta:    &sender.Meta,
-	}
+	return "", notUnionConstError(senderText(sender), sender.Meta)
 }
 
 func (a Analyzer) resolveUnionConstRef(
@@ -132,10 +124,7 @@ func (a Analyzer) resolveUnionConstRef(
 	}
 
 	if constant.Value.Message == nil || constant.Value.Message.Union == nil {
-		return nil, &compiler.Error{
-			Message: "sender is not a union constant",
-			Meta:    &ref.Meta,
-		}
+		return nil, notUnionConstError(ref.String(), ref.Meta)
 	}
 
 	return constant.Value.Message.Union, nil
@@ -160,8 +149,13 @@ func (a Analyzer) findSenderForSwitchCaseInput(
 	}
 
 	return nil, &compiler.Error{
-		Message: "sender for switch case inport not found",
-		Meta:    &switchPort.Meta,
+		Message: fmt.Sprintf(
+			"outport %#q is used, but inport %#q has no sender",
+			portAddrText(switchPort), portAddrText(switchPort),
+		),
+		Note: "A `Switch` over a union takes the type of every `case` outport from the tag sent to the same `case` inport.",
+		Help: []string{fmt.Sprintf("send a union tag to it: `:start -> Tag -> %s`", portAddrText(switchPort))},
+		Meta: &switchPort.Meta,
 	}
 }
 
@@ -185,10 +179,7 @@ func (a Analyzer) findSenderForSwitchCaseInportInConn(
 		// Receiver is `... -> switch:case[i]`
 		if a.isSwitchCaseReceiver(receiver, nodeName, idx) {
 			if len(conn.Senders) != 1 {
-				return nil, &compiler.Error{
-					Message: "switch case connection must have exactly one sender when its union tag",
-					Meta:    &conn.Meta,
-				}
+				return nil, switchCaseFanInError(conn, nodeName, idx)
 			}
 			return &conn.Senders[0], nil
 		}
@@ -201,10 +192,7 @@ func (a Analyzer) findSenderForSwitchCaseInportInConn(
 				chainHead := receiver.ChainedConnection.Senders[0]
 				if a.isSwitchCaseSender(chainHead, nodeName, idx) {
 					if len(conn.Senders) != 1 {
-						return nil, &compiler.Error{
-							Message: "switch case connection must have exactly one sender when its union tag",
-							Meta:    &conn.Meta,
-						}
+						return nil, switchCaseFanInError(conn, nodeName, idx)
 					}
 					// Found the connection! (Switch case is head of chain)
 					return &conn.Senders[0], nil
@@ -255,4 +243,31 @@ func isSwitchCasePort(portAddr src.PortAddr, nodes map[string]src.Node) bool {
 		return false
 	}
 	return node.EntityRef.Name == "Switch" && portAddr.Port == "case"
+}
+
+// switchCaseFanInError reports several senders in a connection to the case of a switch over a union.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func switchCaseFanInError(conn src.Connection, nodeName string, idx *uint8) *compiler.Error {
+	meta := conn.Meta
+	if len(conn.Senders) > 1 {
+		meta = conn.Senders[1].Meta
+	}
+	return &compiler.Error{
+		Message: fmt.Sprintf("switch case %#q has several senders", portAddrText(src.PortAddr{Node: nodeName, Port: "case", Idx: idx})),
+		Note:    "When a switch matches a union value, every case is a single union tag, so it can't have fan-in.",
+		Help:    []string{"send one union tag to each case"},
+		Meta:    &meta,
+	}
+}
+
+// notUnionConstError reports a value that was expected to be a union tag constant.
+//
+//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
+func notUnionConstError(text string, meta core.Meta) *compiler.Error {
+	return &compiler.Error{
+		Message: fmt.Sprintf("%#q is not a union tag constant", text),
+		Note:    "Only a constant of a union type, such as `Type::Tag`, can select a tag.",
+		Meta:    &meta,
+	}
 }
