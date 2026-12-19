@@ -71,7 +71,7 @@ func (a Analyzer) getSwitchCaseOutportType(
 	// 4. Lookup Tag in T (Union)
 	memberType, ok := resolvedT.Lit.Union[tag]
 	if !ok {
-		return nil, noSuchTagError(&resolvedT, tag, &inputSender.Meta)
+		return nil, noSuchTagError(typeText(&typeArg), &resolvedT, tag, &inputSender.Meta)
 	}
 
 	if memberType == nil {
@@ -155,7 +155,7 @@ func (a Analyzer) findSenderForSwitchCaseInput(
 			portAddrText(&switchPort), portAddrText(&switchPort),
 		),
 		Note: "A `Switch` over a union takes the type of every `case` outport from the tag sent to the same `case` inport.",
-		Help: []string{fmt.Sprintf("send a union tag to it: `:start -> Tag -> %s`", portAddrText(&switchPort))},
+		Help: []string{fmt.Sprintf("send a union tag to it: `Type::Tag -> %s`", portAddrText(&switchPort))},
 		Meta: &switchPort.Meta,
 	}
 }

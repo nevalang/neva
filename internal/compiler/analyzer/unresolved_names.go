@@ -97,6 +97,23 @@ func similarNameHelp(kindWord, name string, candidates []string) []string {
 	return []string{fmt.Sprintf("%s %s with a similar name exists: %#q", article(kindWord), kindWord, closest)}
 }
 
+// similarOrListHelp suggests the candidate with a name similar to name or,
+// when none is similar, lists all candidates. Use it where the candidates are
+// few and all valid, such as the tags of a union or the fields of a struct.
+func similarOrListHelp(kindWord, name string, candidates []string) []string {
+	if help := similarNameHelp(kindWord, name, candidates); help != nil {
+		return help
+	}
+	if len(candidates) == 0 {
+		return nil
+	}
+	quoted := make([]string, 0, len(candidates))
+	for _, candidate := range candidates {
+		quoted = append(quoted, "`"+candidate+"`")
+	}
+	return []string{fmt.Sprintf("use one of the %ss: %s", kindWord, strings.Join(quoted, ", "))}
+}
+
 // entityKindWord is the user-facing noun for an entity kind.
 func entityKindWord(kind src.EntityKind) string {
 	switch kind {
