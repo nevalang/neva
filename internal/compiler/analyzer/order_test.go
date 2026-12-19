@@ -110,7 +110,7 @@ def Main(start any) (stop any) {
 `,
 				},
 			},
-			want: "Unused node found: zzz",
+			want: "node `zzz` is not connected",
 		},
 	}
 

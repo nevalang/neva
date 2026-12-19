@@ -198,10 +198,8 @@ func (a Analyzer) analyzePortAddrReceiver(
 	// but it's important not to return it, so syntax sugar remains untouched
 	// otherwise desugarer won't be able to properly desugar such port-addresses
 	if err := netNodesUsage(nodesUsage).trackInportUsage(resolvedPortAddr); err != nil {
-		return &compiler.Error{
-			Message: err.Error(),
-			Meta:    &portAddr.Meta,
-		}
+		err.Meta = &portAddr.Meta
+		return err
 	}
 
 	return nil
@@ -328,10 +326,8 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 
 	if chainHeadSender.PortAddr != nil {
 		if err := netNodesUsage(nodesUsage).trackInportUsage(*chainHeadSender.PortAddr); err != nil {
-			return src.Connection{}, &compiler.Error{
-				Message: err.Error(),
-				Meta:    &chainedConn.Meta,
-			}
+			err.Meta = &chainHeadSender.PortAddr.Meta
+			return src.Connection{}, err
 		}
 	}
 

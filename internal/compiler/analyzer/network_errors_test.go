@@ -1,0 +1,150 @@
+package analyzer
+
+import (
+	"testing"
+
+	"github.com/nevalang/neva/internal/compiler"
+	src "github.com/nevalang/neva/pkg/ast"
+	"github.com/nevalang/neva/pkg/core"
+	"github.com/stretchr/testify/require"
+)
+
+func metaAt(line int) core.Meta {
+	return core.Meta{Start: core.Position{Line: line, Column: 1}}
+}
+
+func requireError(t *testing.T, err *compiler.Error, message, note string, help ...string) {
+	t.Helper()
+	require.NotNil(t, err)
+	require.Equal(t, message, err.Message)
+	require.Equal(t, note, err.Note)
+	require.Equal(t, help, err.Help)
+}
+
+func TestPortUsedTwice(t *testing.T) {
+	usage := netNodesUsage{}
+
+	sender := src.PortAddr{Node: "in", Port: "start", Meta: metaAt(1)}
+	require.Nil(t, usage.trackOutportUsage(sender))
+	sender.Meta = metaAt(2)
+	err := usage.trackOutportUsage(sender)
+	requireError(t, err,
+		"inport `:start` is used twice",
+		"Every port can be used only once in a network.",
+		"send to several receivers in one connection: `:start -> [a, b]`",
+	)
+	require.Equal(t, 2, err.Meta.Start.Line)
+
+	receiver := src.PortAddr{Node: "println", Port: "data", Meta: metaAt(3)}
+	require.Nil(t, usage.trackInportUsage(receiver))
+	err = usage.trackInportUsage(receiver)
+	requireError(t, err,
+		"inport `println:data` is used twice",
+		"Every port can be used only once in a network.",
+		"receive from several senders in one connection: `[a, b] -> println:data`",
+	)
+}
+
+func TestArraySlotUsedTwiceAndMixedWithBypass(t *testing.T) {
+	usage := netNodesUsage{}
+
+	require.Nil(t, usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(0))}))
+	err := usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(uint8(0))})
+	require.Equal(t, "inport `fan:data[0]` is used twice", err.Message)
+
+	err = usage.trackInportUsage(src.PortAddr{Node: "fan", Port: "data", Idx: new(src.ArrayBypassIdx)})
+	requireError(t, err,
+		"array inport `fan:data` is used both with `[*]` and with a slot index",
+		"Array-bypass `[*]` takes all slots of an array port, so the same port can't also be used by slot.",
+		"use only `[*]` for this port",
+		"use only slot indexes for this port",
+	)
+}
+
+func TestUnusedSelfPorts(t *testing.T) {
+	iface := src.Interface{IO: src.IO{
+		In:  map[string]src.Port{"data": {Meta: metaAt(2)}, "extra": {Meta: metaAt(3)}},
+		Out: map[string]src.Port{"err": {Meta: metaAt(4)}, "res": {Meta: metaAt(5)}},
+	}}
+	usage := map[string]netNodeUsage{"in": newNetNodeUsage(), "out": newNetNodeUsage()}
+	usage["in"].Out["data"] = nil
+
+	err := checkSelfInportsUsage(iface, usage)
+	requireError(t, err,
+		"inport `:extra` is not used",
+		"Every inport of a component must be used in its network.",
+		"send it somewhere: `:extra -> ...`",
+	)
+	require.Equal(t, 3, err.Meta.Start.Line)
+
+	usage["out"].In["res"] = nil
+	err = checkSelfOutportsUsage(iface, false, usage)
+	requireError(t, err,
+		"outport `:err` is not connected",
+		"Neva doesn't allow dropping errors: every `:err` outport must be handled.",
+		"connect it: `... -> :err`",
+		"add `?` to a node to pass its error to this `:err`",
+	)
+	require.Equal(t, 4, err.Meta.Start.Line)
+
+	require.Nil(t, checkSelfOutportsUsage(iface, true, usage))
+
+	delete(usage["out"].In, "res")
+	err = checkSelfOutportsUsage(iface, true, usage)
+	requireError(t, err,
+		"outport `:res` is not connected",
+		"Every outport of a component must receive messages from its network.",
+		"connect it: `... -> :res`",
+	)
+	require.Equal(t, 5, err.Meta.Start.Line)
+}
+
+func TestNodePortsUsage(t *testing.T) {
+	nodeIface := foundInterface{iface: src.Interface{IO: src.IO{
+		In:  map[string]src.Port{"data": {}},
+		Out: map[string]src.Port{"err": {}, "res": {}},
+	}}}
+	nodes := map[string]src.Node{"println": {Meta: metaAt(6)}}
+	nodesIfaces := map[string]foundInterface{"println": nodeIface}
+	withErr := src.Interface{IO: src.IO{Out: map[string]src.Port{"err": {}}}}
+	withoutErr := src.Interface{}
+
+	usage := map[string]netNodeUsage{}
+	err := checkNodesPortsUsage(withErr, nodesIfaces, usage, nodes)
+	requireError(t, err,
+		"node `println` is not connected",
+		"Every node must be used in the network.",
+		"connect its ports: `... -> println`",
+		"remove the node",
+	)
+	require.Equal(t, 6, err.Meta.Start.Line)
+
+	usage["println"] = newNetNodeUsage()
+	err = checkNodesPortsUsage(withErr, nodesIfaces, usage, nodes)
+	requireError(t, err,
+		"inport `println:data` is not connected",
+		"Every inport of a node must receive messages from a sender.",
+		"connect it: `... -> println:data`",
+	)
+
+	usage["println"].In["data"] = nil
+	err = checkNodesPortsUsage(withErr, nodesIfaces, usage, nodes)
+	requireError(t, err,
+		"outport `println:err` is not connected",
+		"Neva doesn't allow dropping errors: every `:err` outport must be handled.",
+		"connect it: `println:err -> ...`",
+		"add `?` to the node to pass the error to the parent's `:err`",
+	)
+
+	// The parent has no `:err`, so `?` is not a fix.
+	err = checkNodesPortsUsage(withoutErr, nodesIfaces, usage, nodes)
+	require.Equal(t, []string{"connect it: `println:err -> ...`"}, err.Help)
+
+	nodes["println"] = src.Node{Meta: metaAt(6), ErrGuard: true}
+	err = checkNodesPortsUsage(withErr, nodesIfaces, usage, nodes)
+	requireError(t, err,
+		"no outport of node `println` is connected",
+		"At least one outport of every node must be connected, otherwise its result is dropped.",
+		"connect an outport: `println:res -> ...`",
+	)
+}

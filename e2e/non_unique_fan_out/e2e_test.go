@@ -12,6 +12,8 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:4:2: error: port 'in:start' is used twice\n",
+		"main/main.neva:4:2: error: inport `:start` is used twice\n"+
+			"  note: Every port can be used only once in a network.\n"+
+			"  help: send to several receivers in one connection: `:start -> [a, b]`\n",
 	)
 }
