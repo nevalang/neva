@@ -142,27 +142,7 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 			}, nil
 		}
 
-		stdModRef := core.ModuleRef{Path: "std", Version: pkg.Version}
-		stdMod, ok := s.build.Modules[stdModRef]
-		if !ok {
-			return Entity{}, core.Location{}, fmt.Errorf("std module not found: %v", stdModRef)
-		}
-
-		entity, fileName, err := stdMod.Entity(core.EntityRef{Pkg: "builtin", Name: entityRef.Name})
-		if err != nil {
-			// A local name is looked up in the current package and then in builtin,
-			// so suggestions come from both.
-			if lookupErr, ok := errors.AsType[*LookupError](err); ok && lookupErr.Kind == LookupUnknownEntity {
-				lookupErr.Candidates = sortCandidates(append(curPkg.candidates(false), lookupErr.Candidates...))
-			}
-			return Entity{}, core.Location{}, err
-		}
-
-		return entity, core.Location{
-			ModRef:   stdModRef,
-			Package:  "builtin",
-			Filename: fileName,
-		}, nil
+		return builtinEntity(s.build.Modules, entityRef.Name, curPkg)
 	}
 
 	curFile, ok := curPkg[s.loc.Filename]
@@ -233,6 +213,32 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 	return entity, core.Location{
 		ModRef:   modRef,
 		Package:  pkgImport.Package,
+		Filename: fileName,
+	}, nil
+}
+
+// builtinEntity looks up a local name that the current package doesn't define
+// in the builtin package of std.
+func builtinEntity(modules map[core.ModuleRef]Module, name string, curPkg Package) (Entity, core.Location, error) {
+	stdModRef := core.ModuleRef{Path: "std", Version: pkg.Version}
+	stdMod, ok := modules[stdModRef]
+	if !ok {
+		return Entity{}, core.Location{}, fmt.Errorf("std module not found: %v", stdModRef)
+	}
+
+	entity, fileName, err := stdMod.Entity(core.EntityRef{Pkg: "builtin", Name: name})
+	if err != nil {
+		// A local name is looked up in the current package and then in builtin,
+		// so suggestions come from both.
+		if lookupErr, ok := errors.AsType[*LookupError](err); ok && lookupErr.Kind == LookupUnknownEntity {
+			lookupErr.Candidates = sortCandidates(append(curPkg.candidates(false), lookupErr.Candidates...))
+		}
+		return Entity{}, core.Location{}, err
+	}
+
+	return entity, core.Location{
+		ModRef:   stdModRef,
+		Package:  "builtin",
 		Filename: fileName,
 	}, nil
 }
