@@ -140,17 +140,11 @@ func (a Analyzer) analyzePortAddrReceiver(
 	}
 
 	if !isArrPort && portAddr.Idx != nil {
-		return &compiler.Error{
-			Message: "Index for non-array port",
-			Meta:    &portAddr.Meta,
-		}
+		return nonArrayPortIndexError(portAddr)
 	}
 
 	if isArrPort && portAddr.Idx == nil {
-		return &compiler.Error{
-			Message: "Index needed for array inport",
-			Meta:    &portAddr.Meta,
-		}
+		return missingSlotIndexError(portAddr, false)
 	}
 
 	// Validate all outer senders that feed the chain head (fan-in into the chain start).

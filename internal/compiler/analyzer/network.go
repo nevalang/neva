@@ -139,8 +139,11 @@ func (a Analyzer) analyzeConnection(
 	// At this point any remaining [*] means only one side used array-bypass or it appears in a non-1:1 connection.
 	if bypassAddr := arrayBypassPortAddr(conn); bypassAddr != nil {
 		return src.Connection{}, &compiler.Error{
-			Message: "Array-bypass requires [*] on both sides of a single connection",
-			Meta:    &bypassAddr.Meta,
+			Message: describeBypassPort(bypassAddr, conn) + " uses `[*]` outside of an array-bypass connection",
+			Note: "Array-bypass connects all slots of an array port to all slots of another one, " +
+				"so it needs `[*]` on both sides of a connection with one sender and one receiver.",
+			Help: []string{"put `[*]` on both ports of a single connection: `a[*] -> b[*]`"},
+			Meta: &bypassAddr.Meta,
 		}
 	}
 
@@ -331,10 +334,7 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		}.Wrap(err)
 	}
 	if !isArray {
-		return &compiler.Error{
-			Message: "Non-array outport in array-bypass connection",
-			Meta:    &senderPort.Meta,
-		}
+		return notArrayBypassPortError(senderPort, true)
 	}
 
 	_, receiverType, isArray, err := a.getReceiverPortType(
@@ -350,10 +350,7 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		}.Wrap(err)
 	}
 	if !isArray {
-		return &compiler.Error{
-			Message: "Non-array outport in array-bypass connection",
-			Meta:    &senderPort.Meta,
-		}
+		return notArrayBypassPortError(receiverPort, false)
 	}
 
 	if err := a.resolver.IsSubtypeOf(
@@ -596,79 +593,107 @@ func firstResultOutport(nodeName string, nodeIface foundInterface) string {
 }
 
 // checkArraySlotsUsage checks that array ports are used from slot 0 and without holes.
-//
-//nolint:gocyclo,cyclop,funlen,gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func checkArraySlotsUsage(nodesUsage map[string]netNodeUsage, nodes map[string]src.Node) *compiler.Error {
-	// 4. check that array ports are used correctly (from 0 and without holes)
-	for _, nodeName := range sortKeysBySourceOrder(slices.Collect(maps.Keys(nodesUsage)), func(k string) core.Meta { return nodes[k].Meta }) {
-		nodeUsage := nodesUsage[nodeName]
-		nodeMeta := nodes[nodeName].Meta
-
-		for _, portName := range slices.Sorted(maps.Keys(nodeUsage.In)) {
-			usedSlots := nodeUsage.In[portName]
-			if usedSlots == nil {
-				continue // skip non-array ports
-			}
-
-			maxSlot := uint8(0)
-			for slot := range usedSlots {
-				if slot > maxSlot {
-					maxSlot = slot
-				}
-			}
-
-			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for i := uint8(0); i <= maxSlot; i++ {
-				if _, ok := usedSlots[i]; !ok {
-					return &compiler.Error{
-						Message: fmt.Sprintf(
-							"array inport '%s:%s' is used incorrectly: slot %d is missing",
-							nodeName,
-							portName,
-							i,
-						),
-						Meta: &nodeMeta,
-					}
-				}
-			}
+	nodeNames := sortKeysBySourceOrder(
+		slices.Collect(maps.Keys(nodesUsage)),
+		func(k string) core.Meta { return nodes[k].Meta },
+	)
+	for _, nodeName := range nodeNames {
+		usage := nodesUsage[nodeName]
+		if err := checkSlotHoles(nodeName, usage.In, usage.inSlots, false); err != nil {
+			return err
 		}
-
-		for _, portName := range slices.Sorted(maps.Keys(nodeUsage.Out)) {
-			usedSlots := nodeUsage.Out[portName]
-			if usedSlots == nil {
-				continue // skip non-array ports
-			}
-
-			maxSlot := uint8(0)
-			for slot := range usedSlots {
-				if slot > maxSlot {
-					maxSlot = slot
-				}
-			}
-
-			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for i := uint8(0); i <= maxSlot; i++ {
-				if _, ok := usedSlots[i]; !ok {
-					return &compiler.Error{
-						Message: fmt.Sprintf(
-							"array outport '%s:%s' is used incorrectly: slot %d is missing",
-							nodeName,
-							portName,
-							i,
-						),
-						Meta: &nodeMeta,
-					}
-				}
-			}
+		if err := checkSlotHoles(nodeName, usage.Out, usage.outSlots, true); err != nil {
+			return err
 		}
 	}
-
 	return nil
+}
+
+// checkSlotHoles reports the first unused slot below the highest used one.
+// The error points at the next used slot, the connection that leaves the hole behind it.
+func checkSlotHoles(
+	nodeName string,
+	usage portsUsage,
+	slotsMeta map[string]map[uint8]core.Meta,
+	asSender bool,
+) *compiler.Error {
+	for _, portName := range slices.Sorted(maps.Keys(usage)) {
+		hole, next, found := firstSlotHole(usage[portName])
+		if !found {
+			continue
+		}
+
+		port := src.PortAddr{Node: nodeName, Port: portName}
+		holeAddr := port
+		holeAddr.Idx = &hole
+		help := fmt.Sprintf("connect it: `... -> %s`", portAddrText(holeAddr))
+		if asSender {
+			help = fmt.Sprintf("connect it: `%s -> ...`", portAddrText(holeAddr))
+		}
+		nextMeta := slotsMeta[portName][next]
+		return &compiler.Error{
+			Message: fmt.Sprintf("slot %d of array %s is not connected", hole, describePort(port, asSender)),
+			Note:    "Slots of an array port must be used in order, starting from `[0]` and without gaps.",
+			Help:    []string{help},
+			Meta:    &nextMeta,
+		}
+	}
+	return nil
+}
+
+// firstSlotHole returns the first unused slot below the highest used one
+// and the next used slot after it. Single (non-array) ports have nil slots.
+func firstSlotHole(usedSlots map[uint8]struct{}) (uint8, uint8, bool) {
+	if usedSlots == nil {
+		return 0, 0, false
+	}
+
+	maxSlot := slices.Max(slices.Collect(maps.Keys(usedSlots)))
+	for hole := range maxSlot {
+		if _, ok := usedSlots[hole]; ok {
+			continue
+		}
+		next := hole + 1
+		for {
+			if _, ok := usedSlots[next]; ok {
+				return hole, next, true
+			}
+			next++
+		}
+	}
+	return 0, 0, false
 }
 
 // selfPortDirectionNote is the start of the rule about direction of the component's own ports.
 const selfPortDirectionNote = "A component receives messages through its inports and sends them through its outports, " +
 	"so inside its network "
+
+// describeBypassPort names the array-bypass port of the connection by its side.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func describeBypassPort(addr *src.PortAddr, conn src.Connection) string {
+	for _, sender := range conn.Senders {
+		if sender.PortAddr == addr {
+			return describePort(*addr, true)
+		}
+	}
+	return describePort(*addr, false)
+}
+
+// notArrayBypassPortError reports `[*]` used with a port that has no slots.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func notArrayBypassPortError(addr src.PortAddr, asSender bool) *compiler.Error {
+	withoutIdx := addr
+	withoutIdx.Idx = nil
+	return &compiler.Error{
+		Message: describePort(withoutIdx, asSender) + " is not an array port and can't be used with `[*]`",
+		Note:    "Array-bypass `[*]` connects slots, so both of its ports must be array ports.",
+		Help:    []string{fmt.Sprintf("remove `[*]`: `%s`", portAddrText(withoutIdx))},
+		Meta:    &addr.Meta,
+	}
+}
 
 // getResolvedPortType returns resolved port-addr, type expr and isArray bool.
 // Resolved port is equal to the given one unless it was an "" empty string.

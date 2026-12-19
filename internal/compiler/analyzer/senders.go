@@ -109,17 +109,11 @@ func (a Analyzer) analyzeSender(
 	//nolint:nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	if sender.PortAddr != nil {
 		if !isSenderArr && sender.PortAddr.Idx != nil {
-			return nil, nil, &compiler.Error{
-				Message: "Index for non-array port",
-				Meta:    &sender.PortAddr.Meta,
-			}
+			return nil, nil, nonArrayPortIndexError(*sender.PortAddr)
 		}
 
 		if isSenderArr && sender.PortAddr.Idx == nil {
-			return nil, nil, &compiler.Error{
-				Message: "Index needed for array outport",
-				Meta:    &sender.PortAddr.Meta,
-			}
+			return nil, nil, missingSlotIndexError(*sender.PortAddr, true)
 		}
 
 		if sender.PortAddr.Port == "err" && nodes[sender.PortAddr.Node].ErrGuard {
@@ -204,6 +198,35 @@ func constWithoutTriggerError(sender src.ConnectionSender) *compiler.Error {
 		Note:    "A constant sends its message endlessly unless a sender triggers it, so it must be chained after a sender.",
 		Help:    []string{fmt.Sprintf("trigger it with a signal: `:start -> %s -> ...`", text)},
 		Meta:    &sender.Meta,
+	}
+}
+
+// nonArrayPortIndexError reports a slot index on a port that is not an array port.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func nonArrayPortIndexError(addr src.PortAddr) *compiler.Error {
+	withoutIdx := addr
+	withoutIdx.Idx = nil
+	return &compiler.Error{
+		Message: fmt.Sprintf("port %#q is not an array port and can't be indexed", portAddrText(withoutIdx)),
+		Note:    "Only array ports have slots, so only they can be written with an index like `[0]`.",
+		Help:    []string{fmt.Sprintf("remove the index: `%s`", portAddrText(withoutIdx))},
+		Meta:    &addr.Meta,
+	}
+}
+
+// missingSlotIndexError reports an array port that is used without a slot index.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func missingSlotIndexError(addr src.PortAddr, asSender bool) *compiler.Error {
+	slot := uint8(0)
+	withSlot := addr
+	withSlot.Idx = &slot
+	return &compiler.Error{
+		Message: "array " + describePort(addr, asSender) + " is used without a slot",
+		Note:    "An array port has several slots, so every use of it must name one, like `[0]`.",
+		Help:    []string{fmt.Sprintf("write the slot: `%s`", portAddrText(withSlot))},
+		Meta:    &addr.Meta,
 	}
 }
 

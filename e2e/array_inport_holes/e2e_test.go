@@ -12,6 +12,8 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:6:1: error: array inport 'printf:args' is used incorrectly: slot 1 is missing\n",
+		"main/main.neva:11:7: error: slot 1 of array inport `printf:args` is not connected\n"+
+			"  note: Slots of an array port must be used in order, starting from `[0]` and without gaps.\n"+
+			"  help: connect it: `... -> printf:args[1]`\n",
 	)
 }
