@@ -72,3 +72,5 @@ jobs:
       # Run with default Go package parallelism; isolation hardening is tracked in #1064.
       # ./benchmarks runs only TestBenchmarksCompile here; timed runs need -bench.
       run: go test -v ./e2e/... ./examples/... ./benchmarks/...
+    - name: test generated programs with the race detector
+      run: make test-e2e-race
