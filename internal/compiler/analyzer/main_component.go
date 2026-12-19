@@ -5,13 +5,32 @@ import (
 
 	"github.com/nevalang/neva/internal/compiler"
 	src "github.com/nevalang/neva/pkg/ast"
+	"github.com/nevalang/neva/pkg/core"
 )
+
+const (
+	mainSignatureNote = "`Main` is the entry point of the program: it has one inport `start` " +
+		"and one outport `stop`, both of type `any`."
+	mainSignatureHelp = "`def Main(start any) (stop any)`"
+)
+
+// mainSignatureError builds an error about the signature of `Main`.
+func mainSignatureError(message string, meta *core.Meta) *compiler.Error {
+	return &compiler.Error{
+		Message: message,
+		Note:    mainSignatureNote,
+		Help:    []string{"declare it as " + mainSignatureHelp},
+		Meta:    meta,
+	}
+}
 
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (a Analyzer) analyzeMainComponent(cmp src.Component, scope src.Scope) *compiler.Error {
 	if len(cmp.TypeParams.Params) != 0 {
 		return &compiler.Error{
-			Message: "Main component cannot have type parameters",
+			Message: "component `Main` has type parameters",
+			Note:    mainSignatureNote,
+			Help:    []string{"remove the type parameters: " + mainSignatureHelp},
 			Meta:    &cmp.TypeParams.Meta,
 		}
 	}
@@ -30,34 +49,28 @@ func (a Analyzer) analyzeMainComponent(cmp src.Component, scope src.Scope) *comp
 //nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (a Analyzer) analyzeMainFlowIO(io src.IO) *compiler.Error {
 	if len(io.In) != 1 {
-		return &compiler.Error{
-			Message: fmt.Sprintf("Main component must have exactly 1 inport: got %v", len(io.In)),
-			Meta:    &io.Meta,
-		}
+		return mainSignatureError(fmt.Sprintf("component `Main` has %d inports", len(io.In)), &io.Meta)
 	}
 	if len(io.Out) != 1 {
-		return &compiler.Error{
-			Message: fmt.Sprintf("Main component must have exactly 1 outport: got %v", len(io.Out)),
-			Meta:    &io.Meta,
-		}
+		return mainSignatureError(fmt.Sprintf("component `Main` has %d outports", len(io.Out)), &io.Meta)
 	}
 
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	enterInport, ok := io.In["start"]
 	if !ok {
-		return &compiler.Error{Message: "Main component must have 'start' inport", Meta: &io.Meta}
+		return mainSignatureError("component `Main` has no inport `start`", &io.Meta)
 	}
 
-	if err := a.analyzeMainComponentPort(enterInport); err != nil {
+	if err := a.analyzeMainComponentPort("inport", "start", enterInport); err != nil {
 		return err
 	}
 
 	exitOutport, ok := io.Out["stop"]
 	if !ok {
-		return &compiler.Error{Message: "Main component must have 'stop' outport", Meta: &io.Meta}
+		return mainSignatureError("component `Main` has no outport `stop`", &io.Meta)
 	}
 
-	if err := a.analyzeMainComponentPort(exitOutport); err != nil {
+	if err := a.analyzeMainComponentPort("outport", "stop", exitOutport); err != nil {
 		return compiler.Error{Meta: &exitOutport.Meta}.Wrap(err)
 	}
 
@@ -65,18 +78,15 @@ func (a Analyzer) analyzeMainFlowIO(io src.IO) *compiler.Error {
 }
 
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a Analyzer) analyzeMainComponentPort(port src.Port) *compiler.Error {
+func (a Analyzer) analyzeMainComponentPort(kind, name string, port src.Port) *compiler.Error {
 	if port.IsArray {
-		return &compiler.Error{
-			Message: "Main component's ports cannot be arrays",
-			Meta:    &port.Meta,
-		}
+		return mainSignatureError(fmt.Sprintf("%s %#q of component `Main` is an array port", kind, name), &port.Meta)
 	}
 	if !(src.Scope{}).IsTopType(port.TypeExpr) {
-		return &compiler.Error{
-			Message: "Main component's ports must be of type any",
-			Meta:    &port.Meta,
-		}
+		return mainSignatureError(
+			fmt.Sprintf("%s %#q of component `Main` has type %#q", kind, name, port.TypeExpr.String()),
+			&port.Meta,
+		)
 	}
 	return nil
 }
