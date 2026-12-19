@@ -40,15 +40,16 @@ func (a Analyzer) Analyze(build src.Build, mainPkgName string) (src.Build, *comp
 
 	entryMod, ok := build.Modules[build.EntryModRef]
 	if !ok {
-		return src.Build{}, &compiler.Error{
-			Message: fmt.Sprintf("entry module not found: %s", build.EntryModRef),
-			Meta:    &meta,
-		}
+		internal := compiler.NewInternalError("entry module %#q is missing from the build", build.EntryModRef)
+		internal.Meta = &meta
+		return src.Build{}, internal
 	}
 
 	if _, ok := entryMod.Packages[mainPkgName]; !ok {
 		return src.Build{}, &compiler.Error{
-			Message: "main package not found",
+			Message: fmt.Sprintf("package %#q is not found in %s", mainPkgName, moduleName(build.EntryModRef)),
+			Note:    mainPkgNote + " It must be a package of the current module.",
+			Help:    []string{"pass the path of a package that defines `Main`: `neva run <package>`"},
 			Meta:    &meta,
 		}
 	}
@@ -96,7 +97,8 @@ func (a Analyzer) analyzeBuild(build src.Build) (src.Build, *compiler.Error) {
 func (a Analyzer) analyzeModule(modRef core.ModuleRef, build src.Build) (map[string]src.Package, *compiler.Error) {
 	if modRef != build.EntryModRef && modRef.Version == "" {
 		return nil, &compiler.Error{
-			Message: "every dependency module must have version",
+			Message: fmt.Sprintf("dependency module %#q has no version", modRef),
+			Note:    "Every dependency must be pinned to a version.",
 			Meta: &core.Meta{
 				Location: core.Location{
 					ModRef: modRef,
@@ -110,7 +112,8 @@ func (a Analyzer) analyzeModule(modRef core.ModuleRef, build src.Build) (map[str
 
 	if len(mod.Packages) == 0 {
 		return nil, &compiler.Error{
-			Message: "module must contain at least one package",
+			Message: moduleName(modRef) + " has no packages",
+			Note:    "A module consists of packages: directories with `.neva` files.",
 			Meta: &core.Meta{
 				Location: location,
 			},
@@ -149,7 +152,8 @@ func (a Analyzer) analyzeModule(modRef core.ModuleRef, build src.Build) (map[str
 func (a Analyzer) analyzePkg(pkg src.Package, scope src.Scope) (src.Package, *compiler.Error) {
 	if len(pkg) == 0 {
 		return nil, &compiler.Error{
-			Message: "package must contain at least one file",
+			Message: fmt.Sprintf("package %#q has no files", scope.Location().Package),
+			Note:    "A package consists of one or more `.neva` files.",
 			Meta: &core.Meta{
 				Location: *scope.Location(),
 			},
@@ -202,7 +206,7 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		Kind:     entity.Kind,
 	}
 
-	if err := validateEntityComments(&entity); err != nil {
+	if err := validateEntityComments(entityName, &entity); err != nil {
 		return src.Entity{}, err
 	}
 
@@ -236,6 +240,7 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 			entity.Interface,
 			scope,
 			analyzeInterfaceParams{
+				owner:              "interface `" + entityName + "`",
 				allowEmptyInports:  false,
 				allowEmptyOutports: false,
 			})
@@ -264,10 +269,9 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		}
 		resolvedEntity.Component = analyzedVersions
 	default:
-		return src.Entity{}, &compiler.Error{
-			Message: fmt.Sprintf("unknown entity kind: %v", entity.Kind),
-			Meta:    entity.Meta(),
-		}
+		internal := compiler.NewInternalError("entity %#q has unknown kind `%v`", entityName, entity.Kind)
+		internal.Meta = entity.Meta()
+		return src.Entity{}, internal
 	}
 
 	return resolvedEntity, nil
@@ -282,12 +286,10 @@ func validateComponentOverloading(entityName string, versions []src.Component, i
 	}
 
 	return &compiler.Error{
-		Message: fmt.Sprintf(
-			"Component %q is declared %d times: overloading is available only in the builtin package",
-			entityName,
-			len(versions),
-		),
-		Meta: &versions[1].Meta,
+		Message: fmt.Sprintf("component %#q is declared %d times", entityName, len(versions)),
+		Note:    "Only the builtin package allows several components with the same name.",
+		Help:    []string{"give each component its own name"},
+		Meta:    &versions[1].Meta,
 	}
 }
 

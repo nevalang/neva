@@ -9,5 +9,5 @@ import (
 
 func Test(t *testing.T) {
 	_, stderr := e2e.Run(t, []string{"run", "main"}, e2e.WithCode(1))
-	require.Contains(t, stderr, "comment tags @inport/@outport are allowed only on interface or component entities")
+	require.Contains(t, stderr, "doc comment of type `Payload` has `@inport` or `@outport` tags")
 }

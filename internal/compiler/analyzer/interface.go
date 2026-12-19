@@ -2,6 +2,7 @@ package analyzer
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
@@ -14,6 +15,9 @@ var (
 )
 
 type analyzeInterfaceParams struct {
+	// owner names the entity in errors, e.g. "component `Foo`" or "interface `Bar`".
+	// Every caller sets it.
+	owner              string
 	allowEmptyInports  bool
 	allowEmptyOutports bool
 }
@@ -53,6 +57,17 @@ func (a Analyzer) analyzeInterface(
 	}, nil
 }
 
+// portsRequiredError reports a component or interface without inports or outports.
+// The owner names it as the user wrote it, e.g. "component `Foo`".
+func portsRequiredError(owner, portKind string, meta *core.Meta) *compiler.Error {
+	return &compiler.Error{
+		Message: fmt.Sprintf("%s has no %ss", owner, portKind),
+		Note:    "A component or an interface must have at least one inport and one outport.",
+		Help:    []string{fmt.Sprintf("declare an %s, for example `(data any)`", portKind)},
+		Meta:    meta,
+	}
+}
+
 func (a Analyzer) analyzeIO(
 	typeParams []ts.Param,
 	//nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -62,17 +77,11 @@ func (a Analyzer) analyzeIO(
 	params analyzeInterfaceParams,
 ) (src.IO, *compiler.Error) {
 	if !params.allowEmptyInports && len(io.In) == 0 {
-		return src.IO{}, &compiler.Error{
-			Message: "Interface must have inports",
-			Meta:    &io.Meta,
-		}
+		return src.IO{}, portsRequiredError(params.owner, "inport", &io.Meta)
 	}
 
 	if !params.allowEmptyOutports && len(io.Out) == 0 {
-		return src.IO{}, &compiler.Error{
-			Message: "Interface must have outports",
-			Meta:    &io.Meta,
-		}
+		return src.IO{}, portsRequiredError(params.owner, "outport", &io.Meta)
 	}
 
 	resolvedIn, err := a.analyzePorts(typeParams, io.In, scope)
