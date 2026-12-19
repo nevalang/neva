@@ -97,14 +97,6 @@ func similarNameHelp(kindWord, name string, candidates []string) []string {
 	return []string{fmt.Sprintf("%s %s with a similar name exists: %#q", article(kindWord), kindWord, closest)}
 }
 
-// article returns "an" before a vowel and "a" otherwise.
-func article(word string) string {
-	if strings.ContainsRune("aeiou", rune(word[0])) {
-		return "an"
-	}
-	return "a"
-}
-
 // entityKindWord is the user-facing noun for an entity kind.
 func entityKindWord(kind src.EntityKind) string {
 	switch kind {

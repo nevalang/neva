@@ -6,11 +6,10 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/nevalang/neva/internal/compiler"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
+	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
 )
 
@@ -37,11 +36,6 @@ func typeErrorChain(err error) []*ts.Error {
 	return chain
 }
 
-//nolint:gocritic // Meta is a small value object throughout the analyzer.
-func hasMeta(meta core.Meta) bool {
-	return meta.Start.Line != 0
-}
-
 // bestMeta picks the most specific known location among chain[:upTo+1],
 // preferring errors closer to the failure, and falls back to the given one.
 //
@@ -53,79 +47,6 @@ func bestMeta(chain []*ts.Error, upTo int, fallback core.Meta) core.Meta {
 		}
 	}
 	return fallback
-}
-
-func plural(count int, noun string) string {
-	if count == 1 {
-		return "1 " + noun
-	}
-	return fmt.Sprintf("%d %ss", count, noun)
-}
-
-func upperFirst(text string) string {
-	r, size := utf8.DecodeRuneInString(text)
-	return string(unicode.ToUpper(r)) + text[size:]
-}
-
-// exprString renders a type, where nil stands for "no type", i.e. any.
-func exprString(expr *ts.Expr) string {
-	if expr == nil {
-		return "any"
-	}
-	return typeText(*expr)
-}
-
-// typeText renders a resolved type the way it is written in the source, so
-// that a struct is `struct { age int }` and not just its braces.
-//
-//nolint:gocritic // Expr is a value object throughout the type system.
-func typeText(expr ts.Expr) string {
-	switch {
-	case expr.Inst != nil:
-		return instTypeText(expr.Inst)
-	case expr.Lit != nil && expr.Lit.Struct != nil:
-		return structTypeText(expr.Lit.Struct)
-	case expr.Lit != nil && expr.Lit.Union != nil:
-		return unionTypeText(expr.Lit.Union)
-	}
-	return expr.String()
-}
-
-func instTypeText(inst *ts.InstExpr) string {
-	if len(inst.Args) == 0 {
-		return inst.Ref.String()
-	}
-	args := make([]string, 0, len(inst.Args))
-	for i := range inst.Args {
-		args = append(args, typeText(inst.Args[i]))
-	}
-	return fmt.Sprintf("%s<%s>", inst.Ref.String(), strings.Join(args, ", "))
-}
-
-func structTypeText(fields map[string]ts.Expr) string {
-	if len(fields) == 0 {
-		return "struct {}"
-	}
-	parts := make([]string, 0, len(fields))
-	for _, name := range slices.Sorted(maps.Keys(fields)) {
-		parts = append(parts, name+" "+typeText(fields[name]))
-	}
-	return "struct { " + strings.Join(parts, ", ") + " }"
-}
-
-func unionTypeText(tags map[string]*ts.Expr) string {
-	if len(tags) == 0 {
-		return "union {}"
-	}
-	parts := make([]string, 0, len(tags))
-	for _, name := range slices.Sorted(maps.Keys(tags)) {
-		if payload := tags[name]; payload != nil {
-			parts = append(parts, name+" "+typeText(*payload))
-		} else {
-			parts = append(parts, name)
-		}
-	}
-	return "union { " + strings.Join(parts, ", ") + " }"
 }
 
 // typeResolutionError words a failure to resolve a type expression: an
@@ -452,4 +373,60 @@ func tagPayloadType(union *ts.Expr, tag string) string {
 		return "any"
 	}
 	return exprString(union.Lit.Union[tag])
+}
+
+// nodeTypeArgsError words a failure to apply a node's type arguments to the
+// type parameters of the component or interface it instantiates.
+func nodeTypeArgsError(err error, entityKind src.EntityKind, node *src.Node, params []ts.Param) *compiler.Error {
+	chain := typeErrorChain(err)
+	if len(chain) > 0 && chain[0].Kind == ts.ErrInstArgsCount && chain[0].Name == "" {
+		return nodeTypeArgsCountError(chain[0], entityKind, node, params)
+	}
+
+	// A rejected type argument is located by its type parameter.
+	fallback := firstMeta(node.EntityRef.Meta, node.Meta)
+	if len(chain) > 0 && chain[0].Kind == ts.ErrIncompatArg {
+		for i := range params {
+			if params[i].Name == chain[0].Name && i < len(node.TypeArgs) {
+				fallback = firstMeta(node.TypeArgs[i].Meta, fallback)
+			}
+		}
+	}
+
+	return typeResolutionError(err, fallback)
+}
+
+// nodeTypeArgsCountError words a node that gives too few or too many type arguments.
+func nodeTypeArgsCountError(
+	cause *ts.Error,
+	entityKind src.EntityKind,
+	node *src.Node,
+	params []ts.Param,
+) *compiler.Error {
+	word := "component"
+	if entityKind == src.InterfaceEntity {
+		word = "interface"
+	}
+	ref := node.EntityRef.String()
+	got, want := cause.GotCount, cause.WantCount
+
+	// Too many: point at the first extra argument. Otherwise at the name.
+	meta := firstMeta(node.EntityRef.Meta, node.Meta)
+	if got > want && want < len(node.TypeArgs) {
+		meta = firstMeta(node.TypeArgs[want].Meta, meta)
+	}
+
+	names := make([]string, 0, len(params))
+	for i := range params {
+		names = append(names, params[i].Name)
+	}
+
+	return &compiler.Error{
+		Message: fmt.Sprintf("%s %#q takes %s, but %d were given", word, ref, plural(want, "type argument"), got),
+		Note:    fmt.Sprintf("A generic %s needs one type argument for each of its type parameters.", word),
+		Help: []string{
+			fmt.Sprintf("write the type arguments in angle brackets: `%s<%s>`", ref, strings.Join(names, ", ")),
+		},
+		Meta: &meta,
+	}
 }
