@@ -44,17 +44,18 @@ func call(
 	ctx, cancel := context.WithCancelCause(ctx)
 	ctx = contextWithCancelFunc(ctx, cancel)
 
-	var out OrderedMsg
-	go func() {
-		out, _ = prog.Stop.Receive(ctx)
-		cancel(nil) // normal termination
-	}()
-
 	runFuncs, err := deferFuncCalls(prog.FuncCalls, registry)
 	if err != nil {
 		cancel(nil)
 		return OrderedMsg{}, 0, err
 	}
+
+	stopResult := make(chan OrderedMsg)
+	go func() {
+		out, _ := prog.Stop.Receive(ctx)
+		cancel(nil) // normal termination
+		stopResult <- out
+	}()
 
 	funcsFinished := make(chan struct{})
 	go func() {
@@ -65,6 +66,7 @@ func call(
 	prog.Start.Send(ctx, input)
 
 	<-funcsFinished
+	out := <-stopResult
 
 	if exitCode, ok := programExitCodeFromCause(context.Cause(ctx)); ok {
 		return OrderedMsg{}, exitCode, nil
