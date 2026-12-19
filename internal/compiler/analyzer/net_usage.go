@@ -23,9 +23,7 @@ func newNetNodeUsage() netNodeUsage {
 }
 
 // trackInportUsage marks the port as used by a receiver side of the network.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (n netNodesUsage) trackInportUsage(addr src.PortAddr) *compiler.Error {
+func (n netNodesUsage) trackInportUsage(addr *src.PortAddr) *compiler.Error {
 	if _, ok := n[addr.Node]; !ok {
 		n[addr.Node] = newNetNodeUsage()
 	}
@@ -33,9 +31,7 @@ func (n netNodesUsage) trackInportUsage(addr src.PortAddr) *compiler.Error {
 }
 
 // trackOutportUsage marks the port as used by a sender side of the network.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (n netNodesUsage) trackOutportUsage(addr src.PortAddr) *compiler.Error {
+func (n netNodesUsage) trackOutportUsage(addr *src.PortAddr) *compiler.Error {
 	if _, ok := n[addr.Node]; !ok {
 		n[addr.Node] = newNetNodeUsage()
 	}
@@ -50,8 +46,7 @@ type netNodeUsage struct {
 	inSlots, outSlots map[string]map[uint8]core.Meta
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (n netNodeUsage) trackOutportUsage(addr src.PortAddr) *compiler.Error {
+func (n netNodeUsage) trackOutportUsage(addr *src.PortAddr) *compiler.Error {
 	if err := n.Out.trackSlotUsage(addr, true); err != nil {
 		return err
 	}
@@ -59,8 +54,7 @@ func (n netNodeUsage) trackOutportUsage(addr src.PortAddr) *compiler.Error {
 	return nil
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (n netNodeUsage) trackInportUsage(addr src.PortAddr) *compiler.Error {
+func (n netNodeUsage) trackInportUsage(addr *src.PortAddr) *compiler.Error {
 	if err := n.In.trackSlotUsage(addr, false); err != nil {
 		return err
 	}
@@ -68,8 +62,7 @@ func (n netNodeUsage) trackInportUsage(addr src.PortAddr) *compiler.Error {
 	return nil
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func rememberSlot(slots map[string]map[uint8]core.Meta, addr src.PortAddr) {
+func rememberSlot(slots map[string]map[uint8]core.Meta, addr *src.PortAddr) {
 	if addr.Idx == nil || src.IsArrayBypassIdx(addr.Idx) {
 		return
 	}
@@ -84,9 +77,7 @@ type portsUsage map[string]map[uint8]struct{}
 
 // trackSlotUsage marks the port slot as used. asSender tells whether the address
 // is on the sender side of a connection, which only affects error wording.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (p portsUsage) trackSlotUsage(addr src.PortAddr, asSender bool) *compiler.Error {
+func (p portsUsage) trackSlotUsage(addr *src.PortAddr, asSender bool) *compiler.Error {
 	isArrayBypass := src.IsArrayBypassIdx(addr.Idx)
 	if _, ok := p[addr.Port]; !ok {
 		if addr.Idx != nil && !isArrayBypass {
@@ -124,8 +115,7 @@ func (p portsUsage) trackSlotUsage(addr src.PortAddr, asSender bool) *compiler.E
 	return nil
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func portUsedTwiceError(addr src.PortAddr, asSender bool) *compiler.Error {
+func portUsedTwiceError(addr *src.PortAddr, asSender bool) *compiler.Error {
 	text := portAddrText(addr)
 	help := fmt.Sprintf("receive from several senders in one connection: `[a, b] -> %s`", text)
 	if asSender {
@@ -139,13 +129,12 @@ func portUsedTwiceError(addr src.PortAddr, asSender bool) *compiler.Error {
 	}
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func mixedBypassError(addr src.PortAddr, asSender bool) *compiler.Error {
-	withoutIdx := addr
+func mixedBypassError(addr *src.PortAddr, asSender bool) *compiler.Error {
+	withoutIdx := *addr
 	withoutIdx.Idx = nil
 	return &compiler.Error{
 		Meta:    &addr.Meta,
-		Message: "array " + describePort(withoutIdx, asSender) + " is used both with `[*]` and with a slot index",
+		Message: "array " + describePort(&withoutIdx, asSender) + " is used both with `[*]` and with a slot index",
 		Note:    "Array-bypass `[*]` takes all slots of an array port, so the same port can't also be used by slot.",
 		Help: []string{
 			"use only `[*]` for this port",

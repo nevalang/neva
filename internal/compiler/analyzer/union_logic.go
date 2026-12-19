@@ -29,13 +29,13 @@ func (a Analyzer) inferUnionLiteralSenderType(
 
 	tagTypeExpr, ok := unionTypeExpr.Lit.Union[unionLiteral.Tag]
 	if !ok {
-		return ts.Expr{}, noSuchTagError(unionTypeExpr, unionLiteral.Tag, unionLiteral.Meta)
+		return ts.Expr{}, noSuchTagError(&unionTypeExpr, unionLiteral.Tag, &unionLiteral.Meta)
 	}
 
 	var literalTagType *ts.Expr
 	if unionLiteral.Data != nil {
 		if tagTypeExpr == nil {
-			meta := constValueMeta(unionLiteral.Data, unionLiteral.Meta)
+			meta := constValueMeta(unionLiteral.Data, &unionLiteral.Meta)
 			return ts.Expr{}, &compiler.Error{
 				Message: fmt.Sprintf(
 					"tag %#q of union type %#q carries no value, but %#q was given",
@@ -54,7 +54,7 @@ func (a Analyzer) inferUnionLiteralSenderType(
 
 		if err := a.resolver.IsSubtypeOf(payloadType, *tagTypeExpr, scope); err != nil {
 			return ts.Expr{}, typeMismatchError(err, &mismatchContext{
-				meta:     constValueMeta(unionLiteral.Data, unionLiteral.Meta),
+				meta:     constValueMeta(unionLiteral.Data, &unionLiteral.Meta),
 				from:     constValueText(unionLiteral.Data),
 				to:       unionLiteral.Tag,
 				fromType: payloadType,
@@ -98,14 +98,14 @@ func (a Analyzer) validateUnionTagPatternSender(
 		return false, &compiler.Error{
 			Message: fmt.Sprintf(
 				"union tag `%s::%s` can't be matched against type %#q",
-				unionLiteral.EntityRef.String(), unionLiteral.Tag, typeText(*receiverType),
+				unionLiteral.EntityRef.String(), unionLiteral.Tag, typeText(receiverType),
 			),
 			Note: "A tag without a value selects a tag of a union, so its receiver must have a union type.",
 			Meta: &sender.Meta,
 		}
 	}
 	if _, ok := receiverType.Lit.Union[unionLiteral.Tag]; !ok {
-		return false, noSuchTagError(*receiverType, unionLiteral.Tag, sender.Meta)
+		return false, noSuchTagError(receiverType, unionLiteral.Tag, &sender.Meta)
 	}
 
 	return true, nil
@@ -163,7 +163,7 @@ func (a Analyzer) messageLiteralType(
 	}
 
 	if value.Message == nil {
-		return ts.Expr{}, internalTypeError(value.Meta, "union literal has an empty value")
+		return ts.Expr{}, internalTypeError(&value.Meta, "union literal has an empty value")
 	}
 
 	switch {
@@ -210,7 +210,7 @@ func (a Analyzer) buildUnionActiveTagBindings(
 		// Type args are already resolved in analyzeNode; we only need to confirm it's a union.
 		resolvedUnionTypeArg := node.TypeArgs[0]
 		if resolvedUnionTypeArg.Lit == nil || resolvedUnionTypeArg.Lit.Union == nil {
-			return nil, unionTypeArgError(node, resolvedUnionTypeArg)
+			return nil, unionTypeArgError(&node, &resolvedUnionTypeArg)
 		}
 
 		// Gather all senders connected to Union:tag (including chained connections).
@@ -252,7 +252,7 @@ func (a Analyzer) buildUnionActiveTagBindings(
 		// Validate tag exists on the union and has a payload type.
 		memberTypeExpr, ok := resolvedUnionTypeArg.Lit.Union[unionLiteral.Tag]
 		if !ok {
-			return nil, noSuchTagError(resolvedUnionTypeArg, unionLiteral.Tag, tagSender.Meta)
+			return nil, noSuchTagError(&resolvedUnionTypeArg, unionLiteral.Tag, &tagSender.Meta)
 		}
 		if memberTypeExpr == nil {
 			return nil, &compiler.Error{
@@ -293,16 +293,16 @@ func (a Analyzer) validateUnionDataReceiverPort(
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for i, senderType := range resolvedSenderTypes {
 		if err := a.resolver.IsSubtypeOf(*senderType, tagInfo.tagTypeExpr, scope); err != nil {
-			dataPort := portAddrText(portAddr)
+			dataPort := portAddrText(&portAddr)
 			return typeMismatchError(err, &mismatchContext{
 				meta:     firstMeta(senders[i].Meta, portAddr.Meta),
-				from:     senderText(senders[i]),
+				from:     senderText(&senders[i]),
 				to:       dataPort,
 				fromType: *senderType,
 				toType:   tagInfo.tagTypeExpr,
 				contextNote: fmt.Sprintf(
 					"Tag %#q is selected through `%s:tag`, so %#q accepts only %#q.",
-					tagInfo.tag, portAddr.Node, dataPort, typeText(tagInfo.tagTypeExpr),
+					tagInfo.tag, portAddr.Node, dataPort, typeText(&tagInfo.tagTypeExpr),
 				),
 			})
 		}
@@ -393,7 +393,7 @@ func (a Analyzer) resolveUnionConstSender(
 	scope src.Scope,
 ) (*src.UnionLiteral, *compiler.Error) {
 	if sender.Const == nil {
-		return nil, notUnionTagSenderError(sender)
+		return nil, notUnionTagSenderError(&sender)
 	}
 
 	if sender.Const.Value.Message != nil && sender.Const.Value.Message.Union != nil {
@@ -404,13 +404,11 @@ func (a Analyzer) resolveUnionConstSender(
 		return a.resolveUnionConstRef(*sender.Const.Value.Ref, scope)
 	}
 
-	return nil, notUnionTagSenderError(sender)
+	return nil, notUnionTagSenderError(&sender)
 }
 
 // notUnionTagSenderError reports a sender of `Union:tag` that is not a union tag constant.
-//
-//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
-func notUnionTagSenderError(sender src.ConnectionSender) *compiler.Error {
+func notUnionTagSenderError(sender *src.ConnectionSender) *compiler.Error {
 	return &compiler.Error{
 		Message: fmt.Sprintf("%#q can't be sent to a `Union` tag inport", senderText(sender)),
 		Note:    "The tag inport of `Union` accepts only union tag constants such as `Type::Tag`.",
@@ -419,9 +417,7 @@ func notUnionTagSenderError(sender src.ConnectionSender) *compiler.Error {
 }
 
 // unionTypeArgError reports a `Union` node whose type argument is not a union.
-//
-//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
-func unionTypeArgError(node src.Node, resolvedArg ts.Expr) *compiler.Error {
+func unionTypeArgError(node *src.Node, resolvedArg *ts.Expr) *compiler.Error {
 	meta := node.Meta
 	if len(node.TypeArgs) > 0 {
 		meta = firstMeta(node.TypeArgs[0].Meta, node.Meta)
@@ -449,7 +445,7 @@ func (a Analyzer) resolveUnionTypeFromLiteral(
 		Meta: unionLiteral.Meta,
 	}, typeFrame, scope)
 	if err != nil {
-		return ts.Expr{}, typeResolutionError(err, unionLiteral.Meta)
+		return ts.Expr{}, typeResolutionError(err, &unionLiteral.Meta)
 	}
 
 	if unionTypeExpr.Lit == nil || unionTypeExpr.Lit.Union == nil {
@@ -464,28 +460,24 @@ func (a Analyzer) resolveUnionTypeFromLiteral(
 }
 
 // constValueMeta locates a constant value, as precisely as the AST allows.
-//
-//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
-func constValueMeta(value *src.ConstValue, fallback core.Meta) core.Meta {
+func constValueMeta(value *src.ConstValue, fallback *core.Meta) core.Meta {
 	switch {
-	case hasMeta(value.Meta):
+	case hasMeta(&value.Meta):
 		return value.Meta
-	case value.Message != nil && hasMeta(value.Message.Meta):
+	case value.Message != nil && hasMeta(&value.Message.Meta):
 		return value.Message.Meta
-	case value.Ref != nil && hasMeta(value.Ref.Meta):
+	case value.Ref != nil && hasMeta(&value.Ref.Meta):
 		return value.Ref.Meta
 	}
-	return fallback
+	return *fallback
 }
 
 // noSuchTagError reports a union tag that the union type doesn't declare.
-//
-//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
-func noSuchTagError(union ts.Expr, tag string, meta core.Meta) *compiler.Error {
+func noSuchTagError(union *ts.Expr, tag string, meta *core.Meta) *compiler.Error {
 	result := &compiler.Error{
 		Message: fmt.Sprintf("union type %#q has no tag %#q", typeText(union), tag),
 		Note:    "A union value must use one of the tags that its union type declares.",
-		Meta:    &meta,
+		Meta:    meta,
 	}
 
 	if union.Lit != nil {

@@ -139,7 +139,7 @@ func (a Analyzer) analyzeConnection(
 	// At this point any remaining [*] means only one side used array-bypass or it appears in a non-1:1 connection.
 	if bypassAddr := arrayBypassPortAddr(conn); bypassAddr != nil {
 		return src.Connection{}, &compiler.Error{
-			Message: describeBypassPort(bypassAddr, conn) + " uses `[*]` outside of an array-bypass connection",
+			Message: describeBypassPort(bypassAddr, &conn) + " uses `[*]` outside of an array-bypass connection",
 			Note: "Array-bypass connects all slots of an array port to all slots of another one, " +
 				"so it needs `[*]` on both sides of a connection with one sender and one receiver.",
 			Help: []string{"put `[*]` on both ports of a single connection: `a[*] -> b[*]`"},
@@ -334,7 +334,7 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		}.Wrap(err)
 	}
 	if !isArray {
-		return notArrayBypassPortError(senderPort, true)
+		return notArrayBypassPortError(&senderPort, true)
 	}
 
 	_, receiverType, isArray, err := a.getReceiverPortType(
@@ -350,7 +350,7 @@ func (a Analyzer) analyzeArrayBypassConnection(
 		}.Wrap(err)
 	}
 	if !isArray {
-		return notArrayBypassPortError(receiverPort, false)
+		return notArrayBypassPortError(&receiverPort, false)
 	}
 
 	if err := a.resolver.IsSubtypeOf(
@@ -360,18 +360,18 @@ func (a Analyzer) analyzeArrayBypassConnection(
 	); err != nil {
 		return typeMismatchError(err, &mismatchContext{
 			meta:     firstMeta(senderPort.Meta, connMeta),
-			from:     portAddrText(senderPort),
-			to:       portAddrText(receiverPort),
+			from:     portAddrText(&senderPort),
+			to:       portAddrText(&receiverPort),
 			fromType: senderType,
 			toType:   receiverType,
 		})
 	}
 
-	if err := netNodesUsage(nodesUsage).trackOutportUsage(senderPort); err != nil {
+	if err := netNodesUsage(nodesUsage).trackOutportUsage(&senderPort); err != nil {
 		return err
 	}
 
-	return netNodesUsage(nodesUsage).trackInportUsage(receiverPort)
+	return netNodesUsage(nodesUsage).trackInportUsage(&receiverPort)
 }
 
 // analyzeNetPortsUsage checks that every port that must be connected is connected:
@@ -384,13 +384,13 @@ func (a Analyzer) analyzeNetPortsUsage(
 	nodesUsage map[string]netNodeUsage,
 	nodes map[string]src.Node,
 ) *compiler.Error {
-	if err := checkSelfInportsUsage(iface, nodesUsage); err != nil {
+	if err := checkSelfInportsUsage(&iface, nodesUsage); err != nil {
 		return err
 	}
-	if err := checkSelfOutportsUsage(iface, hasGuard, nodesUsage); err != nil {
+	if err := checkSelfOutportsUsage(&iface, hasGuard, nodesUsage); err != nil {
 		return err
 	}
-	if err := checkNodesPortsUsage(iface, nodesIfaces, nodesUsage, nodes); err != nil {
+	if err := checkNodesPortsUsage(&iface, nodesIfaces, nodesUsage, nodes); err != nil {
 		return err
 	}
 	return checkArraySlotsUsage(nodesUsage, nodes)
@@ -398,9 +398,7 @@ func (a Analyzer) analyzeNetPortsUsage(
 
 // checkSelfInportsUsage checks that every inport of the component is used.
 // Note that inports of the component are outports for its network.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func checkSelfInportsUsage(iface src.Interface, nodesUsage map[string]netNodeUsage) *compiler.Error {
+func checkSelfInportsUsage(iface *src.Interface, nodesUsage map[string]netNodeUsage) *compiler.Error {
 	used := nodesUsage["in"].Out
 	for _, name := range keysBySourceOrder(iface.IO.In, metaOfPort) {
 		if _, ok := used[name]; ok {
@@ -419,9 +417,7 @@ func checkSelfInportsUsage(iface src.Interface, nodesUsage map[string]netNodeUsa
 
 // checkSelfOutportsUsage checks that every outport of the component is connected.
 // Note that outports of the component are inports for its network.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func checkSelfOutportsUsage(iface src.Interface, hasGuard bool, nodesUsage map[string]netNodeUsage) *compiler.Error {
+func checkSelfOutportsUsage(iface *src.Interface, hasGuard bool, nodesUsage map[string]netNodeUsage) *compiler.Error {
 	used := nodesUsage["out"].In
 	for _, name := range keysBySourceOrder(iface.IO.Out, metaOfPort) {
 		if _, ok := used[name]; ok {
@@ -451,10 +447,8 @@ func checkSelfOutportsUsage(iface src.Interface, hasGuard bool, nodesUsage map[s
 
 // checkNodesPortsUsage checks that every node is used, that every inport of a node
 // receives messages, that errors are handled and that some outport of a node is used.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func checkNodesPortsUsage(
-	iface src.Interface,
+	iface *src.Interface,
 	nodesIfaces map[string]foundInterface,
 	nodesUsage map[string]netNodeUsage,
 	nodes map[string]src.Node,
@@ -474,7 +468,9 @@ func checkNodesPortsUsage(
 			}
 		}
 
-		if err := checkNodePortsUsage(iface, nodeName, nodes[nodeName], nodesIfaces[nodeName], nodeUsage); err != nil {
+		node := nodes[nodeName]
+		nodeIface := nodesIfaces[nodeName]
+		if err := checkNodePortsUsage(iface, nodeName, &node, &nodeIface, nodeUsage); err != nil {
 			return err
 		}
 	}
@@ -483,19 +479,17 @@ func checkNodesPortsUsage(
 }
 
 // checkNodePortsUsage checks ports of a single node that is used in the network.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func checkNodePortsUsage(
-	iface src.Interface,
+	iface *src.Interface,
 	nodeName string,
-	node src.Node,
-	nodeIface foundInterface,
+	node *src.Node,
+	nodeIface *foundInterface,
 	nodeUsage netNodeUsage,
 ) *compiler.Error {
 	nodeMeta := node.Meta
 
 	// every sub-node's inport must be used
-	if err := checkNodeInportsUsage(nodeName, nodeMeta, nodeIface, nodeUsage); err != nil {
+	if err := checkNodeInportsUsage(nodeName, &nodeMeta, nodeIface, nodeUsage); err != nil {
 		return err
 	}
 
@@ -512,7 +506,7 @@ func checkNodePortsUsage(
 		}
 
 		if outportName == "err" && !node.ErrGuard {
-			return unhandledErrorOutportError(iface, nodeName, nodeMeta)
+			return unhandledErrorOutportError(iface, nodeName, &nodeMeta)
 		}
 	}
 
@@ -531,12 +525,10 @@ func checkNodePortsUsage(
 }
 
 // checkNodeInportsUsage checks that every inport of the node receives messages.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func checkNodeInportsUsage(
 	nodeName string,
-	nodeMeta core.Meta,
-	nodeIface foundInterface,
+	nodeMeta *core.Meta,
+	nodeIface *foundInterface,
 	nodeUsage netNodeUsage,
 ) *compiler.Error {
 	for _, inportName := range keysBySourceOrder(nodeIface.iface.IO.In, metaOfPort) {
@@ -553,21 +545,19 @@ func checkNodeInportsUsage(
 			Message: fmt.Sprintf("inport %#q is not connected", nodeName+":"+inportName),
 			Note:    "Every inport of a node must receive messages from a sender.",
 			Help:    []string{fmt.Sprintf("connect it: `... -> %s:%s`", nodeName, inportName)},
-			Meta:    &nodeMeta,
+			Meta:    nodeMeta,
 		}
 	}
 	return nil
 }
 
 // unhandledErrorOutportError reports `:err` outport of a node that is neither connected nor guarded with `?`.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func unhandledErrorOutportError(iface src.Interface, nodeName string, nodeMeta core.Meta) *compiler.Error {
+func unhandledErrorOutportError(iface *src.Interface, nodeName string, nodeMeta *core.Meta) *compiler.Error {
 	err := &compiler.Error{
 		Message: fmt.Sprintf("outport %#q is not connected", nodeName+":err"),
 		Note:    "Neva doesn't allow dropping errors: every `:err` outport must be handled.",
 		Help:    []string{fmt.Sprintf("connect it: `%s:err -> ...`", nodeName)},
-		Meta:    &nodeMeta,
+		Meta:    nodeMeta,
 	}
 	if _, ok := iface.IO.Out["err"]; ok {
 		err.Help = append(err.Help, "add `?` to the node to pass the error to the parent's `:err`")
@@ -577,9 +567,7 @@ func unhandledErrorOutportError(iface src.Interface, nodeName string, nodeMeta c
 
 // firstResultOutport returns the address of the first outport of the node
 // that is not `err`, or the node name if it has no such outport.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func firstResultOutport(nodeName string, nodeIface foundInterface) string {
+func firstResultOutport(nodeName string, nodeIface *foundInterface) string {
 	for _, outportName := range keysBySourceOrder(nodeIface.iface.IO.Out, metaOfPort) {
 		if outportName != "err" {
 			return nodeName + ":" + outportName
@@ -623,13 +611,13 @@ func checkSlotHoles(
 		port := src.PortAddr{Node: nodeName, Port: portName}
 		holeAddr := port
 		holeAddr.Idx = &hole
-		help := fmt.Sprintf("connect it: `... -> %s`", portAddrText(holeAddr))
+		help := fmt.Sprintf("connect it: `... -> %s`", portAddrText(&holeAddr))
 		if asSender {
-			help = fmt.Sprintf("connect it: `%s -> ...`", portAddrText(holeAddr))
+			help = fmt.Sprintf("connect it: `%s -> ...`", portAddrText(&holeAddr))
 		}
 		nextMeta := slotsMeta[portName][next]
 		return &compiler.Error{
-			Message: fmt.Sprintf("slot %d of array %s is not connected", hole, describePort(port, asSender)),
+			Message: fmt.Sprintf("slot %d of array %s is not connected", hole, describePort(&port, asSender)),
 			Note:    "Slots of an array port must be used in order, starting from `[0]` and without gaps.",
 			Help:    []string{help},
 			Meta:    &nextMeta,
@@ -666,27 +654,23 @@ const selfPortDirectionNote = "A component receives messages through its inports
 	"so inside its network "
 
 // describeBypassPort names the array-bypass port of the connection by its side.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func describeBypassPort(addr *src.PortAddr, conn src.Connection) string {
-	for _, sender := range conn.Senders {
-		if sender.PortAddr == addr {
-			return describePort(*addr, true)
+func describeBypassPort(addr *src.PortAddr, conn *src.Connection) string {
+	for i := range conn.Senders {
+		if conn.Senders[i].PortAddr == addr {
+			return describePort(addr, true)
 		}
 	}
-	return describePort(*addr, false)
+	return describePort(addr, false)
 }
 
 // notArrayBypassPortError reports `[*]` used with a port that has no slots.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func notArrayBypassPortError(addr src.PortAddr, asSender bool) *compiler.Error {
-	withoutIdx := addr
+func notArrayBypassPortError(addr *src.PortAddr, asSender bool) *compiler.Error {
+	withoutIdx := *addr
 	withoutIdx.Idx = nil
 	return &compiler.Error{
-		Message: describePort(withoutIdx, asSender) + " is not an array port and can't be used with `[*]`",
+		Message: describePort(&withoutIdx, asSender) + " is not an array port and can't be used with `[*]`",
 		Note:    "Array-bypass `[*]` connects slots, so both of its ports must be array ports.",
-		Help:    []string{fmt.Sprintf("remove `[*]`: `%s`", portAddrText(withoutIdx))},
+		Help:    []string{fmt.Sprintf("remove `[*]`: %#q", portAddrText(&withoutIdx))},
 		Meta:    &addr.Meta,
 	}
 }
@@ -800,7 +784,7 @@ func (a Analyzer) resolvePortTypeWithFrame(
 		scope,
 	)
 	if err != nil {
-		return ts.Expr{}, typeResolutionError(err, port.Meta)
+		return ts.Expr{}, typeResolutionError(err, &port.Meta)
 	}
 
 	return resolvedPortType, nil
@@ -854,7 +838,7 @@ func (a Analyzer) getResolvedSenderType(
 			chainLinkType,
 			sender.StructSelector,
 			scope,
-			sender.Meta,
+			&sender.Meta,
 		)
 		if err != nil {
 			return src.ConnectionSender{}, ts.Expr{}, false, compiler.Error{
@@ -897,9 +881,9 @@ func (a Analyzer) getPortSenderType(
 ) (src.PortAddr, ts.Expr, bool, *compiler.Error) {
 	if senderSidePortAddr.Node == "out" {
 		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("outport %#q can't be a sender", portAddrText(senderSidePortAddr)),
+			Message: fmt.Sprintf("outport %#q can't be a sender", portAddrText(&senderSidePortAddr)),
 			Note:    selfPortDirectionNote + "an outport can only be a receiver.",
-			Help:    []string{fmt.Sprintf("send to it instead: `... -> %s`", portAddrText(senderSidePortAddr))},
+			Help:    []string{fmt.Sprintf("send to it instead: `... -> %s`", portAddrText(&senderSidePortAddr))},
 			Meta:    &senderSidePortAddr.Meta,
 		}
 	}
@@ -920,7 +904,7 @@ func (a Analyzer) getPortSenderType(
 			scope,
 		)
 		if err != nil {
-			return src.PortAddr{}, ts.Expr{}, false, typeResolutionError(err, senderSidePortAddr.Meta)
+			return src.PortAddr{}, ts.Expr{}, false, typeResolutionError(err, &senderSidePortAddr.Meta)
 		}
 
 		return senderSidePortAddr, resolvedInportType, inport.IsArray, nil
@@ -961,9 +945,8 @@ func (a Analyzer) getConstSenderType(
 		scope,
 	)
 	if err != nil {
-		return src.Const{}, ts.Expr{}, typeResolutionError(
-			err, firstMeta(constSender.TypeExpr.Meta, constSender.Value.Message.Meta, constSender.Meta),
-		)
+		fallback := firstMeta(constSender.TypeExpr.Meta, constSender.Value.Message.Meta, constSender.Meta)
+		return src.Const{}, ts.Expr{}, typeResolutionError(err, &fallback)
 	}
 
 	if constSender.Value.Message.Union != nil {
@@ -1057,7 +1040,8 @@ func (a Analyzer) getResolvedConstTypeByRef(
 
 	resolvedExpr, err := a.resolver.ResolveExpr(constant.TypeExpr, scope)
 	if err != nil {
-		return ts.Expr{}, typeResolutionError(err, firstMeta(constant.TypeExpr.Meta, constant.Meta))
+		fallback := firstMeta(constant.TypeExpr.Meta, constant.Meta)
+		return ts.Expr{}, typeResolutionError(err, &fallback)
 	}
 
 	return resolvedExpr, nil
@@ -1069,8 +1053,7 @@ func (a Analyzer) getSelectorsSenderType(
 	selectors []string,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
-	//nolint:gocritic // Meta is a small value object throughout the analyzer.
-	selectorMeta core.Meta, // Where the selectors are written; the AST keeps no location per selector.
+	selectorMeta *core.Meta, // Where the selectors are written; the AST keeps no location per selector.
 ) (ts.Expr, *compiler.Error) {
 	if len(selectors) == 0 {
 		return senderType, nil
@@ -1088,17 +1071,17 @@ func (a Analyzer) getSelectorsSenderType(
 	curField := selectors[0]
 	if senderType.Lit == nil || senderType.Lit.Struct == nil {
 		return ts.Expr{}, &compiler.Error{
-			Message: fmt.Sprintf("can't select field %#q: type %#q is not a struct", curField, typeText(senderType)),
+			Message: fmt.Sprintf("can't select field %#q: type %#q is not a struct", curField, typeText(&senderType)),
 			Note:    "A field selector reads a field of a struct, so the value before it must be a struct.",
-			Meta:    &selectorMeta,
+			Meta:    selectorMeta,
 		}
 	}
 
 	fieldType, ok := senderType.Lit.Struct[curField]
 	if !ok {
 		result := &compiler.Error{
-			Message: fmt.Sprintf("type %#q has no field %#q", typeText(senderType), curField),
-			Meta:    &selectorMeta,
+			Message: fmt.Sprintf("type %#q has no field %#q", typeText(&senderType), curField),
+			Meta:    selectorMeta,
 		}
 		for _, name := range slices.Sorted(maps.Keys(senderType.Lit.Struct)) {
 			result.Help = append(result.Help, fmt.Sprintf("select field %#q instead", name))

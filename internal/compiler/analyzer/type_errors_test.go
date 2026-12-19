@@ -136,7 +136,7 @@ func TestTypeResolutionErrorWording(t *testing.T) {
 	undefined := typeInst("Foo")
 	undefined.Meta = at(2, 5)
 	_, err := resolver.ResolveExpr(undefined, scope)
-	got := typeResolutionError(err, fallback)
+	got := typeResolutionError(err, &fallback)
 	require.Equal(t, "type `Foo` is not defined", got.Message)
 	require.Empty(t, got.Note)
 	require.Equal(t, at(2, 5).Start, got.Meta.Start, "points at the undefined type, not at the fallback")
@@ -144,12 +144,12 @@ func TestTypeResolutionErrorWording(t *testing.T) {
 	// An undefined type nested in a struct field is still reported by its name.
 	nested := structType(map[string]ts.Expr{"f": undefined})
 	_, err = resolver.ResolveExpr(nested, scope)
-	require.Equal(t, "type `Foo` is not defined", typeResolutionError(err, fallback).Message)
+	require.Equal(t, "type `Foo` is not defined", typeResolutionError(err, &fallback).Message)
 
 	// With no location from the type system the caller's one is used.
 	noMeta := typeInst("Foo")
 	_, err = resolver.ResolveExpr(noMeta, scope)
-	require.Equal(t, fallback.Start, typeResolutionError(err, fallback).Meta.Start)
+	require.Equal(t, fallback.Start, typeResolutionError(err, &fallback).Meta.Start)
 }
 
 func TestTypeResolutionErrorKinds(t *testing.T) {
@@ -210,7 +210,7 @@ func TestTypeResolutionErrorKinds(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := typeResolutionError(test.err, fallback)
+			got := typeResolutionError(test.err, &fallback)
 			require.Equal(t, test.message, got.Message)
 			require.Equal(t, test.note, got.Note)
 			require.Equal(t, fallback.Start, got.Meta.Start)
@@ -219,7 +219,8 @@ func TestTypeResolutionErrorKinds(t *testing.T) {
 }
 
 func TestTypeResolutionErrorWithoutTypeErrorIsInternal(t *testing.T) {
-	got := typeResolutionError(errors.New("boom"), at(1, 1))
+	boomAt := at(1, 1)
+	got := typeResolutionError(errors.New("boom"), &boomAt)
 	require.Contains(t, got.Message, "internal compiler error")
 }
 
@@ -228,8 +229,9 @@ func TestTypeTextUsesSourceSyntax(t *testing.T) {
 		Ref:  core.EntityRef{Name: "list"},
 		Args: []ts.Expr{structType(map[string]ts.Expr{"b": typeInst("int"), "a": typeInst("string")})},
 	}}
-	require.Equal(t, "list<struct { a string, b int }>", typeText(list))
-	require.Equal(t, "union { A, B int }", typeText(unionType(map[string]*ts.Expr{
+	require.Equal(t, "list<struct { a string, b int }>", typeText(&list))
+	union := unionType(map[string]*ts.Expr{
 		"A": nil, "B": new(typeInst("int")),
-	})))
+	})
+	require.Equal(t, "union { A, B int }", typeText(&union))
 }

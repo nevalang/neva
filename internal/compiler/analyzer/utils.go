@@ -13,9 +13,7 @@ import (
 // their locations; they know nothing about a particular check.
 
 // hasMeta reports whether meta points at a place in the source.
-//
-//nolint:gocritic // Meta is a small value object throughout the analyzer.
-func hasMeta(meta core.Meta) bool {
+func hasMeta(meta *core.Meta) bool {
 	return meta.Start.Line != 0
 }
 
@@ -36,7 +34,7 @@ func upperFirst(text string) string {
 // firstMeta returns the first location that is known.
 func firstMeta(metas ...core.Meta) core.Meta {
 	for _, meta := range metas {
-		if hasMeta(meta) {
+		if hasMeta(&meta) {
 			return meta
 		}
 	}

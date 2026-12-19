@@ -39,7 +39,7 @@ func (a Analyzer) analyzeConst(
 	typeName := constTypeName(&resolvedType)
 	kind, ok := constKinds[typeName]
 	if !ok {
-		return src.Const{}, unsupportedConstType(constant)
+		return src.Const{}, unsupportedConstType(&constant)
 	}
 
 	if typeName == "bytes" {
@@ -47,13 +47,13 @@ func (a Analyzer) analyzeConst(
 			Message: "constants of type `bytes` are not supported",
 			Note:    "Bytes have no literal syntax, so a constant can't hold them.",
 			Help:    []string{"build the bytes in the network with `bytes.FromString`"},
-			Meta:    constantTypeMeta(constant),
+			Meta:    constantTypeMeta(&constant),
 		}
 	}
 
 	msg := constant.Value.Message
 	if !kind.present(msg) {
-		return src.Const{}, constValueMismatch(constant, kind)
+		return src.Const{}, constValueMismatch(&constant, kind)
 	}
 	if kind.hasOthers(msg) {
 		// The parser produces one literal at a time, so this is not a user mistake.
@@ -172,20 +172,17 @@ var constKinds = map[string]constKind{
 }
 
 // constantTypeMeta locates the declared type of a constant, or the constant itself.
-//
-//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
-func constantTypeMeta(constant src.Const) *core.Meta {
+func constantTypeMeta(constant *src.Const) *core.Meta {
 	meta := constant.Meta
-	if hasMeta(constant.TypeExpr.Meta) {
+	if hasMeta(&constant.TypeExpr.Meta) {
 		meta = constant.TypeExpr.Meta
 	}
 	return &meta
 }
 
-//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
-func unsupportedConstType(constant src.Const) *compiler.Error {
+func unsupportedConstType(constant *src.Const) *compiler.Error {
 	return &compiler.Error{
-		Message: fmt.Sprintf("type %#q can't be the type of a constant", typeText(constant.TypeExpr)),
+		Message: fmt.Sprintf("type %#q can't be the type of a constant", typeText(&constant.TypeExpr)),
 		Note: "A constant must have one of the types `bool`, `int`, `float`, `string`, " +
 			"`list`, `dict`, a struct type, or a union type.",
 		Meta: constantTypeMeta(constant),
@@ -193,12 +190,10 @@ func unsupportedConstType(constant src.Const) *compiler.Error {
 }
 
 // constValueMismatch reports a literal that doesn't match the constant's declared type.
-//
-//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
-func constValueMismatch(constant src.Const, kind constKind) *compiler.Error {
+func constValueMismatch(constant *src.Const, kind constKind) *compiler.Error {
 	meta := constant.Meta
 	valueText := constant.Value.Message.String()
-	if hasMeta(constant.Value.Message.Meta) {
+	if hasMeta(&constant.Value.Message.Meta) {
 		meta = constant.Value.Message.Meta
 		if meta.Text != "" {
 			valueText = meta.Text
@@ -208,11 +203,11 @@ func constValueMismatch(constant src.Const, kind constKind) *compiler.Error {
 	return &compiler.Error{
 		Message: fmt.Sprintf(
 			"%#q can't be the value of a constant of type %#q",
-			valueText, typeText(constant.TypeExpr),
+			valueText, typeText(&constant.TypeExpr),
 		),
 		Note: fmt.Sprintf(
 			"A constant of type %#q must be %s.",
-			typeText(constant.TypeExpr), kind.requirement,
+			typeText(&constant.TypeExpr), kind.requirement,
 		),
 		Meta: &meta,
 	}

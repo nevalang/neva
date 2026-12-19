@@ -15,9 +15,7 @@ import (
 
 // portAddrText renders a port address the way users write it:
 // `:start` for ports of the component itself and `node:port[0]` for others.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func portAddrText(addr src.PortAddr) string {
+func portAddrText(addr *src.PortAddr) string {
 	text := addr.String()
 	if addr.Node == "in" || addr.Node == "out" {
 		return strings.TrimPrefix(text, addr.Node)
@@ -29,9 +27,7 @@ func portAddrText(addr src.PortAddr) string {
 // e.g. "outport `println:err`". Inside a network the inports of the component
 // itself are senders and its outports are receivers, but users know them
 // as inports and outports of the component.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func describePort(addr src.PortAddr, asSender bool) string {
+func describePort(addr *src.PortAddr, asSender bool) string {
 	kind := "inport"
 	if addr.Node == "out" || (addr.Node != "in" && asSender) {
 		kind = "outport"
@@ -44,14 +40,12 @@ func exprString(expr *ts.Expr) string {
 	if expr == nil {
 		return "any"
 	}
-	return typeText(*expr)
+	return typeText(expr)
 }
 
 // typeText renders a resolved type the way it is written in the source, so
 // that a struct is `struct { age int }` and not just its braces.
-//
-//nolint:gocritic // Expr is a value object throughout the type system.
-func typeText(expr ts.Expr) string {
+func typeText(expr *ts.Expr) string {
 	switch {
 	case expr.Inst != nil:
 		return instTypeText(expr.Inst)
@@ -69,7 +63,7 @@ func instTypeText(inst *ts.InstExpr) string {
 	}
 	args := make([]string, 0, len(inst.Args))
 	for i := range inst.Args {
-		args = append(args, typeText(inst.Args[i]))
+		args = append(args, typeText(&inst.Args[i]))
 	}
 	return fmt.Sprintf("%s<%s>", inst.Ref.String(), strings.Join(args, ", "))
 }
@@ -80,7 +74,8 @@ func structTypeText(fields map[string]ts.Expr) string {
 	}
 	parts := make([]string, 0, len(fields))
 	for _, name := range slices.Sorted(maps.Keys(fields)) {
-		parts = append(parts, name+" "+typeText(fields[name]))
+		field := fields[name]
+		parts = append(parts, name+" "+typeText(&field))
 	}
 	return "struct { " + strings.Join(parts, ", ") + " }"
 }
@@ -92,7 +87,7 @@ func unionTypeText(tags map[string]*ts.Expr) string {
 	parts := make([]string, 0, len(tags))
 	for _, name := range slices.Sorted(maps.Keys(tags)) {
 		if payload := tags[name]; payload != nil {
-			parts = append(parts, name+" "+typeText(*payload))
+			parts = append(parts, name+" "+typeText(payload))
 		} else {
 			parts = append(parts, name)
 		}
@@ -101,16 +96,14 @@ func unionTypeText(tags map[string]*ts.Expr) string {
 }
 
 // senderText renders a sender as written in the source.
-//
-//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
-func senderText(sender src.ConnectionSender) string {
+func senderText(sender *src.ConnectionSender) string {
 	switch {
 	case sender.Const != nil && sender.Const.Value.Message != nil && sender.Const.Value.Message.Meta.Text != "":
 		return sender.Const.Value.Message.Meta.Text
 	case sender.Const != nil && sender.Const.Value.Ref != nil:
 		return sender.Const.Value.Ref.String()
 	case sender.PortAddr != nil:
-		return portAddrText(*sender.PortAddr) + selectorsText(sender.StructSelector)
+		return portAddrText(sender.PortAddr) + selectorsText(sender.StructSelector)
 	}
 	return sender.String()
 }
