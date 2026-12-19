@@ -314,11 +314,11 @@ func (r Resolver) resolveInstArgs(
 ) ([]Expr, map[string]Def, error) {
 	newFrame := make(map[string]Def, len(params))
 	resolvedArgs := make([]Expr, 0, len(args))
-	for i := range params { // resolve args and constrs and check their compatibility.
-		param := &params[i]
-		resolvedArg, err := r.resolveExpr(args[i], scope, frame, newTrace)
+	for idx := range params { // resolve args and constrs and check their compatibility.
+		param := &params[idx]
+		resolvedArg, err := r.resolveExpr(args[idx], scope, frame, newTrace)
 		if err != nil {
-			return nil, nil, &Error{Kind: ErrUnresolvedArg, Got: &args[i], Meta: args[i].Meta, Cause: err}
+			return nil, nil, &Error{Kind: ErrUnresolvedArg, Got: &args[idx], Meta: args[idx].Meta, Cause: err}
 		}
 
 		newFrame[param.Name] = Def{BodyExpr: &resolvedArg} // no params for generics.
@@ -327,7 +327,7 @@ func (r Resolver) resolveInstArgs(
 		// We pass newFrame because constr can refer to type parameters.
 		resolvedConstr, err := r.resolveExpr(param.Constr, scope, newFrame, newTrace)
 		if err != nil {
-			return nil, nil, &Error{Kind: ErrConstr, Name: param.Name, Meta: args[i].Meta, Cause: err}
+			return nil, nil, &Error{Kind: ErrConstr, Name: param.Name, Meta: args[idx].Meta, Cause: err}
 		}
 
 		terminatorParams := TerminatorParams{
@@ -341,7 +341,7 @@ func (r Resolver) resolveInstArgs(
 				Name:  param.Name,
 				Got:   &resolvedArg,
 				Want:  &resolvedConstr,
-				Meta:  args[i].Meta,
+				Meta:  args[idx].Meta,
 				Cause: err,
 			}
 		}

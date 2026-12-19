@@ -21,7 +21,7 @@ func newInstallCmd(
 	workdir string,
 	bldr builder.Builder,
 	parser compiler.Parser,
-	desugarer desugarer.Desugarer,
+	desugarer *desugarer.Desugarer,
 	analyzer compiler.Analyzer,
 	irgen compiler.Irgen,
 ) *cli.Command {
@@ -81,7 +81,7 @@ func newInstallCmd(
 			compilerToGo := compiler.New(
 				bldr,
 				parser,
-				&desugarer,
+				desugarer,
 				analyzer,
 				irgen,
 				backendgolang.NewBackend("", false),

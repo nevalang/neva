@@ -13,6 +13,7 @@ Before opening a pull request, read the [Generative AI Policy](./generative-ai-p
 - Make: https://www.gnu.org/software/make/#download
 - NodeJS and NPM: https://docs.npmjs.com/downloading-and-installing-node-js-and-npm/
 - Antlr: `pip install antlr4-tools`
+- Typos (spell checker used by the git hooks): https://github.com/crate-ci/typos#install
 
 ### VSCode
 
