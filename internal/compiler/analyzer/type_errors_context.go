@@ -10,6 +10,34 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
+// This file holds what the type-error wording needs to know about the program:
+// how senders, receivers and constants are written in the source, and the
+// context of a node's type arguments.
+
+// senderText renders a sender as written in the source.
+//
+//nolint:gocritic // Meta, AST nodes and type expressions are value objects throughout the analyzer.
+func senderText(sender src.ConnectionSender) string {
+	switch {
+	case sender.Const != nil && sender.Const.Value.Message != nil && sender.Const.Value.Message.Meta.Text != "":
+		return sender.Const.Value.Message.Meta.Text
+	case sender.Const != nil && sender.Const.Value.Ref != nil:
+		return sender.Const.Value.Ref.String()
+	case sender.PortAddr != nil:
+		return portAddrText(*sender.PortAddr) + selectorsText(sender.StructSelector)
+	}
+	return sender.String()
+}
+
+// selectorsText renders struct selectors as `.a.b`.
+func selectorsText(selectors []string) string {
+	var text strings.Builder
+	for _, selector := range selectors {
+		text.WriteString("." + selector)
+	}
+	return text.String()
+}
+
 // firstMeta returns the first location that is known.
 func firstMeta(metas ...core.Meta) core.Meta {
 	for _, meta := range metas {
