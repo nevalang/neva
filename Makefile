@@ -1,5 +1,5 @@
 # === Development ===
-GOLANGCI_LINT_VERSION ?= latest
+GOLANGCI_LINT_VERSION ?= $(shell cat .golangci-lint-version)
 GOVULNCHECK_VERSION ?= v1.4.0
 
 # build neva cli for host OS and put to the PATH with `go install`
