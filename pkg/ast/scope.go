@@ -148,14 +148,14 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 			return Entity{}, core.Location{}, fmt.Errorf("std module not found: %v", stdModRef)
 		}
 
-		builtinPkg := stdMod.Packages["builtin"]
-		entity, fileName, ok = builtinPkg.Entity(entityRef.Name)
-		if !ok {
-			return Entity{}, core.Location{}, &LookupError{
-				Kind:       LookupUnknownEntity,
-				Name:       entityRef.Name,
-				Candidates: sortCandidates(append(curPkg.candidates(false), builtinPkg.candidates(false)...)),
+		entity, fileName, err := stdMod.Entity(core.EntityRef{Pkg: "builtin", Name: entityRef.Name})
+		if err != nil {
+			// A local name is looked up in the current package and then in builtin,
+			// so suggestions come from both.
+			if lookupErr, ok := errors.AsType[*LookupError](err); ok && lookupErr.Kind == LookupUnknownEntity {
+				lookupErr.Candidates = sortCandidates(append(curPkg.candidates(false), lookupErr.Candidates...))
 			}
+			return Entity{}, core.Location{}, err
 		}
 
 		return entity, core.Location{
@@ -209,6 +209,9 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 
 	entity, fileName, err := mod.Entity(ref)
 	if err != nil {
+		// Module.Entity knows the package by its path, but the user wrote an import
+		// alias: report the alias as written, and for a missing package, the path
+		// that the alias imports.
 		if lookupErr, ok := errors.AsType[*LookupError](err); ok {
 			lookupErr.Pkg = entityRef.Pkg
 			if lookupErr.Kind == LookupUnknownPackage {
