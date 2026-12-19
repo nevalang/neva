@@ -884,6 +884,7 @@ func (s *treeShapeListener) parseMessage( //nolint:cyclop,funlen,gocognit,lll //
 			EntityRef: parsedUnionType.Inst.Ref,
 			TypeArgs:  parsedUnionType.Inst.Args,
 			Tag:       constVal.UnionLit().IDENTIFIER().GetText(),
+			Meta:      msg.Meta,
 		}
 		if wrapped := constVal.UnionLit().ConstLit(); wrapped != nil {
 			parsedUnionData, err := s.parseMessage(wrapped)
@@ -892,6 +893,7 @@ func (s *treeShapeListener) parseMessage( //nolint:cyclop,funlen,gocognit,lll //
 			}
 			msg.Union.Data = &src.ConstValue{
 				Message: &parsedUnionData,
+				Meta:    parsedUnionData.Meta,
 			}
 		}
 	case constVal.ListLit() != nil:

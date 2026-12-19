@@ -3,6 +3,8 @@ package typesystem
 import (
 	"fmt"
 	"strings"
+
+	"github.com/nevalang/neva/pkg/core"
 )
 
 // ErrorKind names the type rule that an Error reports. Kinds are errors
@@ -46,7 +48,7 @@ const (
 	ErrDiffLitTypes               // Got, Want.
 )
 
-// Recursion. Name is the reference trace that was checked.
+// Recursion. Name is the reference that closes the cycle.
 const (
 	ErrDirectRecursion ErrorKind = iota + 64
 	ErrIndirectRecursion
@@ -114,6 +116,9 @@ type Error struct {
 	Got, Want *Expr  // The two compared types: subtype and supertype.
 	Cause     error  // A more specific failure underneath, if any.
 	Name      string // Reference, parameter, struct field, or union tag.
+	// Meta is the source location of the expression that failed, when known.
+	// The type system only carries it; it is the analyzer that reports it.
+	Meta      core.Meta
 	GotCount  int
 	WantCount int
 	Kind      ErrorKind
