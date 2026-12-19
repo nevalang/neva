@@ -460,19 +460,6 @@ func (a Analyzer) resolveUnionTypeFromLiteral(
 	return unionTypeExpr, nil
 }
 
-// constValueMeta locates a constant value, as precisely as the AST allows.
-func constValueMeta(value *src.ConstValue, fallback *core.Meta) core.Meta {
-	switch {
-	case hasMeta(&value.Meta):
-		return value.Meta
-	case value.Message != nil && hasMeta(&value.Message.Meta):
-		return value.Message.Meta
-	case value.Ref != nil && hasMeta(&value.Ref.Meta):
-		return value.Ref.Meta
-	}
-	return *fallback
-}
-
 // noSuchTagError reports a union tag that the union type doesn't declare.
 // typeName is the union type as the user wrote it, when known; otherwise the
 // resolved type is shown.
