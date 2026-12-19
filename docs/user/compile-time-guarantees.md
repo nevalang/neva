@@ -1,23 +1,82 @@
-# Compile-time guarantees
+# Safety guarantees
 
-What can still go wrong after a program compiles? This comparison covers stock
-Neva, Go, and safe Rust. It distinguishes compiler errors from warnings,
-runtime checks, and conventions.
+Which bugs does each language prevent before a program runs? The markers
+describe the protection for each case.
 
-| Bug class | Neva | Go | Rust |
+- ✅ **Prevented** by a language rule or a compiler error.
+- ⚠️ **Qualified** by a known gap, a warning, or an explicit run-time check.
+- ○ **Possible** in a program that compiles.
+
+The Rust column covers safe Rust and uses standard-library channels. The
+[language comparison](./comparison.md) covers programming style and deployment.
+
+| Bug or failure | Neva | Go | Rust |
 | --- | --- | --- | --- |
-| Incompatible values | The compiler checks sender and receiver types at each connection. Known gaps include [composite constants](https://github.com/nevalang/neva/issues/1273), [nested field types](https://github.com/nevalang/neva/issues/1274), and [dependency injection](https://github.com/nevalang/neva/issues/435). | The compiler checks value assignments, including channel sends. A dynamic type assertion can still fail at runtime. | The compiler checks assignments and channel sends. A downcast through `Any` can still fail at runtime. |
-| Missing value | Use `maybe<T>` with `Some` and `None` to represent absence. | Pointers and some other types can be `nil`. Dereferencing a nil pointer panics at runtime. | Use `Option<T>` to represent absence. Unwrapping `None` panics at runtime. |
-| Ignored error | The compiler requires a node's `:err` outport to be connected or propagated with `?`. The graph can still route the error to a component that discards it. | A caller can discard an `error` result. | An unused `Result` triggers a warning by default. A caller can explicitly discard it. |
-| Missing branch | A switch expression requires a default branch. A low-level `Switch` node can still leave its `:else` output unwired. | A switch may omit both cases and a default. | The compiler checks that a [`match` is exhaustive](https://doc.rust-lang.org/book/ch06-02-match.html). |
-| Unconnected ports | The compiler checks node inputs, component outputs, and node error outputs. A node with multiple result outputs can leave some unused. Connected edges can still carry zero messages at runtime. | A compiler-valid channel can have no sender or no receiver. | A compiler-valid channel can have no sender or no receiver. |
-| Shared-memory data race | Neva code has no shared mutable message variables. The Go runtime and native components must preserve value immutability. Race-detector tests cover the executions they exercise. | Shared mutable memory is allowed. The optional [race detector](https://go.dev/doc/articles/race_detector) checks executions at runtime. | Safe Rust rules out data races. [Logical races](https://doc.rust-lang.org/nomicon/races.html), where behavior depends on execution order, can still occur. |
-| Deadlock, stalled graph, or non-termination | All ports can be wired and execution can still get stuck or run forever. For example, a feedback loop can wait for data no node can produce. | Compiling does not guarantee that threads make progress or finish. | Compiling does not guarantee that threads make progress or finish. |
-| Resource leaks or growing memory use | A node can retain resources or collect a stream indefinitely. `streams.Product` collects both inputs before emitting pairs. | Goroutines, resources, and queues can outlive their intended use. | Safe Rust can still leak resources or accumulate an unbounded queue. |
-| Out-of-bounds list or array access | `lists.At` reports an invalid index via `:err` at runtime. | Runtime array and slice indexing panics on an invalid index. | Array and slice indexing panics on an invalid index. `get` returns an `Option`. |
-| Integer overflow at runtime | Built-in integer addition wraps on overflow. | [Integer arithmetic](https://go.dev/ref/spec#Integer_overflow) can wrap. | Built-in arithmetic can panic or wrap, depending on [overflow-check settings](https://doc.rust-lang.org/reference/expressions/operator-expr.html#overflow). |
+| Incompatible typed assignment or connection | ⚠️ Connection types are checked, with [known compiler bugs](#known-type-checking-bugs-in-neva). | ✅ Assignments and channel sends must use assignable types. | ✅ Assignments and channel sends must use compatible types. |
+| Null pointer dereference | ✅ Neva source has no pointer values or `null`. Use `maybe<T>` to model an optional value. | ○ A pointer can be `nil`. Dereferencing it panics. | ✅ Safe references cannot be null. Use `Option<T>` to model an optional value. |
+| Missing dictionary or map key | ⚠️ The dictionary lookup API reports a missing key on `:err`. | ○ `m[key]` yields the value type's zero value when the key is absent. Use `value, ok := m[key]` to check presence. | ⚠️ `HashMap::get` returns `Option`. Indexing a map with an absent key panics. |
+| Out-of-bounds sequence index | ⚠️ Neva has no direct list-indexing syntax. `lists.At` checks the index at run time and reports failure on its required `:err` path. | ⚠️ An invalid array or slice index panics at run time. Constant indices can be rejected at compile time. | ⚠️ An invalid array or slice index can panic. `get` checks the index and returns `Option`. |
+| Ignored error result | ⚠️ A node's `:err` must be connected or propagated with `?`. A graph can discard the error explicitly or lose that obligation at a component boundary. | ○ An `error` result can be discarded without a diagnostic from the compiler. | ⚠️ An unused `Result` normally causes a warning. The caller can explicitly discard it. |
+| Omitted branch | ○ A `Switch` may leave `:else` unwired, which discards unmatched messages. [Coverage of union tags](https://github.com/nevalang/neva/issues/202) is unchecked. | ○ A switch can omit cases and its default branch. | ✅ A [`match` must be exhaustive](https://doc.rust-lang.org/book/ch06-02-match.html). A wildcard covers all remaining values. |
+| Message path with a missing endpoint | ⚠️ The compiler requires node inputs, component outputs, and node error outputs to be wired. It allows some node result outputs to remain unused. | ○ A channel can be created and used without a goroutine on the other end. | ○ Either channel endpoint can remain unused. Once the peer is dropped, send or receive reports disconnection. |
+| Send after close or receive after the channel drains | ⚠️ Neva code cannot close a graph connection. A stream's `Open`, `Data`, and `Close` values still follow a run-time protocol, which the compiler does not verify. | ○ Sending to a closed channel or closing it again panics. Receiving from a drained, closed channel returns the zero value and `ok == false`. | ⚠️ After disconnection, sends fail and receives return an error once buffered messages drain. |
+| Data race on shared memory | ✅ Neva nodes exchange immutable values. Native Go code is responsible for preserving immutability and synchronizing its own state. | ○ Shared mutable memory is allowed. The [optional race detector](https://go.dev/doc/articles/race_detector) checks executed paths. | ✅ Safe Rust [rules out data races](https://doc.rust-lang.org/nomicon/races.html). |
+| Result depends on event order | ○ Independent messages can arrive in different orders. A graph can explicitly synchronize them. | ○ Concurrent operations can run in different orders. | ○ Ownership rules still allow behavior that depends on the order of events. |
+| Deadlock or stalled input | ○ A wired input may never receive a message. A feedback cycle can deadlock while waiting for its first value. | ○ Channel operations and locks can wait indefinitely. | ○ Channel operations and locks can wait indefinitely. |
+| Non-termination | ○ A graph may keep processing messages indefinitely. | ○ A program can keep running indefinitely. | ○ A program can keep running indefinitely. |
+| Resource leak | ○ A graph can leave a file handle open. Its lifetime is managed by the graph or by the API that owns it. | ○ A program must manage resources such as open files and blocked goroutines. | ○ Destructors usually release resources when ownership ends. Safe code can still keep a resource alive, for example in an [`Rc` reference cycle](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html). |
+| Unbounded memory growth | ○ Built-in connections apply backpressure. A node can still accumulate state as it processes more input. | ○ Built-in channel buffers have a fixed capacity. Application queues and other state can grow. | ○ The standard library offers both unbounded channels and bounded `sync_channel`. Program state can grow even with bounded queues. |
+| Integer overflow at run time | ○ Built-in integer addition wraps. Adding 1 to the largest `int` gives the smallest `int`. | ○ Run-time integer addition also wraps for a given integer width. Overflowing typed constant expressions are rejected. | ⚠️ Cargo's default debug profile checks overflow and panics. Its default release profile wraps on addition. Explicit checked and wrapping operations are available. |
 
-Neva's [types](./book/types.md) describe which values can cross an edge. Its
-[networks](./book/networks.md) describe how those edges connect. Those are separate
-from a stream's protocol: `stream<T>` permits `Open`, `Data`, and `Close` as
-values, while their order and number are properties of the running graph.
+## Known type-checking bugs in Neva
+
+- A constant declared as `list<int>` can contain a string element. The compiler
+  currently misses the mismatch inside the literal. [Issue #1273.](https://github.com/nevalang/neva/issues/1273)
+- A connection can accept a struct with `items: list<Item>` even when the
+  sender's `Item.id` is `int` and the receiver expects `string`.
+  [Issue #1274.](https://github.com/nevalang/neva/issues/1274)
+- A dependency can accept a component with the wrong port types or port names.
+  [Issue #435.](https://github.com/nevalang/neva/issues/435)
+
+A typed assignment and an operation on that value have different failure
+modes. For example, Go can type-check an integer sent to a channel and still
+panic if the channel is closed at run time. A one-result Go type assertion
+also panics when the dynamic type does not match. In Rust a downcast through
+`Any` reports failure explicitly. [Go specification.](https://go.dev/ref/spec)
+[Rust `Any`.](https://doc.rust-lang.org/std/any/trait.Any.html)
+
+## How to read the run-time cases
+
+**Missing values.** Neva's [`maybe<T>`](./book/types.md#maybet) and Rust's
+`Option<T>` put absence in the value's type. A message containing `None`
+can still arrive on an edge. A branch that sends nothing is a question of
+progress. In Go, a missing map entry can look like a present entry containing
+`0` or `""` when the presence result is ignored. A nil map can be read,
+but writing to it panics. [Go map indexing.](https://go.dev/ref/spec#Index_expressions)
+
+**Error routing.** Connecting `:err` requires an explicit destination, such
+as propagation, recovery, or a deliberate discard with `Del`. The compiler
+currently tracks the port name. A wrapper that forwards the error through an
+ordinary output can make it optional for its caller.
+[Issue #1286.](https://github.com/nevalang/neva/issues/1286)
+
+**Progress and ordering.** A filtered value or an unselected branch can
+legitimately produce no message. A graph stalls when another node still waits
+for that message. A graph can also remain active forever while messages
+continue to move. A data race concerns simultaneous access to the same memory
+with an unsynchronized write. A race between events concerns which action wins,
+even when both messages are immutable. [Neva network rules.](./book/networks.md)
+[Neva progress analysis.](https://github.com/nevalang/neva/issues/1281)
+
+**Resources and buffering.** Backpressure limits the rate of handoffs. Any
+stage that keeps every item while waiting for a stream to finish can still
+grow without bound. Incremental processing or an explicit bound limits that
+growth. APIs with scoped resource ownership can release a handle when its
+operation finishes. [Rust channel capacities.](https://doc.rust-lang.org/std/sync/mpsc/)
+
+**Overflow.** For a signed 64-bit integer, wrapping addition sends
+`9223372036854775807 + 1` to `-9223372036854775808`. This is the behavior
+of Neva's built-in addition and Go's run-time `int64` addition. Rust can
+make overflow a panic, an explicit result, or a wrapped value.
+[Go integer overflow.](https://go.dev/ref/spec#Integer_overflow)
+[Rust overflow settings.](https://doc.rust-lang.org/cargo/reference/profiles.html#overflow-checks)
