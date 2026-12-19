@@ -49,9 +49,10 @@ also panics when the dynamic type does not match. In Rust a downcast through
 
 **Missing values.** Neva's [`maybe<T>`](./book/types.md#maybet) and Rust's
 `Option<T>` put absence in the value's type. A message containing `None`
-can still arrive on an edge. A branch that sends nothing is a question of
-progress. In Go, a missing map entry can look like a present entry containing
-`0` or `""` when the presence result is ignored. A nil map can be read,
+can still arrive on an edge. Rust's `unwrap` panics on `None`. A branch that
+sends nothing is a question of progress. In Go, a missing map entry can look
+like a present entry containing `0` or `""` when the presence result is
+ignored. A nil map can be read,
 but writing to it panics. [Go map indexing.](https://go.dev/ref/spec#Index_expressions)
 
 **Error routing.** Connecting `:err` requires an explicit destination, such
@@ -63,9 +64,11 @@ ordinary output can make it optional for its caller.
 **Progress and ordering.** A filtered value or an unselected branch can
 legitimately produce no message. A graph stalls when another node still waits
 for that message. A graph can also remain active forever while messages
-continue to move. A data race concerns simultaneous access to the same memory
-with an unsynchronized write. A race between events concerns which action wins,
-even when both messages are immutable. [Neva network rules.](./book/networks.md)
+continue to move. In Go, a direct send to or receive from a nil channel blocks
+forever. A data race involves concurrent access to the same memory, with at
+least one write and no synchronization. A race between events concerns which
+action wins, even when both messages are immutable. [Go channel operations.](https://go.dev/ref/spec#Receive_operator)
+[Neva network rules.](./book/networks.md)
 [Neva progress analysis.](https://github.com/nevalang/neva/issues/1281)
 
 **Resources and buffering.** Backpressure limits the rate of handoffs. Any
