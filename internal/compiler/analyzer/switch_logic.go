@@ -124,10 +124,7 @@ func (a Analyzer) resolveUnionConstRef(
 ) (*src.UnionLiteral, *compiler.Error) {
 	constant, loc, err := scope.GetConst(ref)
 	if err != nil {
-		return nil, &compiler.Error{
-			Message: err.Error(),
-			Meta:    &ref.Meta,
-		}
+		return nil, entityLookupError(err, &ref, "constant", src.ConstEntity)
 	}
 
 	if constant.Value.Ref != nil {

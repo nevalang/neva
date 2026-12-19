@@ -38,9 +38,6 @@ type LookupError struct {
 	Pkg string
 	// Found is the kind of the entity that exists, for LookupWrongKind and LookupNotPublic.
 	Found EntityKind
-	// Expected is the kind the caller asked for, for LookupWrongKind.
-	// TODO: drop once the analyzer words wrong-kind errors itself.
-	Expected EntityKind
 	// Candidates are the names visible at the failed lookup, sorted by name.
 	Candidates []Candidate
 }
@@ -53,13 +50,9 @@ func (e *LookupError) Error() string {
 	case LookupUnknownPackage:
 		return fmt.Sprintf("package not found: %v", e.Name)
 	case LookupNotPublic:
-		return "entity is not public"
+		return fmt.Sprintf("entity is not public: %v", e.Name)
 	case LookupWrongKind:
-		expected := "constant"
-		if e.Expected == ComponentEntity {
-			expected = "component"
-		}
-		return fmt.Sprintf("entity is not a %v: %v", expected, e.Found)
+		return fmt.Sprintf("entity %v is %v", e.Name, e.Found)
 	case LookupUnknownEntity:
 		return fmt.Sprintf("entity not found: %v", e.Name)
 	}

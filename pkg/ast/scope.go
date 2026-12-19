@@ -82,11 +82,10 @@ func (s Scope) GetConst(entityRef core.EntityRef) (Const, core.Location, error) 
 
 	if entity.Kind != ConstEntity {
 		return Const{}, core.Location{}, &LookupError{
-			Kind:     LookupWrongKind,
-			Name:     entityRef.Name,
-			Pkg:      entityRef.Pkg,
-			Found:    entity.Kind,
-			Expected: ConstEntity,
+			Kind:  LookupWrongKind,
+			Name:  entityRef.Name,
+			Pkg:   entityRef.Pkg,
+			Found: entity.Kind,
 		}
 	}
 
@@ -105,11 +104,10 @@ func (s Scope) GetComponent(entityRef core.EntityRef) ([]Component, error) { //n
 
 	if entity.Kind != ComponentEntity {
 		return nil, &LookupError{
-			Kind:     LookupWrongKind,
-			Name:     entityRef.Name,
-			Pkg:      entityRef.Pkg,
-			Found:    entity.Kind,
-			Expected: ComponentEntity,
+			Kind:  LookupWrongKind,
+			Name:  entityRef.Name,
+			Pkg:   entityRef.Pkg,
+			Found: entity.Kind,
 		}
 	}
 

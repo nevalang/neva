@@ -12,6 +12,8 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:8:1: error: All node's outports are unused: sub2\n",
+		"main/main.neva:8:1: error: no outport of node `sub2` is connected\n"+
+			"  note: At least one outport of every node must be connected, otherwise its result is dropped.\n"+
+			"  help: connect an outport: `sub2:stop -> ...`\n",
 	)
 }
