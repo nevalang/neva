@@ -235,3 +235,15 @@ func TestTypeTextUsesSourceSyntax(t *testing.T) {
 	})
 	require.Equal(t, "union { A, B int }", typeText(&union))
 }
+
+func TestDescribePathNamesTypeArguments(t *testing.T) {
+	require.Equal(t, "field `a` of the list elements", describePath([]mismatchStep{
+		{baseType: "list"},
+		{name: "a", isField: true},
+	}))
+	require.Equal(t, "the dict values of field `items`", describePath([]mismatchStep{
+		{name: "items", isField: true},
+		{baseType: "dict"},
+	}))
+	require.Equal(t, "the type argument of `Box`", describePath([]mismatchStep{{baseType: "Box"}}))
+}

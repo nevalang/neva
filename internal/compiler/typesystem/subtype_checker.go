@@ -83,12 +83,13 @@ func (s SubtypeChecker) checkInstSubtype(expr, constr *Expr, params *TerminatorP
 	}
 
 	newTParams := s.getNewTerminatorParams(*params, expr.Inst.Ref, constr.Inst.Ref)
-	for i := range constr.Inst.Args {
-		if err := s.Check(expr.Inst.Args[i], constr.Inst.Args[i], newTParams); err != nil {
+	for argIdx := range constr.Inst.Args {
+		if err := s.Check(expr.Inst.Args[argIdx], constr.Inst.Args[argIdx], newTParams); err != nil {
 			return &Error{
 				Kind:  ErrArgNotSubtype,
-				Got:   &expr.Inst.Args[i],
-				Want:  &constr.Inst.Args[i],
+				Name:  constr.Inst.Ref.String(),
+				Got:   &expr.Inst.Args[argIdx],
+				Want:  &constr.Inst.Args[argIdx],
 				Cause: err,
 			}
 		}
