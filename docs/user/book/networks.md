@@ -501,89 +501,33 @@ a -> {b -> {c -> d -> e}}
 
 #### Switch
 
-Another type of sender was added to simplify the use of the `Switch` component. This is necessary when you need to trigger different branches of the network based on the value of an incoming connection. The syntax is as follows:
+`Switch<T>` routes a value to a matching output slot. Wire the value to
+`switch:data`, the patterns to indexed `switch:case` inputs, and the
+destinations to the corresponding `switch:case` outputs. Once the node has
+received all case values, the first matching slot wins. If no case matches,
+`switch:else` emits the original value.
 
 ```neva
-s -> switch {
-    c1 -> r1
-    c1 -> r2
-    c1 -> r3
-    _ -> r4
+def Route(data int) (one int, other int) {
+	switch Switch<int>
+	---
+	:data -> [
+		switch:data,
+		1 -> switch:case[0],
+	]
+	switch:case[0] -> :one
+	switch:else -> :other
 }
 ```
 
-Here `s` means sender, which could be any sender. `c1, c2, c3` are "case senders" - they are also senders, and any senders will work as long as they are type-safe. Finally, `_` is the default sender. The default branch is required, making each switch expression exhaustive. The compiler ensures that the incoming `s ->` and all `c` and `_` senders are compatible with their corresponding receiver parts.
+When routing a tagged union, use its tags as patterns. A matching case output
+carries the tag's payload when it has one. The `else` port keeps the original
+union value. The compiler checks case types but does not require cases for
+all tags. Connect `else` to handle unmatched values. Leaving it unwired
+discards them.
 
-If one branch is triggered, other branches will not be (until the next message, if the corresponding pattern fires) - one way to think about this is that every branch has a "break" (and there's no way to "fallthrough").
-
-> I don't like this explanation because it's control-flow centric, while Nevalang's switch is pure dataflow, but it makes sense as an analogy.
-
-The switch is syntactic sugar for the `Switch` component:
-
-```neva
-def Switch<T>(data T, [case] T) ([case] T, else T)
-```
-
-> You are allowed to use `Switch` as a component, if you need to, but prefer statement syntax if possible
-
-To better understand the `switch` statement, let's look at a few examples:
-
-```neva
-// simple
-sender -> switch {
-    true -> receiver1
-    false -> receiver2
-    _ -> receiver3
-}
-
-// multiple senders, multiple receivers
-sender -> switch {
-    [a, b] -> [receiver1, receiver2]
-    c -> [receiver3, receiver4]
-    _ -> receiver5
-}
-
-// nested
-eq Eq
-gt Gt
----
-... -> 1 -> eq:left
-... -> 1 -> eq:right
-... -> 2 -> gt:left
-... -> 3 -> gt:right
-sender -> switch {
-    true -> switch {
-        eq:res -> receiver1
-        gt:res -> receiver2
-        _ -> receiver3
-    }
-    false -> receiver4
-    _ -> receiver5
-}
-
-// as chained connection
-sender -> .field -> switch {
-    true -> receiver1
-    false -> receiver2
-    _ -> receiver3
-}
-```
-
-**Multiple senders/receivers**
-
-In this example
-
-```neva
-sender -> switch {
-    [a, b] -> [receiver1, receiver2]
-    c -> [receiver3, receiver4]
-    _ -> receiver5
-}
-```
-
-Case senders `a` and `b` are concurrent to each other, the one that will send faster, will be used by switch as a case value. This might be counter intuitive, because one might expect that this works like in controlflow languages where multiple cases on a same line means "either".
-
-Multiple receivers on the other hand work as expected. I.e. if `sender` message is equal to `c` in this example, then it will be sent to both `receiver3` and `receiver5`.
+Use a [fan-out](#fan-out) when one branch should feed several destinations, or
+[fan-in](#fan-in) to route several case outputs to the same destination.
 
 ## Fan-in and Fan-out
 

@@ -784,280 +784,60 @@ This example calculates a triangle's area (base=20, height=10), checks if it's l
 
 ### Switch
 
-So far we've learned how to _select_ sources based on conditions, but the message's _route_ was always the same. For example, in `utils.FormatBool` we selected either `'true'` or `'false'` but the destination was always `:res`:
+A selector chooses which value to send to a fixed destination. A
+[`Switch` node](./book/networks.md#switch) chooses the destination. It compares
+its input against the case values once they all arrive, sends it through the
+first matching slot, and uses `:else` when no case matches.
+
+This program reads a name. It sends `Alice` through the uppercase branch,
+`Bob` through the lowercase branch, and any other name to `runtime.Panic`.
 
 ```neva
-(:data ? 'true' : 'false') -> :res
-```
-
-To write real programs we need to be able to configure both sources and destinations. In other words, we need "routers" in addition to "selectors", and `switch` is one of them. It has the following syntax:
-
-```neva
-condition_sender -> switch {
-    case_sender_1 -> case_receiver_1
-    case_sender_2 -> case_receiver_2
-    ...
-    _ -> default_receiver
-}
-```
-
-Switch consists of a "condition" sender and "case" sender/receiver pairs, including a required default case with `_`. It compares the condition message with case messages for equality and executes the first matching branch. Once triggered, other branches won't fire until the next iteration.
-
-Let's see switch in action. We're going write a program that reads name from standard output and if name is 'Alice' makes it upper case and prints, if its 'Bob' it makes it lowercase and prints (sorry, Bob), otherwise it panics because it only knows these two names:
-
-```neva
-// src/main.neva
-
 import {
-    fmt
-    strings
+	fmt
+	runtime
+	strings
 }
 
 def Main(start any) (stop any) {
-    print fmt.Print
-    scanln fmt.Scanln
-    upper strings.ToUpper
-    lower strings.ToLower
-    println fmt.Println
-    panic1, panic2 Panic
-    ---
-    :start -> 'Enter the name: ' -> print -> scanln -> switch {
-        'Alice' -> upper
-        'Bob' -> lower
-        _ -> panic1
-    }
-    [upper, lower] -> println
-    println:res -> :stop
-    println:err -> panic2
+	read fmt.Scanln
+	switch Switch<string>
+	upper strings.ToUpper
+	lower strings.ToLower
+	println fmt.Println<string>
+	panic runtime.Panic
+	---
+	:start -> [
+		read:sig,
+		'Alice' -> switch:case[0],
+		'Bob' -> switch:case[1],
+	]
+	read:res -> switch:data
+	switch:case[0] -> upper
+	switch:case[1] -> lower
+	[
+		upper,
+		lower,
+	] -> println
+	println:res -> :stop
+	[
+		read:err,
+		switch:else,
+		println:err,
+	] -> panic
 }
 ```
 
-We used several new things here. First, the `strings` package from the standard library contains components for string manipulation. In this example we use `strings.ToUpper` and `strings.ToLower` to convert text case.
+Each numbered input supplies a pattern for the output with the same number.
+The fan-in before `println` joins the two successful routes. To send one case
+to several destinations, put a fan-out on that case's output. To send multiple
+case values to the same destination, give each value its own slot and join
+those outputs with a fan-in.
 
-The `fmt` package is used again - `fmt.Print` works like `Println` but without adding `\n` at the end, and `fmt.Scanln` waits for keyboard input followed by Enter.
+For boolean routing, use `If` or `Switch<bool>` with `true` on a case input
+and the false route on `:else`. For several independent conditions, use a
+`Switch<bool>` with `true` on `:data` and one condition per numbered case
+input. The first matching slot gives those conditions their priority.
 
-Finally, there's the builtin `Panic` component. It immediately terminates the program with a non-zero status code when its node receives a message. We use it to 'panic', when println fails (e. g. couldn't print to stdout).
-
-The program prompts for a name, converts it to uppercase for "Alice" or lowercase for "Bob" (panicking for any other input), then prints the result.
-
-#### Multiple Destinations
-
-Let's modify our program. For "Alice", we'll uppercase and lowercase simultaneously, concatenate the results and print. Any other name terminates with an error (sorry Bob!).
-
-```neva
-import {
-    fmt
-    strings
-}
-
-def Main(start any) (stop any) {
-    print fmt.Print
-    scanln fmt.Scanln
-    upper strings.ToUpper
-    lower strings.ToLower
-    println fmt.Println
-    panic1, panic2 Panic
-    ---
-    :start -> 'Enter the name: ' -> print -> scanln -> switch {
-        'Alice' -> [upper, lower]
-        _ -> panic1
-    }
-    (upper + lower) -> println
-    println:res -> :stop
-    println:err -> panic2
-}
-```
-
-Things to notice:
-
-- Fan-out to both `upper` and `lower` nodes for the 'Alice' branch
-- Binary expression `(upper + lower)` connects to `println -> :stop` - inside switch we refer to their inports, inside binary expression to outports
-- **Implicit parallelism utilized** - `upper` and `lower` will work in parallel, not sequentially
-
-#### If/Else
-
-While switch can route messages by comparing values to multiple cases, it also serves as Nevalang's if-else when working with boolean conditions. Rather than having a separate if-else construct, we use switch with a boolean condition and two branches - one for true and one for false. Let's add one more component to `src/utils/utils.neva`:
-
-```neva
-pub def ClassifyInt(data int) (neg any, pos any) {
-    (:data >= 0) -> switch {
-        true -> :pos
-        _ -> :neg
-    }
-}
-```
-
-Things to notice:
-
-1. Both outports accept `bool` messages since they're typed as `any`
-2. We use `_` as default case since negative is the only other option
-3. The `_` case naturally handles `false` values
-
-Let's update `src/main.neva` to see how it can be used:
-
-```neva
-import {
-    fmt
-    @:src/utils
-}
-
-def Main(start any) (stop any) {
-    classify utils.ClassifyInt
-    println1 fmt.Println
-    println2 fmt.Println
-    panic Panic
-    ---
-    :start -> -42 -> classify
-    classify:pos -> 'positive :)' -> println1
-    classify:neg -> 'negative :(' -> println2
-    [println1:res, println2:res] -> :stop
-    [println1:err, println2:err] -> panic
-}
-```
-
-Outputs:
-
-```
-negative :(
-```
-
-#### Switch True
-
-So far we've explored message routing through comparison with set of values and boolean branching with if-else pattern. However, sometimes we need to chain multiple conditional branches where each condition is independent and not just comparing against an input value. This pattern, known as "switch-true", allows us to check multiple conditions in sequence and route messages accordingly.
-
-Let's add one more component to `src/utils/utils.neva` and call it `CommentOnUser`. If user's name "Bob" it will comment on that, because that's the most important thing, otherwise if user's age is under 18, it will comment about that. Otherwise, if there's nothing to comment, it will just panic.
-
-```neva
-import {
-    fmt
-    strconv
-}
-
-// ...existing code...
-
-pub def CommentOnUser(name string, age int) (sig any, err error) {
-    println1 fmt.Println
-    println2 fmt.Println
-    panic Panic
-    ---
-    true -> switch {
-        (:name == 'Bob') -> 'Beautiful name!' -> println1
-        (:age < 18) -> 'Young fellow!' -> println2
-        _ -> panic1
-    }
-    [println1:res, println2:res] -> :sig
-    [println1:err, println2:err] -> :err
-}
-```
-
-Here's how it can be used in `src/main.neva`
-
-```neva
-import {
-    fmt
-    @:src/utils
-}
-
-def Main(start any) (stop any) {
-    comment utils.CommentOnUser
-    panic Panic
-    ---
-    :start -> [
-        'Bob' -> comment:name,
-        17 -> comment:age
-    ]
-    comment:sig -> :stop
-    comment:err -> panic
-}
-```
-
-Output:
-
-```
-Beautiful name!
-```
-
-Note that `utils.CommentOnUser` ignored age of the user, even though it was 17. This is because how switch works - it doesn't trigger several branches in a single iteration, and once it selects branch to execute, it will ignore other branches, until next iteration will start. We can test it by replacing `Bob` with e.g. `Alice` - our switch isn't interested in Alice, but age is still 17 and it will comment on that instead.
-
-```neva
-:start -> [
-    'Alice' -> comment:name,
-    17 -> comment:age
-]
-```
-
-Output:
-
-```
-Young fellow!
-```
-
-By the way, there's another way to solve this problem. We can use if-else pattern and nest switches one inside another like this:
-
-```neva
-:age < 18 -> switch {
-    true -> 'Young fellow!' -> println1
-    _ -> (:name == 'Bob') -> switch {
-        true -> 'Beauteful name!' -> println2
-        _ -> panic
-    }
-}
-```
-
-You should never do that if it's possible to follow "switch-true" pattern, because it's much easier to read and doesn't involve two switch nodes.
-
-#### Multiple Sources
-
-> WARNING: This is important section. **Don't skip** it!
-
-One might ask, why didn't we cover multiple case senders if we covered multiple receivers? When using switch with multiple case receivers, it works differently than in control flow languages. For example:
-
-```neva
-switch {
-    ['Alice', 'Bob'] -> upper
-    _ -> lower
-}
-```
-
-Is **not** "if either Alice or Bob then do uppercase". It's a fan-in, meaning `Alice` and `Bob` are concurrent. Switch will select the first value sent as a case, which is random since both are message literals.
-
-> These semantics might change in the future. There's an [issue](https://github.com/nevalang/neva/issues/788) about that.
-
-**How To Cover this Case?**
-
-```neva
-pass1 Pass{Upper}
-pass2 Pass{Upper}
----
-... -> switch {
-    'Alice' -> pass1
-    'Bob' -> pass2
-    _ -> lower
-}
-[pass1, pass2] -> upper
-```
-
-With a little bit of boilerplate
-
-**WARNING** (Possible Concurrency Issues)
-
-`[pass1, pass2] -> upper` guarantees that `upper` receives messages in the exact same order as they are sent by `pass1` and `pass2` nodes. And `switch` guarantees that it will never reiceve next message from it's sender `... ->` until previously selected receiver has received.
-
-BUT switch doesn't know about `[pass1, pass2] -> upper`. It will wait for `pass1` and `pass2` to receive yes, but it will not wait `pass1` and `pass2` to _send_!
-
-Example: let's say we send `'bob', 'alice'` sequence to our switch. This sequence of events is totally possible:
-
-```
-pass1 received alice and blocked
-pass2 received bob and blocked
-pass2 send BOB and unlocked
-pass1 send ALICE and unlocked
-```
-
-For `[pass1, pass2] -> upper` connection it will mean that `upper` must receive `BOB` _before_ `Alice` which is not correct!
-
-_Safe Solution_
-
-This situation will never happen if you guarantee that your component never receive next input until it previous sent result is received. But this can only be guaranteed by the parent of your component.
-
-Idiomatic way would be to use higher-order component, that can wrap your concurrent component and use it in a safe way, so it will process messages fully sequentionally - synchronized.
+A `Switch` can leave `:else` unwired. In that case unmatched messages are
+discarded. Wire it whenever the program needs a fallback.
