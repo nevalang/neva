@@ -1,5 +1,8 @@
 # Comparison (Nevalang vs X)
 
+See [Compile-time guarantees](./compile-time-guarantees.md) for which bugs the
+Neva, Go, and Rust compilers catch.
+
 ## Neva vs Go
 
 Neva is built on top of Go and it tries to borrow as much good things from there as possible, no surprise they have a lot in common: both statically typed, compiles to machine code, have garbage collector, builtin concurrency, both tries to be small and simple, and both aim for great developer experience with dependency management and other tooling.
@@ -11,7 +14,7 @@ The difference is that Go's paradigm is mixed - control-flow plus dataflow subse
 | **Paradigm**             | Pure Dataflow - nodes send and receive messages through connections | Mixed - control-flow (imperative) + dataflow subset (CSP)                         |
 | **Concurrency**          | Defaults to concurrency. Requires explicit synchronicity            | Defaults to synchronicity. Requires explicit concurrency.                         |
 | **Error Handling**       | Errors as values with `?` operator to avoid boilerplate             | Errors as values with `if err != nil {}` boilerplate                              |
-| **Mutability**           | Immutable - no variables and pointers; data races are not possible  | Mutable - variables and pointers; programmer must avoid data races                |
+| **Mutability**           | Immutable message values                                            | Mutable - variables and pointers; programmer must avoid data races                |
 | **Null Safety**          | Yes - nil pointer dereference is impossible                         | No - nil pointer dereference is possible                                          |
 | **Zero Values**          | No zero values - everything must be explicitly initialized          | Zero values by default - everything can be initialized implicitly                 |
 | **Subtyping**            | Structural - types are equal by their shape                         | Nominal - types are equal by their name                                           |
