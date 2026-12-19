@@ -155,7 +155,7 @@ have at least a short comment explaining their purpose.
 - For an interface's single anonymous input or output port, use `_` in place
   of its name: `@inport _ <text>` or `@outport _ <text>`.
 - When an interface or component uses port tags, document every one of its
-  inports and outports.
+  inports and outports, each with exactly one tag.
 - Use `@example <text>` for an external usage example when it makes the
   component easier to apply. Multiple `@example` lines are allowed.
 - Separate meaningful sections with an empty commented line (`//`).

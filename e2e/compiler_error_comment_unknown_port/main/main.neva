@@ -1,0 +1,26 @@
+import {
+	fmt
+	runtime
+}
+
+// Prints a payload.
+//
+// @inport payload what to print
+// @outport res printed payload
+// @outport err print failure
+def Worker(data string) (res string, err error) {
+	println fmt.Println<string>
+	---
+	:data -> println:data
+	println:res -> :res
+	println:err -> :err
+}
+
+def Main(start any) (stop any) {
+	worker Worker
+	panic runtime.Panic
+	---
+	:start -> 'hello' -> worker:data
+	worker:res -> :stop
+	worker:err -> panic
+}

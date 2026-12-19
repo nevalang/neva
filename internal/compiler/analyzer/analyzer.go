@@ -206,7 +206,7 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		Kind:     entity.Kind,
 	}
 
-	if err := validateEntityComments(&entity); err != nil {
+	if err := validateEntityComments(entityName, &entity); err != nil {
 		return src.Entity{}, err
 	}
 
