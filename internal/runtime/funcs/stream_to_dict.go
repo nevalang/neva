@@ -27,33 +27,44 @@ func (streamToDict) Create(
 	}
 
 	return func(ctx context.Context) {
-		dict := map[string]messages.Msg{}
-
-		for {
-			dataMsg, ok := dataIn.Receive(ctx)
-			if !ok {
-				return
-			}
-
-			switch {
-			case messages.IsStreamOpen(dataMsg.Msg):
-				dict = map[string]messages.Msg{}
-				continue
-			case messages.IsStreamData(dataMsg.Msg):
-				entryMsg := messages.StreamDataValue(dataMsg.Msg).Struct()
-				key := messages.StructGetField(entryMsg, "key").Str()
-				valueMsg := messages.StructGetField(entryMsg, "value")
-
-				// Duplicate key policy: last message for the key wins.
-				dict[key] = valueMsg
-				continue
-			case !messages.IsStreamClose(dataMsg.Msg):
-				continue
-			}
-
-			if !resOut.Send(ctx, messages.NewDictMsg(dict)) {
-				return
-			}
-		}
+		collectStreamDict(ctx, dataIn, resOut)
 	}, nil
+}
+
+func collectStreamDict(ctx context.Context, dataIn runtime.SingleInport, resOut runtime.SingleOutport) {
+	var dict map[string]messages.Msg
+
+	for {
+		dataMsg, ok := dataIn.Receive(ctx)
+		if !ok {
+			return
+		}
+
+		if messages.IsStreamOpen(dataMsg.Msg) {
+			dict = nil
+			continue
+		}
+		if dict == nil {
+			dict = make(map[string]messages.Msg)
+		}
+
+		switch {
+		case messages.IsStreamData(dataMsg.Msg):
+			entryMsg := messages.StreamDataValue(dataMsg.Msg).Struct()
+			key := messages.StructGetField(entryMsg, "key").Str()
+			valueMsg := messages.StructGetField(entryMsg, "value")
+
+			// Duplicate key policy: last message for the key wins.
+			dict[key] = valueMsg
+			continue
+		case !messages.IsStreamClose(dataMsg.Msg):
+			continue
+		}
+
+		if !resOut.Send(ctx, messages.NewDictMsg(dict)) {
+			return
+		}
+		// A boxed dictionary retains the map; later frames need new storage.
+		dict = nil
+	}
 }
