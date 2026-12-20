@@ -1,3 +1,5 @@
+// Look up two string keys in the same dict<int>. Print the value for
+// the first key and the error for the second, which is absent.
 import {
 	fmt
 	runtime
