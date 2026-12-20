@@ -63,8 +63,10 @@ func (i imageMsg) createImage() image.Image {
 			pix = make([]uint8, 4*size)
 		}
 	}
+	// Each pixel takes four bytes (R, G, B, A), so one row is 4*width bytes,
+	// the same layout image.NewRGBA produces in image_new.
 	im := &image.RGBA{
-		Stride: int(i.width),
+		Stride: 4 * int(i.width),
 		Pix:    pix,
 		Rect:   image.Rect(0, 0, int(i.width), int(i.height)),
 	}

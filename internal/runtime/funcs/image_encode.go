@@ -55,6 +55,7 @@ func (imageEncode) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Conte
 				if !errOut.Send(ctx, errFromErr(err)) {
 					return
 				}
+				continue
 			}
 
 			if !resOut.Send(
