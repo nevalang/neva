@@ -38,6 +38,6 @@ func benchmarkStdioHandle(b *testing.B, creator runtime.FuncCreator) {
 	b.ResetTimer()
 	for range b.N {
 		inChans["sig"] <- runtime.OrderedMsg{Msg: emptyStruct()}
-		assertBenchmarkOutput(b, outChans, "res")
+		assertBenchmarkOutput(b, outChans)
 	}
 }

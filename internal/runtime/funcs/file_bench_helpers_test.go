@@ -28,12 +28,12 @@ func openBenchmarkFileWithData(b *testing.B, data string) *os.File {
 	return file
 }
 
-func assertBenchmarkOutput(b *testing.B, outChans map[string]chan runtime.OrderedMsg, outName string) {
+func assertBenchmarkOutput(b *testing.B, outChans map[string]chan runtime.OrderedMsg) {
 	b.Helper()
 
 	select {
-	case <-outChans[outName]:
+	case <-outChans["res"]:
 	case <-time.After(time.Second):
-		b.Fatalf("no output on %q", outName)
+		b.Fatal("no output on \"res\"")
 	}
 }

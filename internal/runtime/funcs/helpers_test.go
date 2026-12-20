@@ -102,6 +102,8 @@ func sendInOrder(
 }
 
 // assertOutputEquals asserts expected message on selected output channel.
+//
+//nolint:unparam // outName keeps the test helper general for non-res outports.
 func assertOutputEquals(
 	t *testing.T,
 	outChans map[string]chan runtime.OrderedMsg,

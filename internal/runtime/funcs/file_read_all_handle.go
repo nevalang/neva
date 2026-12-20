@@ -24,11 +24,6 @@ func (c fileReadAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx cont
 		return nil, fmt.Errorf("resolve res outport: %w", err)
 	}
 
-	handleOut, err := rio.Out.Single("handle")
-	if err != nil {
-		return nil, fmt.Errorf("resolve handle outport: %w", err)
-	}
-
 	errOut, err := rio.Out.Single("err")
 	if err != nil {
 		return nil, fmt.Errorf("resolve err outport: %w", err)
@@ -41,7 +36,7 @@ func (c fileReadAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx cont
 				return
 			}
 
-			if !c.handleFileMessage(ctx, fileMsg, resOut, handleOut, errOut) {
+			if !c.handleFileMessage(ctx, fileMsg, resOut, errOut) {
 				return
 			}
 		}
@@ -52,30 +47,22 @@ func (c fileReadAllHandle) handleFileMessage(
 	ctx context.Context,
 	fileMsg runtime.OrderedMsg,
 	resOut runtime.SingleOutport,
-	handleOut runtime.SingleOutport,
 	errOut runtime.SingleOutport,
 ) bool {
 	handleID, err := parseFileHandleID(fileMsg.Msg)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
 	file, err := c.handles.Get(handleID)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
 	data, err := io.ReadAll(file)
 	if err != nil {
-		if !handleOut.Send(ctx, messages.NewIntMsg(handleID)) {
-			return false
-		}
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
-	if !resOut.Send(ctx, messages.NewBytesMsg(data)) {
-		return false
-	}
-
-	return handleOut.Send(ctx, messages.NewIntMsg(handleID))
+	return resOut.Send(ctx, messages.NewBytesMsg(data), fileMsg)
 }
