@@ -10,19 +10,17 @@ import (
 )
 
 func TestTraceFromOrderedMsg_ReconstructsFanInTree(t *testing.T) {
-	tracer := runtime.NewTracer()
-
 	ctx := context.Background()
 	firstCh := make(chan runtime.OrderedMsg, 1)
 	secondCh := make(chan runtime.OrderedMsg, 1)
 	resCh := make(chan runtime.OrderedMsg, 1)
 
-	firstOut := runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "first/out", Port: "res"}, runtime.NoEffectInterceptor{}, firstCh)
-	secondOut := runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "second/out", Port: "res"}, runtime.NoEffectInterceptor{}, secondCh)
-	firstIn := runtime.NewSingleInport(tracer, firstCh, runtime.PortAddr{Path: "join/in", Port: "first"}, runtime.NoEffectInterceptor{})
-	secondIn := runtime.NewSingleInport(tracer, secondCh, runtime.PortAddr{Path: "join/in", Port: "second"}, runtime.NoEffectInterceptor{})
-	resOut := runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "join/out", Port: "res"}, runtime.NoEffectInterceptor{}, resCh)
-	resIn := runtime.NewSingleInport(tracer, resCh, runtime.PortAddr{Path: "prog/out", Port: "stop"}, runtime.NoEffectInterceptor{})
+	firstOut := runtime.NewSingleOutport(runtime.PortAddr{Path: "first/out", Port: "res"}, runtime.NoEffectInterceptor{}, firstCh)
+	secondOut := runtime.NewSingleOutport(runtime.PortAddr{Path: "second/out", Port: "res"}, runtime.NoEffectInterceptor{}, secondCh)
+	firstIn := runtime.NewSingleInport(firstCh, runtime.PortAddr{Path: "join/in", Port: "first"}, runtime.NoEffectInterceptor{})
+	secondIn := runtime.NewSingleInport(secondCh, runtime.PortAddr{Path: "join/in", Port: "second"}, runtime.NoEffectInterceptor{})
+	resOut := runtime.NewSingleOutport(runtime.PortAddr{Path: "join/out", Port: "res"}, runtime.NoEffectInterceptor{}, resCh)
+	resIn := runtime.NewSingleInport(resCh, runtime.PortAddr{Path: "prog/out", Port: "stop"}, runtime.NoEffectInterceptor{})
 
 	if !firstOut.Send(ctx, messages.NewStringMsg("a")) {
 		t.Fatalf("first send failed")
@@ -48,7 +46,7 @@ func TestTraceFromOrderedMsg_ReconstructsFanInTree(t *testing.T) {
 		t.Fatalf("result receive failed")
 	}
 
-	tree, ok := traceFromOrderedMsg(tracer, out)
+	tree, ok := traceFromOrderedMsg(out)
 	if !ok {
 		t.Fatalf("expected trace tree")
 	}
@@ -58,24 +56,20 @@ func TestTraceFromOrderedMsg_ReconstructsFanInTree(t *testing.T) {
 }
 
 func TestFormatTerminationDataflowTrace_MissingTracePanics(t *testing.T) {
-	tracer := runtime.NewTracer()
-
 	defer func() {
 		if r := recover(); r == nil {
 			t.Fatalf("expected panic on missing termination trace")
 		}
 	}()
 
-	_ = formatTerminationDataflowTrace("panic cause dataflow trace", tracer, runtime.OrderedMsg{})
+	_ = formatTerminationDataflowTrace("panic cause dataflow trace", runtime.OrderedMsg{})
 }
 
 func TestFormatTerminationDataflowTrace_ContainsSinkAndComponent(t *testing.T) {
-	tracer := runtime.NewTracer()
-
 	ctx := context.Background()
 	ch := make(chan runtime.OrderedMsg, 1)
-	out := runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "producer/out", Port: "res"}, runtime.NoEffectInterceptor{}, ch)
-	in := runtime.NewSingleInport(tracer, ch, runtime.PortAddr{Path: "prog/out", Port: "stop"}, runtime.NoEffectInterceptor{})
+	out := runtime.NewSingleOutport(runtime.PortAddr{Path: "producer/out", Port: "res"}, runtime.NoEffectInterceptor{}, ch)
+	in := runtime.NewSingleInport(ch, runtime.PortAddr{Path: "prog/out", Port: "stop"}, runtime.NoEffectInterceptor{})
 
 	if !out.Send(ctx, messages.NewStringMsg("hello")) {
 		t.Fatalf("send failed")
@@ -85,7 +79,7 @@ func TestFormatTerminationDataflowTrace_ContainsSinkAndComponent(t *testing.T) {
 		t.Fatalf("receive failed")
 	}
 
-	got := formatTerminationDataflowTrace("panic cause dataflow trace", tracer, msg)
+	got := formatTerminationDataflowTrace("panic cause dataflow trace", msg)
 	if !strings.Contains(got, "sink: prog:stop") {
 		t.Fatalf("expected sink in formatted trace, got:\n%s", got)
 	}
@@ -94,5 +88,35 @@ func TestFormatTerminationDataflowTrace_ContainsSinkAndComponent(t *testing.T) {
 	}
 	if !strings.Contains(got, "prog:stop <- producer") {
 		t.Fatalf("expected rtl flow in formatted trace, got:\n%s", got)
+	}
+}
+
+// TestFormatTerminationDataflowTrace_LongLoopShowsTraceDepth checks that a
+// message at the end of a long loop prints runtime.TraceDepth hops and marks
+// the older ones as omitted.
+func TestFormatTerminationDataflowTrace_LongLoopShowsTraceDepth(t *testing.T) {
+	ctx := context.Background()
+	ch := make(chan runtime.OrderedMsg, 1)
+	out := runtime.NewSingleOutport(runtime.PortAddr{Path: "acc/out", Port: "cur"}, runtime.NoEffectInterceptor{}, ch)
+	in := runtime.NewSingleInport(ch, runtime.PortAddr{Path: "acc/in", Port: "upd"}, runtime.NoEffectInterceptor{})
+
+	var prev runtime.OrderedMsg
+	for i := range 3*runtime.TraceDepth + 5 {
+		if !out.Send(ctx, messages.NewIntMsg(int64(i)), prev) {
+			t.Fatalf("send failed")
+		}
+		received, ok := in.Receive(ctx)
+		if !ok {
+			t.Fatalf("receive failed")
+		}
+		prev = received
+	}
+
+	got := formatTerminationDataflowTrace("panic cause dataflow trace", prev)
+	if hops := strings.Count(got, " <- acc"); hops != runtime.TraceDepth {
+		t.Fatalf("printed %d hops, want %d:\n%s", hops, runtime.TraceDepth, got)
+	}
+	if !strings.HasSuffix(got, "└─ "+omittedTraceHops) {
+		t.Fatalf("expected the trace to end with the omission marker, got:\n%s", got)
 	}
 }
