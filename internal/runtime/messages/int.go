@@ -33,11 +33,12 @@ func equalIntValue(left int64, right Msg) bool {
 	return ok && left == rightTyped.v
 }
 
-// IntArithmeticError reports an integer operation whose exact result is not an
-// int. Neva never wraps or truncates such a result; the runtime turns it into a
-// program panic.
+// IntArithmeticError reports an integer operation without a defined int result:
+// overflow, division by zero, a negative shift amount, or a float outside the
+// int range. Neva never wraps or truncates such a result; the runtime turns it
+// into a program panic.
 type IntArithmeticError struct {
-	// Reason is "integer overflow" or "integer division by zero".
+	// Reason names the failure, e.g. "integer overflow" or "negative shift amount".
 	Reason string
 	// Expression is the failed operation with its operands, e.g. "10 / 0".
 	Expression string
@@ -265,11 +266,37 @@ func IntBitwiseOr(left, right Msg) IntMsg { return NewIntMsg(left.Int() | right.
 // IntBitwiseXor returns the bitwise exclusive disjunction of left and right.
 func IntBitwiseXor(left, right Msg) IntMsg { return NewIntMsg(left.Int() ^ right.Int()) }
 
-// IntShiftLeft returns left shifted left by right bits.
-func IntShiftLeft(left, right Msg) IntMsg { return NewIntMsg(left.Int() << right.Int()) }
+// IntShiftLeft returns left shifted left by right bits, filling with zeros. A
+// shift is a bit operation, not arithmetic: bits shifted out are discarded and
+// never count as overflow, so a shift by 64 or more yields 0, as in Go and in
+// Swift's `<<`. Only a negative amount, which has no meaning, is an error.
+func IntShiftLeft(left, right Msg) (IntMsg, error) {
+	value, amount := left.Int(), right.Int()
+	if amount < 0 {
+		return IntMsg{}, intNegativeShift(value, "<<", amount)
+	}
+	return NewIntMsg(value << amount), nil
+}
 
-// IntShiftRight returns left shifted right by right bits.
-func IntShiftRight(left, right Msg) IntMsg { return NewIntMsg(left.Int() >> right.Int()) }
+// IntShiftRight returns left shifted right by right bits, preserving the sign.
+// The result is floor(left / 2^right), exact for every non-negative amount: it
+// is 0 or -1 once the amount reaches 64. A negative amount is an error.
+func IntShiftRight(left, right Msg) (IntMsg, error) {
+	value, amount := left.Int(), right.Int()
+	if amount < 0 {
+		return IntMsg{}, intNegativeShift(value, ">>", amount)
+	}
+	return NewIntMsg(value >> amount), nil
+}
+
+// intNegativeShift builds the error for a negative shift amount, which Go would
+// otherwise report as an unrecoverable runtime panic.
+func intNegativeShift(value int64, operator string, amount int64) error {
+	return IntArithmeticError{
+		Reason:     "negative shift amount",
+		Expression: strconv.FormatInt(value, 10) + " " + operator + " " + strconv.FormatInt(amount, 10),
+	}
+}
 
 // IntIsGreater reports whether left is greater than right.
 func IntIsGreater(left, right Msg) BoolMsg { return NewBoolMsg(left.Int() > right.Int()) }
@@ -283,5 +310,19 @@ func IntIsLesser(left, right Msg) BoolMsg { return NewBoolMsg(left.Int() < right
 // IntIsLesserOrEqual reports whether left is less than or equal to right.
 func IntIsLesserOrEqual(left, right Msg) BoolMsg { return NewBoolMsg(left.Int() <= right.Int()) }
 
-// IntFromFloat converts value to an integer.
-func IntFromFloat(value Msg) IntMsg { return NewIntMsg(int64(value.Float())) }
+// IntFromFloat converts value to an integer, discarding the fractional part
+// (toward zero). It returns an error for NaN, an infinity, or a value whose
+// integer part does not fit in int64: Go leaves that conversion
+// implementation-defined, so its result would differ between platforms.
+func IntFromFloat(value Msg) (IntMsg, error) {
+	number := value.Float()
+	// -2^63 and 2^63 are exact float64 values, every float in [-2^63, 2^63)
+	// truncates to an int64, and NaN fails both comparisons.
+	if !(number >= -0x1p63 && number < 0x1p63) {
+		return IntMsg{}, IntArithmeticError{
+			Reason:     "float out of int range",
+			Expression: strconv.FormatFloat(number, 'g', -1, 64),
+		}
+	}
+	return NewIntMsg(int64(number)), nil
+}

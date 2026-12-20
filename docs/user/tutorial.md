@@ -743,7 +743,8 @@ Nevalang supports these binary operators:
 
 Integer arithmetic is checked. If a result does not fit in `int` or you
 divide by zero, the program panics with a message such as
-`panic: integer division by zero: 10 / 0` and exits with code 1.
+`panic: integer division by zero: 10 / 0` and exits with code 1. Shifting
+by a negative amount with `BitLsh` or `BitRsh` panics the same way.
 
 ### Ternary Operator
 
