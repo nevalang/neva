@@ -1,10 +1,32 @@
-// Benchmarks builtin component `Ne<int>` in one-shot mode.
+// Benchmarks builtin component `Ne<int>` once per stream item.
+// Range, Map and Wait form the shared per-item loop; streams_map measures
+// that loop alone.
+import {
+	streams
+}
+
+const items int = 10000
+
 def Main(start any) (stop any) {
-	ne Ne<int>
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
+	}
+	wait streams.Wait
 	---
 	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
+}
+
+def Op(data int) (res any) {
+	ne Ne<int>
+	---
+	:data -> [
 		2 -> ne:left,
 		3 -> ne:right,
 	]
-	ne -> :stop
+	ne -> :res
 }

@@ -4,13 +4,15 @@ import {
 	streams
 }
 
+const items int = 10000
+
 def Main(start any) (stop any) {
 	range streams.Range
 	wait streams.Wait
 	---
 	:start -> [
-		1 -> range:from,
-		100000 -> range:to,
+		0 -> range:from,
+		$items -> range:to,
 	]
 	range -> wait -> :stop
 }

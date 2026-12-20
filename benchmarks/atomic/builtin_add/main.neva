@@ -1,10 +1,32 @@
-// Benchmarks builtin component `Add` in one-shot mode.
+// Benchmarks builtin component `Add` once per stream item.
+// Range, Map and Wait form the shared per-item loop; streams_map measures
+// that loop alone.
+import {
+	streams
+}
+
+const items int = 10000
+
 def Main(start any) (stop any) {
-	add Add
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
+	}
+	wait streams.Wait
 	---
 	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
+}
+
+def Op(data int) (res any) {
+	add Add
+	---
+	:data -> [
 		1 -> add:left,
 		2 -> add:right,
 	]
-	add -> :stop
+	add -> :res
 }
