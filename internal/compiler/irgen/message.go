@@ -35,16 +35,8 @@ func getIRMsgBySrcRef(
 		return getIRMsgBySrcRef(entity.Const.Value, scope.Relocate(location), entity.Const.TypeExpr)
 	}
 
-	// A resolved recursive structure can still contain a named back-edge.
-	if typeExpr.Inst != nil && len(typeExpr.Inst.Args) == 0 &&
-		(constant.Message.List != nil || constant.Message.DictOrStruct != nil || constant.Message.Union != nil) {
-		if def, _, err := scope.GetType(typeExpr.Inst.Ref); err == nil && def.BodyExpr != nil {
-			resolved, err := resolveConstantType(&typeExpr, &scope)
-			if err != nil {
-				return nil, err
-			}
-			typeExpr = resolved
-		}
+	if err := expandRecursiveConstantType(&typeExpr, constant.Message, &scope); err != nil {
+		return nil, err
 	}
 
 	switch {
@@ -147,6 +139,27 @@ func getIRMsgBySrcRef(
 	return nil, errors.New("unknown msg type")
 }
 
+// expandRecursiveConstantType opens one named recursive type as a composite
+// literal reaches it. The literal is finite, so lowering needs only its levels.
+func expandRecursiveConstantType(expr *ts.Expr, literal *src.MsgLiteral, scope *src.Scope) error {
+	if expr.Inst == nil || len(expr.Inst.Args) != 0 {
+		return nil
+	}
+	if literal.List == nil && literal.DictOrStruct == nil && literal.Union == nil {
+		return nil
+	}
+	if def, _, lookupErr := scope.GetType(expr.Inst.Ref); lookupErr == nil && def.BodyExpr != nil {
+		resolved, err := resolveConstantType(expr, scope)
+		if err != nil {
+			return err
+		}
+		*expr = resolved
+	}
+	return nil
+}
+
+// resolveConstantType resolves a named type when lowering needs its structure
+// to encode a concrete literal or the payload of a union tag.
 func resolveConstantType(expr *ts.Expr, scope *src.Scope) (ts.Expr, error) {
 	terminator := ts.Terminator{}
 	resolver := ts.MustNewResolver(ts.Validator{}, ts.MustNewSubtypeChecker(terminator), terminator)
@@ -157,6 +170,8 @@ func resolveConstantType(expr *ts.Expr, scope *src.Scope) (ts.Expr, error) {
 	return resolved, nil
 }
 
+// constantUnionPayloadType finds the concrete layout for a union tag's payload.
+// A constructor can carry fields that are absent from the destination type.
 func constantUnionPayloadType(literal *src.UnionLiteral, expected *ts.Expr, scope *src.Scope) (*ts.Expr, error) {
 	// Prefer the constructor's type so a wider struct payload keeps the
 	// types of all its fields even when the destination ignores some of them.

@@ -1015,6 +1015,8 @@ func (a Analyzer) getNodeOutportType(
 	return resolvedPort, resolvedType, isArray, nil
 }
 
+// getResolvedConstTypeByRef resolves a constant's declared type where it was defined.
+// Imports in a referenced declaration belong to its package, even through an alias.
 func (a Analyzer) getResolvedConstTypeByRef(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	ref core.EntityRef,

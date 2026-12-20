@@ -9,6 +9,8 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
+// analyzeConst validates a declaration and keeps its resolved type on the AST.
+// References must fit that declaration just like literals do.
 func (a Analyzer) analyzeConst(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	constant src.Const,

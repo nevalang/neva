@@ -11,6 +11,8 @@ import (
 	src "github.com/nevalang/neva/pkg/ast"
 )
 
+// checkConstReference compares the referenced declaration with the expected type.
+// A reference keeps the type its own declaration assigned to it.
 func (a Analyzer) checkConstReference(value *src.ConstValue, got, want *ts.Expr, scope *src.Scope) *compiler.Error {
 	if err := a.resolver.IsSubtypeOf(*got, *want, *scope); err != nil {
 		return typeMismatchError(err, &mismatchContext{
@@ -21,6 +23,8 @@ func (a Analyzer) checkConstReference(value *src.ConstValue, got, want *ts.Expr,
 	return nil
 }
 
+// checkConstValue checks one literal or reference against its expected type.
+// Composite literals recurse so a valid outer shape cannot hide an invalid child.
 func (a Analyzer) checkConstValue(value *src.ConstValue, want *ts.Expr, scope *src.Scope) *compiler.Error {
 	if value.Ref != nil {
 		got, err := a.getResolvedConstTypeByRef(*value.Ref, *scope)
@@ -68,6 +72,8 @@ func (a Analyzer) resolveConstBackEdge(want *ts.Expr, scope *src.Scope) (*ts.Exp
 	return &resolved, nil
 }
 
+// checkConstLiteralContents checks the children of a literal whose outer kind
+// already matches. The declared container type supplies each child's expected type.
 func (a Analyzer) checkConstLiteralContents(msg *src.MsgLiteral, want *ts.Expr, scope *src.Scope, kindName string) *compiler.Error {
 	switch kindName {
 	case "list":
@@ -89,6 +95,8 @@ func (a Analyzer) checkConstLiteralContents(msg *src.MsgLiteral, want *ts.Expr, 
 	return nil
 }
 
+// checkConstStruct validates field names, their values, and required fields.
+// It checks names in a stable order so the first diagnostic is repeatable.
 func (a Analyzer) checkConstStruct(msg *src.MsgLiteral, want *ts.Expr, scope *src.Scope) *compiler.Error {
 	for _, name := range slices.Sorted(maps.Keys(msg.DictOrStruct)) {
 		value := msg.DictOrStruct[name]
@@ -109,6 +117,8 @@ func (a Analyzer) checkConstStruct(msg *src.MsgLiteral, want *ts.Expr, scope *sr
 	return nil
 }
 
+// checkConstUnion validates the selected tag and its payload against its
+// constructor, then checks whether that variant fits the expected type.
 func (a Analyzer) checkConstUnion(literal *src.UnionLiteral, want *ts.Expr, scope *src.Scope) *compiler.Error {
 	unionType, err := a.resolveUnionTypeFromLiteral(literal, nil, *scope)
 	if err != nil {
