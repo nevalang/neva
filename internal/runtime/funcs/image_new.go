@@ -38,6 +38,10 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 			var (
 				width  int64
 				height int64
+				// outOfBounds is the first negative pixel; the stream is still
+				// drained to Close so one stream yields exactly one err or img.
+				outOfBounds *runtime.OrderedMsg
+				closeMsg    runtime.OrderedMsg
 			)
 
 		stream:
@@ -48,18 +52,18 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 				}
 
 				if messages.IsStreamClose(msg.Msg) {
+					closeMsg = msg
 					break stream
 				}
-				if !messages.IsStreamData(msg.Msg) {
+				if !messages.IsStreamData(msg.Msg) || outOfBounds != nil {
 					continue
 				}
 
 				var pix pixelMsg
 				pix.decode(messages.StreamDataValue(msg.Msg))
 				if pix.x < 0 || pix.y < 0 {
-					if !errOut.Send(ctx, errFromString("image.New: Pixel out of bounds")) {
-						return
-					}
+					outOfBounds = &msg
+					continue
 				}
 				if pix.x >= width {
 					width = pix.x + 1
@@ -68,6 +72,13 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 					height = pix.y + 1
 				}
 				pixels[pix] = struct{}{}
+			}
+
+			if outOfBounds != nil {
+				if !errOut.Send(ctx, errFromString("image.New: Pixel out of bounds"), *outOfBounds) {
+					return
+				}
+				continue
 			}
 
 			img := image.NewRGBA(image.Rect(0, 0, int(width), int(height)))
@@ -79,7 +90,7 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 				messages.NewStructField("pixels", messages.NewBytesMsg(img.Pix)),
 				messages.NewStructField("width", messages.NewIntMsg(int64(img.Rect.Dx()))),
 				messages.NewStructField("height", messages.NewIntMsg(int64(img.Rect.Dy()))),
-			})) {
+			}), closeMsg) {
 				return
 			}
 		}
