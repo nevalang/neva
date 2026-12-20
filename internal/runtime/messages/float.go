@@ -44,11 +44,23 @@ func FloatDivide(left, right Msg) FloatMsg { return NewFloatMsg(left.Float() / r
 // FloatNegate returns the arithmetic negation of value.
 func FloatNegate(value Msg) FloatMsg { return NewFloatMsg(-value.Float()) }
 
+// FloatIncrement returns value plus one.
+func FloatIncrement(value Msg) FloatMsg { return NewFloatMsg(value.Float() + 1) }
+
+// FloatDecrement returns value minus one.
+func FloatDecrement(value Msg) FloatMsg { return NewFloatMsg(value.Float() - 1) }
+
 // FloatIsGreater reports whether left is greater than right.
 func FloatIsGreater(left, right Msg) BoolMsg { return NewBoolMsg(left.Float() > right.Float()) }
 
+// FloatIsGreaterOrEqual reports whether left is greater than or equal to right.
+func FloatIsGreaterOrEqual(left, right Msg) BoolMsg { return NewBoolMsg(left.Float() >= right.Float()) }
+
 // FloatIsLesser reports whether left is less than right.
 func FloatIsLesser(left, right Msg) BoolMsg { return NewBoolMsg(left.Float() < right.Float()) }
+
+// FloatIsLesserOrEqual reports whether left is less than or equal to right.
+func FloatIsLesserOrEqual(left, right Msg) BoolMsg { return NewBoolMsg(left.Float() <= right.Float()) }
 
 // FloatFromInt converts value to a float.
 func FloatFromInt(value Msg) FloatMsg { return NewFloatMsg(float64(value.Int())) }

@@ -308,7 +308,7 @@ field1 -> field2
 field2 -> bax
 ```
 
-As you can see `Field` is one of few components that are expected to be used with `#bind` directive so it's much better to just use `.` dot notation instead.
+As you can see `Field` is one of few components that are expected to be used with `#bind` directive so it's much better to just use `.` dot notation instead. A `Field` node without `#bind` has no path to read, so the compiler rejects it.
 
 #### Range Component
 
