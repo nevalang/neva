@@ -1,0 +1,21 @@
+import {
+	fmt
+	runtime
+}
+
+// Main stops while Scanln still waits for a line.
+def Main(start any) (stop any) {
+	scan fmt.Scanln
+	println fmt.Println<string>
+	panic runtime.Panic
+	---
+	:start -> [
+		scan:sig,
+		'done' -> println,
+	]
+	println:res -> :stop
+	[
+		scan:err,
+		println:err,
+	] -> panic
+}

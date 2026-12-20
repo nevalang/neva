@@ -1,0 +1,24 @@
+import {
+	fmt
+	io
+	runtime
+}
+
+// Main stops while ReadAllFile still waits for the end of stdin.
+def Main(start any) (stop any) {
+	stdin io.Stdin
+	read io.ReadAllFile
+	println fmt.Println<string>
+	panic runtime.Panic
+	---
+	:start -> [
+		stdin,
+		'done' -> println,
+	]
+	stdin -> read:file
+	println:res -> :stop
+	[
+		read:err,
+		println:err,
+	] -> panic
+}

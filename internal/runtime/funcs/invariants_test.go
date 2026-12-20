@@ -24,7 +24,6 @@ func TestRuntimeFuncsInvariants(t *testing.T) {
 
 	known := map[knownViolationKey]string{
 		{file: "funcs/regexp_submatch.go", rule: ruleErrPortType}:               "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "funcs/scanln.go", rule: ruleNoBlockingWithoutCtx}:               "tracked in PR #1310 (fix/stdin-cancellation)",
 		{file: "funcs/file_read_all_handle.go", rule: ruleNoResAndErrSamePath}:  "tracked in PR #1313 (fix/std-audit-bugs)",
 		{file: "funcs/file_write_all_handle.go", rule: ruleNoResAndErrSamePath}: "tracked in PR #1313 (fix/std-audit-bugs)",
 		{file: "funcs/image_new.go", rule: ruleNoResAndErrSamePath}:             "tracked in PR #1313 (fix/std-audit-bugs)",

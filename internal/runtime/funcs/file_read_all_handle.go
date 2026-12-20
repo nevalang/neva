@@ -4,12 +4,16 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/nevalang/neva/internal/runtime"
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
 
-type fileReadAllHandle struct{}
+type fileReadAllHandle struct {
+	// stdin serves reads of the stdin handle so that cancellation can stop them.
+	stdin *runtime.StdinReader
+}
 
 func (c fileReadAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
 	fileIn, err := rio.In.Single("file")
@@ -65,7 +69,10 @@ func (c fileReadAllHandle) handleFileMessage(
 		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
-	data, err := io.ReadAll(file)
+	data, err := c.readAll(ctx, handleID, file)
+	if ctx.Err() != nil {
+		return false
+	}
 	if err != nil {
 		if !handleOut.Send(ctx, messages.NewIntMsg(handleID), fileMsg) {
 			return false
@@ -78,4 +85,14 @@ func (c fileReadAllHandle) handleFileMessage(
 	}
 
 	return handleOut.Send(ctx, messages.NewIntMsg(handleID), fileMsg)
+}
+
+// readAll reads file to EOF. Stdin goes through the shared stdin reader so a
+// cancelled run stops waiting; other files are read directly because their
+// reads terminate on their own.
+func (c fileReadAllHandle) readAll(ctx context.Context, handleID int64, file *os.File) ([]byte, error) {
+	if handleID == runtime.StdinFileHandleID {
+		return c.stdin.ReadAll(ctx) //nolint:wrapcheck // io errors keep their public text.
+	}
+	return io.ReadAll(file) //nolint:wrapcheck // io errors keep their public text.
 }
