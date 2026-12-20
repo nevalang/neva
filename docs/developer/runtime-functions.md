@@ -64,6 +64,14 @@ defect into a public Neva `error` value.
 Use a public error output only for failures possible in a well-typed program,
 such as a missing dictionary key or an out-of-bounds list index.
 
+Some failures of a well-typed program are defined as program panics rather
+than error outputs: integer overflow and integer division by zero. The
+`messages` operation returns an error, and the runtime function passes its
+text and the operand messages to `panicProgram`, which `runtime.Panic` also
+uses. It prints `panic: <message>` with each operand's dataflow trace and
+terminates the program with exit code 1. Never let such a failure reach a Go
+panic.
+
 ## Typed Containers
 
 The public Neva values remain `list<T>` and `dict<T>`, but scalar containers

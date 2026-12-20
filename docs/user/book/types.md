@@ -202,7 +202,10 @@ Boolean type has two possible values: `true` and `false`. It's similar to a tagg
 
 ### `int`
 
-Integer is a 64-bit signed number.
+Integer is a 64-bit signed number. Integer arithmetic never wraps: an
+operation whose result does not fit in 64 bits, such as
+`9223372036854775807 + 1`, panics and terminates the program. Division and
+modulo by zero panic the same way.
 
 ### `float`
 

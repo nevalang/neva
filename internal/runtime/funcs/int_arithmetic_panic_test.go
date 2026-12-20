@@ -1,0 +1,126 @@
+package funcs
+
+import (
+	"context"
+	"io"
+	"math"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+// int_arithmetic_panic_test.go checks that failed integer arithmetic terminates
+// the program like runtime.Panic instead of wrapping or crashing the process.
+// The tests replace os.Stderr, so they must not run in parallel.
+
+// TestIntDivByZeroPanicsWithOperandTraces runs int_div on 10 / 0 and expects a
+// Neva panic with a trace for each operand and exit code 1.
+func TestIntDivByZeroPanicsWithOperandTraces(t *testing.T) {
+	tracer := runtime.NewTracer()
+	interceptor := runtime.NoEffectInterceptor{}
+	startToLeft := make(chan runtime.OrderedMsg, 1)
+	right := make(chan runtime.OrderedMsg, 1)
+	sendTracked(t, context.Background(), tracer, runtime.PortAddr{Path: "zero/out", Port: "res"}, messages.NewIntMsg(0), right)
+
+	prog := runtime.Program{
+		Start: runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "prog", Port: "start"}, interceptor, startToLeft),
+		Stop:  runtime.NewSingleInport(tracer, make(chan runtime.OrderedMsg), runtime.PortAddr{Path: "prog", Port: "stop"}, interceptor),
+		FuncCalls: []runtime.FuncCall{{
+			Ref: "int_div",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"left":  runtime.NewInport(nil, runtime.NewSingleInport(tracer, startToLeft, runtime.PortAddr{Path: "div/in", Port: "left"}, interceptor)),
+					"right": runtime.NewInport(nil, runtime.NewSingleInport(tracer, right, runtime.PortAddr{Path: "div/in", Port: "right"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "div/out", Port: "res"}, interceptor, make(chan runtime.OrderedMsg, 1)), nil),
+				}),
+			},
+		}},
+	}
+
+	exitCode, stderr := callCapturingStderr(t, prog, messages.NewIntMsg(10))
+
+	assertArithmeticPanic(t, exitCode, stderr, "panic: integer division by zero: 10 / 0\n", 2)
+	for _, sink := range []string{"sink: div:left", "sink: div:right"} {
+		if !strings.Contains(stderr, sink) {
+			t.Fatalf("stderr has no %q trace:\n%s", sink, stderr)
+		}
+	}
+}
+
+// TestIntNegOfMinIntPanics runs int_neg on the minimum int, whose negation has
+// no int64 representation.
+func TestIntNegOfMinIntPanics(t *testing.T) {
+	tracer := runtime.NewTracer()
+	interceptor := runtime.NoEffectInterceptor{}
+	startToData := make(chan runtime.OrderedMsg, 1)
+
+	prog := runtime.Program{
+		Start: runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "prog", Port: "start"}, interceptor, startToData),
+		Stop:  runtime.NewSingleInport(tracer, make(chan runtime.OrderedMsg), runtime.PortAddr{Path: "prog", Port: "stop"}, interceptor),
+		FuncCalls: []runtime.FuncCall{{
+			Ref: "int_neg",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, startToData, runtime.PortAddr{Path: "neg/in", Port: "data"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "neg/out", Port: "res"}, interceptor, make(chan runtime.OrderedMsg, 1)), nil),
+				}),
+			},
+		}},
+	}
+
+	exitCode, stderr := callCapturingStderr(t, prog, messages.NewIntMsg(math.MinInt64))
+
+	assertArithmeticPanic(t, exitCode, stderr, "panic: integer overflow: -(-9223372036854775808)\n", 1)
+}
+
+// callCapturingStderr runs prog with NewRegistry and returns its exit code and
+// everything written to os.Stderr meanwhile.
+func callCapturingStderr(t *testing.T, prog runtime.Program, startMsg messages.Msg) (int, string) {
+	t.Helper()
+
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("create pipe: %v", err)
+	}
+	originalStderr := os.Stderr
+	os.Stderr = writer
+	defer func() { os.Stderr = originalStderr }()
+
+	captured := make(chan string, 1)
+	go func() {
+		data, readErr := io.ReadAll(reader)
+		if readErr != nil {
+			data = append(data, "\nread stderr: "+readErr.Error()...)
+		}
+		captured <- string(data)
+	}()
+
+	_, exitCode, callErr := runtime.Call(context.Background(), prog, NewRegistry(), startMsg)
+	_ = writer.Close()
+	stderr := <-captured
+	if callErr != nil {
+		t.Fatalf("unexpected error: %v", callErr)
+	}
+
+	return exitCode, stderr
+}
+
+func assertArithmeticPanic(t *testing.T, exitCode int, stderr, wantPrefix string, wantTraces int) {
+	t.Helper()
+	if exitCode != 1 {
+		t.Fatalf("exit code = %d, want 1; stderr:\n%s", exitCode, stderr)
+	}
+	if !strings.HasPrefix(stderr, wantPrefix) {
+		t.Fatalf("stderr does not start with %q:\n%s", wantPrefix, stderr)
+	}
+	if got := strings.Count(stderr, "panic cause dataflow trace"); got != wantTraces {
+		t.Fatalf("got %d cause traces, want %d:\n%s", got, wantTraces, stderr)
+	}
+}

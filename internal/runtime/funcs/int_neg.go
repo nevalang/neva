@@ -10,7 +10,5 @@ import (
 type intNeg struct{}
 
 func (intNeg) Create(io runtime.IO, _ messages.Msg) (func(context.Context), error) {
-	return createUnaryFunc(io, func(input messages.Msg) messages.Msg {
-		return messages.IntNegate(input)
-	})
+	return createCheckedUnaryFunc(io, messages.IntNegate)
 }

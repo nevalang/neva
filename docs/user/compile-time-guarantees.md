@@ -46,7 +46,7 @@ deployment.
 | Non-termination | ❌ A graph may keep processing messages indefinitely. | ❌ A program can keep running indefinitely. | ❌ A program can keep running indefinitely. |
 | Resource leak | ❌ A handle from `io.Open` or `io.Create` stays open until the graph sends it to `io.Close`, and nothing checks that it does. `io.ReadAll` and `io.WriteAll` close their file themselves. | ❌ A program must manage resources such as open files and blocked goroutines. | ☑️ Destructors release resources when ownership ends. Safe code can still leak, for example through an [`Rc` reference cycle](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html) or [`mem::forget`](https://doc.rust-lang.org/std/mem/fn.forget.html). |
 | Unbounded memory growth | ❌ Built-in connections apply backpressure. A node can still accumulate state as it processes more input. | ❌ Built-in channel buffers have a fixed capacity. Application queues and other state can grow. | ❌ The standard library offers both unbounded channels and bounded `sync_channel`. Program state can grow even with bounded queues. |
-| Integer overflow at run time | ❌ The compiler does not check it. Built-in integer addition wraps: adding 1 to the largest `int` gives the smallest `int`. | ❌ Run-time integer addition also wraps for a given integer width. Overflowing typed constant expressions are rejected. | ❌ The default `arithmetic_overflow` lint rejects only overflow it can compute at compile time. Cargo's default debug profile panics at run time, and its default release profile wraps. Explicit checked and wrapping operations are available. |
+| Integer overflow at run time | ❌ The compiler does not check it. At run time integer arithmetic is checked: adding 1 to the largest `int` panics and terminates the program. | ❌ Run-time integer addition also wraps for a given integer width. Overflowing typed constant expressions are rejected. | ❌ The default `arithmetic_overflow` lint rejects only overflow it can compute at compile time. Cargo's default debug profile panics at run time, and its default release profile wraps. Explicit checked and wrapping operations are available. |
 
 [^field]: The low-level `Field` component is not checked against the struct it reads. Its declared result type is not compared with the field at its bound path, and a `Field` node without a bound path compiles and crashes when the program starts. [PR #1313](https://github.com/nevalang/neva/pull/1313) rejects a `Field` node without a path. Dot selectors such as `.name` are fully checked.
 
@@ -90,8 +90,12 @@ growth. APIs with scoped resource ownership can release a handle when its
 operation finishes. [Rust channel capacities.](https://doc.rust-lang.org/std/sync/mpsc/)
 
 **Overflow.** For a signed 64-bit integer, wrapping addition sends
-`9223372036854775807 + 1` to `-9223372036854775808`. This is the behavior
-of Neva's built-in addition and Go's run-time `int64` addition. Rust can
-make overflow a panic, an explicit result, or a wrapped value.
+`9223372036854775807 + 1` to `-9223372036854775808`. Go's run-time `int64`
+addition wraps this way. Neva never wraps: built-in `int` arithmetic
+(`Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Inc`, `Dec`, `Neg`) checks every
+result, and an overflow or a division by zero panics like `runtime.Panic`.
+The program prints `panic: integer overflow: 9223372036854775807 + 1` with
+the operands' dataflow traces and exits with code 1. Rust can make overflow
+a panic, an explicit result, or a wrapped value.
 [Go integer overflow.](https://go.dev/ref/spec#Integer_overflow)
 [Rust overflow settings.](https://doc.rust-lang.org/cargo/reference/profiles.html#overflow-checks)
