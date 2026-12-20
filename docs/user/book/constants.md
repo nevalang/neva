@@ -12,8 +12,12 @@ const d string = 'Hello, world!'
 // complex types
 const e list<int> = [1, 2, 3]
 const f dict<float> = { one: 1.0, two: 2.0 }
-const g struct { b int, c float } = { a: 42, b: 42.0 }
+const g struct { b int, c float } = { b: 42, c: 42.0 }
 ```
+
+The compiler checks values inside composite literals. Every list element and
+dictionary value must fit the declared element type. A struct literal must
+provide its declared fields, and a union value must match its selected tag.
 
 ## As Network Senders
 

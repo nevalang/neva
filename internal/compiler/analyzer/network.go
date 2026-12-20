@@ -1026,16 +1026,6 @@ func (a Analyzer) getResolvedConstTypeByRef(
 		return ts.Expr{}, entityLookupError(err, &ref, "constant", src.ConstEntity)
 	}
 
-	if constant.Value.Ref != nil {
-		expr, err := a.getResolvedConstTypeByRef(*constant.Value.Ref, scope)
-		if err != nil {
-			return ts.Expr{}, compiler.Error{
-				Meta: &constant.Meta,
-			}.Wrap(err)
-		}
-		return expr, nil
-	}
-
 	scope = scope.Relocate(loc)
 
 	resolvedExpr, err := a.resolver.ResolveExpr(constant.TypeExpr, scope)

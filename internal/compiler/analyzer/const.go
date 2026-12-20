@@ -23,12 +23,20 @@ func (a Analyzer) analyzeConst(
 		}
 	}
 
-	if constant.Value.Message == nil { // is ref
-		found, _, err := scope.GetConst(*constant.Value.Ref)
+	if constant.Value.Ref != nil {
+		found, err := a.getResolvedConstTypeByRef(*constant.Value.Ref, scope)
 		if err != nil {
-			return src.Const{}, entityLookupError(err, constant.Value.Ref, "constant", src.ConstEntity)
+			return src.Const{}, err
 		}
-		return a.analyzeConst(found, scope)
+		resolvedType, err := a.analyzeTypeExpr(constant.TypeExpr, scope)
+		if err != nil {
+			return src.Const{}, err
+		}
+		if err := a.checkConstReference(&constant.Value, &found, &resolvedType, &scope); err != nil {
+			return src.Const{}, err
+		}
+		constant.TypeExpr = resolvedType
+		return constant, nil
 	}
 
 	resolvedType, err := a.analyzeTypeExpr(constant.TypeExpr, scope)
@@ -51,11 +59,11 @@ func (a Analyzer) analyzeConst(
 		return src.Const{}, constValueMismatch(&constant, kind)
 	}
 
-	return src.Const{
-		TypeExpr: resolvedType,
-		Value:    constant.Value,
-		Meta:     constant.Meta,
-	}, nil
+	if err := a.checkConstValue(&constant.Value, &resolvedType, &scope); err != nil {
+		return src.Const{}, err
+	}
+	constant.TypeExpr = resolvedType
+	return constant, nil
 }
 
 // getConstBaseTypeName names the base type of a resolved constant type: a

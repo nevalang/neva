@@ -32,7 +32,19 @@ func getIRMsgBySrcRef(
 		if err != nil {
 			return nil, fmt.Errorf("get entity: %w", err)
 		}
-		return getIRMsgBySrcRef(entity.Const.Value, scope.Relocate(location), typeExpr)
+		return getIRMsgBySrcRef(entity.Const.Value, scope.Relocate(location), entity.Const.TypeExpr)
+	}
+
+	// A resolved recursive structure can still contain a named back-edge.
+	if typeExpr.Inst != nil && len(typeExpr.Inst.Args) == 0 &&
+		(constant.Message.List != nil || constant.Message.DictOrStruct != nil || constant.Message.Union != nil) {
+		if def, _, err := scope.GetType(typeExpr.Inst.Ref); err == nil && def.BodyExpr != nil {
+			resolved, err := resolveConstantType(&typeExpr, &scope)
+			if err != nil {
+				return nil, err
+			}
+			typeExpr = resolved
+		}
 	}
 
 	switch {
@@ -42,6 +54,9 @@ func getIRMsgBySrcRef(
 			Bool: *constant.Message.Bool,
 		}, nil
 	case constant.Message.Int != nil:
+		if typeExpr.Inst != nil && typeExpr.Inst.Ref.Name == "float" {
+			return &ir.Message{Type: ir.MsgTypeFloat, Float: float64(*constant.Message.Int)}, nil
+		}
 		return &ir.Message{
 			Type: ir.MsgTypeInt,
 			Int:  int64(*constant.Message.Int),
@@ -65,15 +80,9 @@ func getIRMsgBySrcRef(
 			},
 		}
 		if constant.Message.Union.Data != nil {
-			if typeExpr.Lit == nil || typeExpr.Lit.Union == nil {
-				return nil, errors.New("union message requires resolved union type")
-			}
-			payloadType, found := typeExpr.Lit.Union[constant.Message.Union.Tag]
-			if !found || payloadType == nil {
-				return nil, fmt.Errorf(
-					"union payload type not found for tag %q",
-					constant.Message.Union.Tag,
-				)
+			payloadType, err := constantUnionPayloadType(constant.Message.Union, &typeExpr, &scope)
+			if err != nil {
+				return nil, err
 			}
 			dataMsg, err := getIRMsgBySrcRef(*constant.Message.Union.Data, scope, *payloadType)
 			if err != nil {
@@ -136,4 +145,36 @@ func getIRMsgBySrcRef(
 	}
 
 	return nil, errors.New("unknown msg type")
+}
+
+func resolveConstantType(expr *ts.Expr, scope *src.Scope) (ts.Expr, error) {
+	terminator := ts.Terminator{}
+	resolver := ts.MustNewResolver(ts.Validator{}, ts.MustNewSubtypeChecker(terminator), terminator)
+	resolved, err := resolver.ResolveExpr(*expr, *scope)
+	if err != nil {
+		return ts.Expr{}, fmt.Errorf("resolve constant value type: %w", err)
+	}
+	return resolved, nil
+}
+
+func constantUnionPayloadType(literal *src.UnionLiteral, expected *ts.Expr, scope *src.Scope) (*ts.Expr, error) {
+	// Prefer the constructor's type so a wider struct payload keeps the
+	// types of all its fields even when the destination ignores some of them.
+	if literal.EntityRef.Name != "" {
+		declared, err := resolveConstantType(&ts.Expr{Inst: &ts.InstExpr{
+			Ref: literal.EntityRef, Args: literal.TypeArgs,
+		}}, scope)
+		if err == nil && declared.Lit != nil && declared.Lit.Union[literal.Tag] != nil {
+			return declared.Lit.Union[literal.Tag], nil
+		}
+	}
+	// An inline union inside a generic component can already have a
+	// concrete destination type even though its source spelling uses T.
+	if expected.Lit == nil || expected.Lit.Union == nil {
+		return nil, errors.New("union message requires resolved union type")
+	}
+	if payload := expected.Lit.Union[literal.Tag]; payload != nil {
+		return payload, nil
+	}
+	return nil, fmt.Errorf("union payload type not found for tag %q", literal.Tag)
 }

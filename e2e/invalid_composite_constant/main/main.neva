@@ -1,0 +1,4 @@
+const xs list<int> = [1, 'two']
+def Main(start any) (stop any) {
+	:start -> $xs -> :stop
+}

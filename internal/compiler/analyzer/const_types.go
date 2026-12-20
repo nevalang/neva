@@ -1,0 +1,140 @@
+package analyzer
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/nevalang/neva/internal/compiler"
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
+	src "github.com/nevalang/neva/pkg/ast"
+)
+
+func (a Analyzer) checkConstReference(value *src.ConstValue, got, want *ts.Expr, scope *src.Scope) *compiler.Error {
+	if err := a.resolver.IsSubtypeOf(*got, *want, *scope); err != nil {
+		return typeMismatchError(err, &mismatchContext{
+			meta: value.Ref.Meta, from: value.Ref.String(), to: typeText(want),
+			fromType: *got, toType: *want, fromNoun: "the constant", toNoun: "type", verb: "used as",
+		})
+	}
+	return nil
+}
+
+func (a Analyzer) checkConstValue(value *src.ConstValue, want *ts.Expr, scope *src.Scope) *compiler.Error {
+	if value.Ref != nil {
+		got, err := a.getResolvedConstTypeByRef(*value.Ref, *scope)
+		if err != nil {
+			return err
+		}
+		return a.checkConstReference(value, &got, want, scope)
+	}
+
+	msg := value.Message
+	if msg.Union != nil {
+		return a.checkConstUnion(msg.Union, want, scope)
+	}
+	if scope.IsTopType(*want) && msg.List == nil && msg.DictOrStruct == nil {
+		return nil
+	}
+
+	want, err := a.resolveConstBackEdge(want, scope)
+	if err != nil {
+		return err
+	}
+	kindName, _ := getConstBaseTypeName(want)
+	kind, supported := constKinds[kindName]
+	if !supported || !kind.present(msg) {
+		return &compiler.Error{
+			Message: fmt.Sprintf("%#q can't be a constant value of type %#q", constValueText(value), typeText(want)),
+			Meta:    &msg.Meta,
+		}
+	}
+
+	return a.checkConstLiteralContents(msg, want, scope, kindName)
+}
+
+// resolveConstBackEdge expands a recursive reference only when a finite
+// literal reaches it. The enclosing resolved type keeps it as a reference.
+func (a Analyzer) resolveConstBackEdge(want *ts.Expr, scope *src.Scope) (*ts.Expr, *compiler.Error) {
+	kindName, _ := getConstBaseTypeName(want)
+	if _, supported := constKinds[kindName]; supported || want.Inst == nil || scope.IsTopType(*want) {
+		return want, nil
+	}
+	resolved, err := a.analyzeTypeExpr(*want, *scope)
+	if err != nil {
+		return nil, err
+	}
+	return &resolved, nil
+}
+
+func (a Analyzer) checkConstLiteralContents(msg *src.MsgLiteral, want *ts.Expr, scope *src.Scope, kindName string) *compiler.Error {
+	switch kindName {
+	case "list":
+		for i := range msg.List {
+			if err := a.checkConstValue(&msg.List[i], &want.Inst.Args[0], scope); err != nil {
+				return err
+			}
+		}
+	case "dict":
+		for _, key := range slices.Sorted(maps.Keys(msg.DictOrStruct)) {
+			item := msg.DictOrStruct[key]
+			if err := a.checkConstValue(&item, &want.Inst.Args[0], scope); err != nil {
+				return err
+			}
+		}
+	case "struct":
+		return a.checkConstStruct(msg, want, scope)
+	}
+	return nil
+}
+
+func (a Analyzer) checkConstStruct(msg *src.MsgLiteral, want *ts.Expr, scope *src.Scope) *compiler.Error {
+	for _, name := range slices.Sorted(maps.Keys(msg.DictOrStruct)) {
+		value := msg.DictOrStruct[name]
+		field, ok := want.Lit.Struct[name]
+		if !ok {
+			meta := constValueMeta(&value, &msg.Meta)
+			return &compiler.Error{Message: fmt.Sprintf("constant has unknown field %#q", name), Meta: &meta}
+		}
+		if err := a.checkConstValue(&value, &field, scope); err != nil {
+			return err
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(want.Lit.Struct)) {
+		if _, ok := msg.DictOrStruct[name]; !ok {
+			return &compiler.Error{Message: fmt.Sprintf("constant is missing field %#q", name), Meta: &msg.Meta}
+		}
+	}
+	return nil
+}
+
+func (a Analyzer) checkConstUnion(literal *src.UnionLiteral, want *ts.Expr, scope *src.Scope) *compiler.Error {
+	unionType, err := a.resolveUnionTypeFromLiteral(literal, nil, *scope)
+	if err != nil {
+		return err
+	}
+	payload, ok := unionType.Lit.Union[literal.Tag]
+	if !ok {
+		return noSuchTagError(literal.EntityRef.String(), &unionType, literal.Tag, &literal.Meta)
+	}
+	if (payload == nil) != (literal.Data == nil) {
+		return &compiler.Error{
+			Message: fmt.Sprintf("constant has the wrong payload for tag %#q", literal.Tag),
+			Note:    "A tag carries a value exactly when its declaration has a payload type.",
+			Meta:    &literal.Meta,
+		}
+	}
+
+	// Only the selected variant is present in this value.
+	unionType.Lit = &ts.LitExpr{Union: map[string]*ts.Expr{literal.Tag: payload}}
+	if err := a.resolver.IsSubtypeOf(unionType, *want, *scope); err != nil {
+		return typeMismatchError(err, &mismatchContext{
+			meta: literal.Meta, from: literal.Meta.Text, to: typeText(want),
+			fromType: unionType, toType: *want, fromNoun: "the constant", toNoun: "type", verb: "used as",
+		})
+	}
+	if payload != nil {
+		return a.checkConstValue(literal.Data, payload, scope)
+	}
+	return nil
+}
