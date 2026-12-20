@@ -16,25 +16,20 @@ pub interface IReducer<T, Y>(left T, right T) (res Y)
 //
 // @outport res Sends the final accumulated result after the stream closes.
 pub def Reduce<T, Y>(data stream<T>, init Y) (res Y) {
-	del Del
 	reducer IReducer<T, Y>
-	accumulate Accumulate<Y>
-	switch Switch<stream<T>>
+	accumulate Accumulate<T, Y>
 	---
 	:init -> accumulate:init
-	:data -> [
-		switch:data,
-		stream<T>::Open -> switch:case[0],
-		stream<T>::Close -> switch:case[1] -> true -> accumulate:flush,
-		stream<T>::Data -> switch:case[2] -> reducer:right,
-	]
-	switch:case[0] -> del
-	accumulate:cur -> reducer:left
-	accumulate:res -> :res
+	:data -> accumulate:data
+	accumulate:left -> reducer:left
+	accumulate:right -> reducer:right
 	reducer -> accumulate:upd
+	accumulate:res -> :res
 }
 
-// Accumulate maintains the current state of the reduction.
-// It updates its value with each new input and outputs the current result on flush.
+// Accumulate holds the reduction state of one stream at a time.
+// For each Data element it sends the current value and the element to the
+// reducer and waits for the update before it reads the next element, so the
+// result sent after Close always includes the last update.
 #extern(accumulator)
-def Accumulate<T>(init T, upd T, flush any) (cur T, res T)
+def Accumulate<T, Y>(init Y, data stream<T>, upd Y) (left Y, right T, res Y)

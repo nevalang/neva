@@ -1,0 +1,20 @@
+// Benchmarks the atomic streams.Reduce hot path by summing 10000 integers.
+// Range is kept only as the minimal support wiring that produces the stream.
+import {
+	streams
+}
+
+def Main(start any) (stop any) {
+	range streams.Range
+	reduce streams.Reduce<int, int>{
+		Add
+	}
+	---
+	:start -> [
+		1 -> range:from,
+		10001 -> range:to,
+		0 -> reduce:init,
+	]
+	range -> reduce:data
+	reduce -> :stop
+}
