@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"sort"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
@@ -492,18 +493,12 @@ func (a *ArrayOutport) Send(ctx context.Context, idx uint8, msg messages.Msg, ca
 	}
 }
 
-// SendAllV2 sends the same message to all slots of the array outport.
-// It returns false if context is done.
-// It blocks until message is sent to all slots.
-// Slots are not guaranteed to be handled in order, message is sent to first available slot.
-// Each slot is guaranteed to be handled only once.
-// TODO: figure out why this is the only working version of `SendAll`
-//
-//nolint:godoclint // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+// SendAll sends the same message to each slot independently. It waits for all
+// workers and returns false if cancellation prevented any slot from sending.
 func (a *ArrayOutport) SendAll(ctx context.Context, msg messages.Msg, causes ...OrderedMsg) bool {
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	var wg sync.WaitGroup
-	success := true
+	var canceled atomic.Bool
 
 	for idx := range a.slots {
 		wg.Go(func() {
@@ -515,7 +510,7 @@ func (a *ArrayOutport) SendAll(ctx context.Context, msg messages.Msg, causes ...
 			}
 			select {
 			case <-ctx.Done():
-				success = false
+				canceled.Store(true)
 			case a.slots[idx] <- ordered:
 				hop := a.tracer.recordSent(slotAddr, ordered, causes)
 				a.interceptor.Sent(ctx, slotAddr, ordered, hop)
@@ -524,7 +519,7 @@ func (a *ArrayOutport) SendAll(ctx context.Context, msg messages.Msg, causes ...
 	}
 
 	wg.Wait()
-	return success
+	return !canceled.Load()
 }
 
 func newOrderedMsg(msg messages.Msg, causes []OrderedMsg) (OrderedMsg, []OrderedMsg) {
