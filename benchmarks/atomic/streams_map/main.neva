@@ -1,23 +1,27 @@
-// Benchmarks the atomic streams.Map hot path with a neutral pass-through handler.
-// FromList and FromStream are kept only as the minimal support wiring for a
-// valid standalone stream program.
+// Benchmarks streams.Map with a pass-through handler.
+// It is the baseline for the other per-item benchmarks: they run the same
+// Range -> Map -> Wait loop, so their ns/item minus this one is the cost of
+// their handler.
 import {
-	lists
 	streams
 }
 
-const input list<int> = [1]
+const items int = 10000
 
 def Main(start any) (stop any) {
-	to_stream streams.FromList<int>
-	map_passthrough streams.Map<int, int>{
-		Identity
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
 	}
-	to_list lists.FromStream<int>
+	wait streams.Wait
 	---
-	:start -> $input -> to_stream -> map_passthrough -> to_list -> :stop
+	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
 }
 
-def Identity(data int) (res int) {
+def Op(data int) (res any) {
 	:data -> :res
 }

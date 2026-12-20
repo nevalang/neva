@@ -68,8 +68,26 @@ Benchmarks have three tiers:
 Keep the layout flat by tier:
 `benchmarks/<tier>/<pkg>_<component>[_<context>]/main.neva`. Support wiring is
 allowed only when necessary to make a standalone program valid and should be
-documented. Use the Go benchmark harness for iteration by default; internal
-Neva loops are reserved for deliberate throughput measurements.
+documented.
+
+Every timed iteration runs one process, and process start alone costs about
+15 ms, far more than one message through a component. An atomic benchmark
+therefore runs its component once per stream item: `Main` sends
+`const items int` integers from `streams.Range` through `streams.Map` and waits
+for the stream to close, and a handler `Op` holds the component under test. The
+harness reads `items` and reports `ns/item` next to the per-process `ns/op`.
+`atomic/streams_map` runs the same loop with a pass-through handler. After
+every timed run of another `streams.Map`-based per-item program, the harness
+runs `streams_map` with the timer stopped and reports the difference as
+`net-ns/item`, the cost of the component itself. Alternating the two runs
+cancels drift in machine load; comparing `ns/item` of separate benchmarks does
+not, and on a busy machine the loop alone drifts by tens of microseconds per
+item between benchmarks. `Map` sends the next item only after the handler
+answers, so `net-ns/item` is the latency the component adds to an item, not a
+throughput figure.
+
+A program without `items`, such as `atomic/startup_noop` and the `simple`
+tier, measures one whole run.
 
 CI runs `TestBenchmarksCompile` in the e2e job, so every change checks that
 all benchmark programs still compile (to Go source, without the Go build or
