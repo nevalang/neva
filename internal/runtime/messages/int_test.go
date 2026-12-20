@@ -83,6 +83,24 @@ func TestIntArithmeticBoundaries(t *testing.T) {
 			{name: "power of three overflow", left: 3, right: 40, wantErr: "integer overflow: 3 ** 40"},
 			{name: "negative base overflow", left: -2, right: 64, wantErr: "integer overflow: -2 ** 64"},
 		}},
+		{name: "lsh", apply: IntShiftLeft, cases: []intBinaryCase{
+			{name: "zero amount", left: 5, right: 0, want: 5},
+			{name: "into sign bit", left: 1, right: 63, want: minInt},
+			{name: "discards bits shifted out", left: 3, right: 63, want: minInt},
+			{name: "amount 64 yields zero", left: -1, right: 64, want: 0},
+			{name: "huge amount yields zero", left: maxInt, right: maxInt, want: 0},
+			{name: "amount -1", left: 1, right: -1, wantErr: "negative shift amount: 1 << -1"},
+			{name: "min amount", left: 1, right: minInt, wantErr: "negative shift amount: 1 << -9223372036854775808"},
+		}},
+		{name: "rsh", apply: IntShiftRight, cases: []intBinaryCase{
+			{name: "zero amount", left: -5, right: 0, want: -5},
+			{name: "floors negative", left: -5, right: 1, want: -3},
+			{name: "amount 63 of min", left: minInt, right: 63, want: -1},
+			{name: "amount 64 of positive", left: maxInt, right: 64, want: 0},
+			{name: "amount 64 of negative", left: -1, right: 64, want: -1},
+			{name: "huge amount of negative", left: minInt, right: maxInt, want: -1},
+			{name: "amount -1", left: 8, right: -1, wantErr: "negative shift amount: 8 >> -1"},
+		}},
 	}
 
 	for _, operation := range operations {
@@ -123,6 +141,41 @@ func TestIntUnaryBoundaries(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			got, err := test.apply(NewIntMsg(test.value))
+			assertIntResult(t, got, err, test.want, test.wantErr)
+		})
+	}
+}
+
+// TestIntFromFloatBoundaries checks float-to-int truncation on both sides of
+// the int64 range and for NaN and infinities, whose Go conversion is
+// platform-dependent.
+func TestIntFromFloatBoundaries(t *testing.T) {
+	t.Parallel()
+
+	largestBelowTwo63 := math.Nextafter(0x1p63, 0) // 2^63 - 1024
+	tests := []struct {
+		name    string
+		wantErr string
+		value   float64
+		want    int64
+	}{
+		{name: "truncates positive", value: 2.9, want: 2},
+		{name: "truncates negative toward zero", value: -2.9, want: -2},
+		{name: "negative fraction", value: -0.5, want: 0},
+		{name: "min int exactly", value: -0x1p63, want: minInt},
+		{name: "largest float below 2^63", value: largestBelowTwo63, want: int64(largestBelowTwo63)},
+		{name: "2^63", value: 0x1p63, wantErr: "float out of int range: 9.223372036854776e+18"},
+		{name: "below min int", value: math.Nextafter(-0x1p63, math.Inf(-1)), wantErr: "float out of int range: -9.223372036854778e+18"},
+		{name: "large", value: 1e300, wantErr: "float out of int range: 1e+300"},
+		{name: "NaN", value: math.NaN(), wantErr: "float out of int range: NaN"},
+		{name: "+Inf", value: math.Inf(1), wantErr: "float out of int range: +Inf"},
+		{name: "-Inf", value: math.Inf(-1), wantErr: "float out of int range: -Inf"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := IntFromFloat(NewFloatMsg(test.value))
 			assertIntResult(t, got, err, test.want, test.wantErr)
 		})
 	}

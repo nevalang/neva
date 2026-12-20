@@ -9,8 +9,8 @@ import (
 
 type intBitwiseRsh struct{}
 
+// Create shifts the left operand right by the right operand's bits; a negative
+// amount is a program panic.
 func (intBitwiseRsh) Create(io runtime.IO, _ messages.Msg) (func(context.Context), error) {
-	return createBinaryFuncConcurrent(io, func(left messages.Msg, right messages.Msg) messages.Msg {
-		return messages.IntShiftRight(left, right)
-	})
+	return createCheckedBinaryFunc(io, messages.IntShiftRight)
 }

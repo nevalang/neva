@@ -1,5 +1,7 @@
 // Int converts float to int.
 // Fractional part is discarded (toward zero), like in Go.
+// It panics on NaN, an infinity, or a value outside the int range,
+// whose conversion Go leaves platform-dependent.
 //
 // @inport data Receives the floating-point message to convert.
 //
