@@ -1,0 +1,34 @@
+// Look up two string keys in the same dict<int>. Print the value for
+// the first key and the error for the second, which is absent.
+import {
+	fmt
+	runtime
+}
+
+const scores dict<int> = { present: 42 }
+
+def Main(start any) (stop any) {
+	found Get<int>
+	missing Get<int>
+	print_value fmt.Println<int>
+	print_error fmt.Println<string>
+	panic runtime.Panic
+	---
+	:start -> [
+		$scores -> found:dict,
+		'present' -> found:key,
+	]
+	found:res -> print_value
+	print_value:res -> [
+		$scores -> missing:dict,
+		'missing' -> missing:key,
+	]
+	missing:err -> .text -> print_error
+	print_error:res -> :stop
+	[
+		found:err,
+		missing:res,
+		print_value:err,
+		print_error:err,
+	] -> panic
+}
