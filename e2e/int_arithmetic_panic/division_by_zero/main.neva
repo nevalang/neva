@@ -1,0 +1,19 @@
+import {
+	fmt
+	runtime
+}
+
+// Main divides by zero, which must panic instead of crashing the process.
+def Main(start any) (stop any) {
+	div Div
+	println fmt.Println<int>
+	panic runtime.Panic
+	---
+	:start -> [
+		10 -> div:left,
+		0 -> div:right,
+	]
+	div -> println
+	println:res -> :stop
+	println:err -> panic
+}

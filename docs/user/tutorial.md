@@ -741,6 +741,10 @@ Nevalang supports these binary operators:
 (5 ^ 3) -> println // XOR: 6
 ```
 
+Integer arithmetic is checked. If a result does not fit in `int` or you
+divide by zero, the program panics with a message such as
+`panic: integer division by zero: 10 / 0` and exits with code 1.
+
 ### Ternary Operator
 
 Ternary operator allows to select between two sources based on a condition, using the syntax `(if ? then : else) -> receiver`. Operator waits for all operands, selects the message and sends it downstream. Let's add one more component to `src/utils/utils.neva`:
