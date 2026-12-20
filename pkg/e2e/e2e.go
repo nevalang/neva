@@ -29,12 +29,21 @@ type config struct {
 	wd           string
 	expectedCode int
 	timeout      time.Duration
+	openStdin    bool
 }
 
 // WithStdin sets stdin input for the command.
 func WithStdin(stdin string) Option {
 	return func(c *config) {
 		c.stdin = stdin
+	}
+}
+
+// WithOpenStdin gives the command a stdin that stays open without input until
+// the command exits, like an idle terminal.
+func WithOpenStdin() Option {
+	return func(c *config) {
+		c.openStdin = true
 	}
 }
 
@@ -107,6 +116,15 @@ func Run(t *testing.T, args []string, opts ...Option) (stdout, stderr string) {
 
 	if cfg.stdin != "" {
 		cmd.Stdin = strings.NewReader(cfg.stdin)
+	}
+	if cfg.openStdin {
+		// The child inherits the read end directly. The write end stays open
+		// here until Run returns, so the child never sees EOF.
+		stdinR, stdinW, pipeErr := os.Pipe()
+		require.NoError(t, pipeErr, "failed to create stdin pipe")
+		defer stdinR.Close()
+		defer stdinW.Close()
+		cmd.Stdin = stdinR
 	}
 
 	var stdoutBuf bytes.Buffer

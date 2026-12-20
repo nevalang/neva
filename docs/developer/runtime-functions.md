@@ -120,6 +120,15 @@ permits many instances.
 Prefer an explicit public runtime API or a dependency passed through an
 existing runtime boundary over package-level mutable singletons.
 
+## Blocking I/O
+
+A run waits for every node to return, so a blocking call must return when the
+node's context is cancelled. Read process stdin through `runtime.Stdin()`,
+never `os.Stdin` directly. Go cannot interrupt a blocked stdin read, so one
+process-wide goroutine owns those reads and nodes wait for its data in a
+`select` on their context. Stdin is process-wide, which is why this reader is
+the one package-level runtime service.
+
 ## Tests and Comments
 
 Add focused unit tests for every runtime behavior changed, including normal,
