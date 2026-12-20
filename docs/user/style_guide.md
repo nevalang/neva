@@ -90,18 +90,18 @@ Names should inherit context from parent scope. Good naming eliminates need for 
 
 ## Interfaces
 
-- Use outports to separate data flows, not for destructuring.
+- Use outports for mutually exclusive alternatives (`res`/`err`, `then`/`else`, `case[i]`), not to destructure a single result for the caller. Put parts of one result in a single composite message (such as a `struct`) on one outport: each outport is an independent channel, so splitting one result across outports forces receivers to re-synchronize them and risks mismatching pairs under concurrency.
 - Use `res` for primary output and `err` for failures.
 - Never use `data` as an outport name.
 - Use `data` as an inport name only when the input is truly generic.
-- Prefer domain names for inports when they add clarity (e.g. `url`, `filename`, `left`, `right`).
+- Prefer domain names for inports when they add clarity (e.g. `url`, `path`, `left`, `right`).
 - Outport `err` must be of type `error`.
 - Ports `data` and `res` of type `any` are interpreted as signals.
 - Use name `sig` if you have _extra_ trigger-inport.
 - Use names `then` and `else` if you implement boolean branching.
 - Omit the name on each interface side that has exactly one port. This keeps
   the interface structural and lets components use their own port names.
-- Use specific inport names if you have more than one - e.g. `(filename, data)` for `io.WriteAll`.
+- Use specific inport names if you have more than one - e.g. `(path, data)` for `io.WriteAll`.
 - Use type-parameters to preserve type info between input and output if needed.
 
 ## Components And APIs

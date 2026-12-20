@@ -14,7 +14,7 @@ type fileReadAll struct{}
 
 //nolint:cyclop,gocognit,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (c fileReadAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
-	filenameIn, err := rio.In.Single("filename")
+	pathIn, err := rio.In.Single("path")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
@@ -34,13 +34,13 @@ func (c fileReadAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Co
 
 	return func(ctx context.Context) {
 		for {
-			name, ok := filenameIn.Receive(ctx)
+			path, ok := pathIn.Receive(ctx)
 			if !ok {
 				return
 			}
 
 			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			f, err := os.Open(name.Str())
+			f, err := os.Open(path.Str())
 			if err != nil {
 				if !errOut.Send(ctx, errFromErr(err)) {
 					return

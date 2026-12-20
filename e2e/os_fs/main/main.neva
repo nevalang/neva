@@ -76,7 +76,7 @@ def Main(start any) (stop any) {
 	]
 	lock_dir_after -> remove_all:path
 	remove_all:res -> lock_finish:data
-	printf:sig -> lock_finish:sig
+	printf:res -> lock_finish:sig
 	lock_finish -> :stop
 	[
 		mkdir_temp:err,

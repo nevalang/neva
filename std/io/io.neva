@@ -1,50 +1,50 @@
 // File is an opaque file-handle token returned by Open/Create.
 pub type File int
 
-// ReadAll reads the file named by filename and returns the contents.
+// ReadAll reads the file named by path and returns the contents.
 // It returns an error if the file does not exist or cannot be read.
 // You don't have to think about closing the file, it's done under the hood.
 //
-// @inport filename Receives the path of the file read in full.
+// @inport path Receives the path of the file read in full.
 //
 // @outport res Sends the file bytes after a successful read.
 // @outport err Sends a read error instead of `res` when reading fails.
 #extern(read_all)
-pub def ReadAll(filename string) (res bytes, err error)
+pub def ReadAll(path string) (res bytes, err error)
 
-// WriteAll writes data to a file named by filename.
+// WriteAll writes data to a file named by path.
 // If the file does not exist, WriteAll creates it with permissions 0755.
 // If the file does exist, WriteAll truncates it before writing, without changing permissions.
 // It returns an error if the file cannot be written.
 // You don't have to think about closing the file, it's done under the hood.
 //
-// @inport filename Receives the path written or created by this operation.
+// @inport path Receives the path written or created by this operation.
 // @inport data Receives the bytes written to that path.
 //
 // @outport res Sends a completion signal after all bytes are written.
 // @outport err Sends a write error instead of `res` when the operation fails.
 #extern(write_all)
-pub def WriteAll(filename string, data bytes) (res any, err error)
+pub def WriteAll(path string, data bytes) (res any, err error)
 
 // Open opens a file for reading and returns a file handle.
 // Handles must be closed explicitly with Close.
 //
-// @inport filename Receives the path opened for reading.
+// @inport path Receives the path opened for reading.
 //
 // @outport res Sends the handle that remains open until Close receives it.
 // @outport err Sends an open error instead of `res` when opening fails.
 #extern(file_open)
-pub def Open(filename string) (res File, err error)
+pub def Open(path string) (res File, err error)
 
 // Create creates (or truncates) a file for writing and returns a file handle.
 // Handles must be closed explicitly with Close.
 //
-// @inport filename Receives the path created or truncated for writing.
+// @inport path Receives the path created or truncated for writing.
 //
 // @outport res Sends the handle that remains open until Close receives it.
 // @outport err Sends a creation error instead of `res` when opening fails.
 #extern(file_create)
-pub def Create(filename string) (res File, err error)
+pub def Create(path string) (res File, err error)
 
 // Close releases a file handle returned by Open/Create.
 //

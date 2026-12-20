@@ -18,9 +18,9 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 		return nil, fmt.Errorf("get pixels inport: %w", err)
 	}
 
-	imgOut, err := runtimeIO.Out.Single("img")
+	resOut, err := runtimeIO.Out.Single("res")
 	if err != nil {
-		return nil, fmt.Errorf("get img outport: %w", err)
+		return nil, fmt.Errorf("get res outport: %w", err)
 	}
 
 	errOut, err := runtimeIO.Out.Single("err")
@@ -75,7 +75,7 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 				img.Set(int(pix.x), int(pix.y), pix.color.color())
 			}
 
-			if !imgOut.Send(ctx, messages.NewStructMsg([]messages.StructField{
+			if !resOut.Send(ctx, messages.NewStructMsg([]messages.StructField{
 				messages.NewStructField("pixels", messages.NewBytesMsg(img.Pix)),
 				messages.NewStructField("width", messages.NewIntMsg(int64(img.Rect.Dx()))),
 				messages.NewStructField("height", messages.NewIntMsg(int64(img.Rect.Dy()))),

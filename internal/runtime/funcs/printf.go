@@ -24,10 +24,10 @@ func (p printf) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context)
 		return nil, fmt.Errorf("missing required input port 'args'")
 	}
 
-	sigOut, err := io.Out.Single("sig")
+	resOut, err := io.Out.Single("res")
 	if err != nil {
 		//nolint:perfsprint // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		return nil, fmt.Errorf("missing required output port 'args'")
+		return nil, fmt.Errorf("missing required output port 'res'")
 	}
 
 	errOut, err := io.Out.Single("err")
@@ -36,7 +36,7 @@ func (p printf) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context)
 		return nil, err
 	}
 
-	return p.handle(tplIn, argsIn, errOut, sigOut)
+	return p.handle(tplIn, argsIn, errOut, resOut)
 }
 
 //nolint:gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -45,7 +45,7 @@ func (printf) handle(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	argsIn runtime.ArrayInport,
 	errOut runtime.SingleOutport,
-	sigOut runtime.SingleOutport,
+	resOut runtime.SingleOutport,
 ) (func(ctx context.Context), error) {
 	return func(ctx context.Context) {
 		for {
@@ -74,7 +74,7 @@ func (printf) handle(
 				continue
 			}
 
-			if !sigOut.Send(ctx, messages.NewStringMsg(res), append(causes, templateMsg)...) {
+			if !resOut.Send(ctx, messages.NewStringMsg(res), append(causes, templateMsg)...) {
 				return
 			}
 		}

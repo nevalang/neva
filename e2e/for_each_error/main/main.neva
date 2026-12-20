@@ -1,0 +1,44 @@
+import {
+	errors
+	fmt
+	lists
+	runtime
+	streams
+}
+
+const values list<int> = [1, 2, 3]
+
+def Main(start any) (stop any) {
+	from_list streams.FromList<int>
+	for_each streams.ForEach<int>{
+		FailOnTwo
+	}
+	to_list lists.FromStream<int>
+	lock Lock<list<int>>
+	println_err fmt.Println<string>
+	println_res fmt.Println<list<int>>
+	panic runtime.Panic
+	---
+	:start -> $values -> from_list -> for_each:data
+	for_each:res -> to_list -> lock:data
+	for_each:err -> .text -> println_err
+	println_err:res -> lock:sig
+	lock -> println_res
+	println_res:res -> :stop
+	[
+		println_err:err,
+		println_res:err,
+	] -> panic
+}
+
+def FailOnTwo(data int) (res any, err error) {
+	val_switch Switch<int>
+	new_err errors.New
+	---
+	:data -> [
+		val_switch:data,
+		2 -> val_switch:case[0],
+	]
+	val_switch:case[0] -> 'boom' -> new_err -> :err
+	val_switch:else -> :res
+}

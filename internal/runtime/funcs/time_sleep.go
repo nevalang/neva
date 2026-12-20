@@ -18,7 +18,7 @@ func (timeAfter) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context
 		return nil, err
 	}
 
-	sigOut, err := io.Out.Single("sig")
+	resOut, err := io.Out.Single("res")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
@@ -33,7 +33,7 @@ func (timeAfter) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context
 
 			time.Sleep(time.Duration(durMsg.Int()))
 
-			if !sigOut.Send(ctx, emptyStruct()) {
+			if !resOut.Send(ctx, emptyStruct()) {
 				return
 			}
 		}
