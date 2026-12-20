@@ -116,47 +116,30 @@ This not only makes the code more complex but also means we have to initialize b
 Let's implement this using dependency injection. First, define an interface:
 
 ```neva
-type ILog(data) (sig)
+interface ILog(any) (any)
 ```
 
 Next, define the dependency (interface node):
 
 ```neva
-def App(data) (sig) {
-   logic Logic
-   iLog ILog
-   ---
-   :data -> logic -> iLog -> :sig
+def App(data any) (sig any) {
+	logic Logic
+	logger ILog
+	---
+	:data -> logic -> logger -> :sig
 }
 ```
 
-Our network is again a simple pipeline. Finally, provide the dependency.
-
-Before dependency injection:
+Supply a logger when declaring an `App` node. In production, use
+`app App{ProdLogger}`. A test can declare `app App{MockLogger}`.
+A component with exactly one dependency accepts that unnamed form. Use
+named node declarations inside the braces to specify dependencies by name:
 
 ```neva
-// cmd/app
-def Main(start any) (stop any)
-   App
-   ...
+app App{
+	logger ProdLogger
 }
 ```
-
-After dependency injection:
-
-```neva
-def Main(start any) (stop any)
-   App{ProdLogger}
-   ...
-}
-
-def Test(start) (stop)
-   App{MockLogger}
-   ...
-}
-```
-
-`App{ProdLogger}` syntax sugar for `App{iLog: MockLogger}`, same for `App{MockLogger}`. Compiler is able to infer name of the dependency we provide if there's only one dependency. Syntax for providing several dependencies looks like a structure or dictionary initialization: `Component{dep1: nodeExpr1, dep2: nodeExpr2, ..., depN: nodeExprN}`.
 
 The injected component must match the dependency's ports. Its inputs must
 accept every value described by the interface, and its outputs must produce

@@ -11,8 +11,8 @@ import (
 )
 
 type dependencyContract struct {
-	name string
-	io   src.IO
+	name  string
+	ports []src.IO
 }
 
 type dependencyOwner struct {
@@ -51,7 +51,7 @@ func (a Analyzer) analyzeDependencyArgs(
 	for _, name := range keysBySourceOrder(bindings, metaOfNode) {
 		definition := bindings[name]
 		declaration := declarations[name]
-		required, err := a.resolveDependency(name, &declaration, &component.Interface, owner)
+		required, err := a.resolveDependency(name, declaration, &component.Interface, owner)
 		if err != nil {
 			return nil, err
 		}
@@ -65,7 +65,7 @@ func (a Analyzer) analyzeDependencyArgs(
 	return bindings, nil
 }
 
-func bindDependencyArgs(node *src.Node, declarations map[string]src.Node) (map[string]src.Node, *compiler.Error) {
+func bindDependencyArgs(node *src.Node, declarations map[string][]src.Node) (map[string]src.Node, *compiler.Error) {
 	bindings := make(map[string]src.Node, len(node.DIArgs))
 	for _, key := range keysBySourceOrder(node.DIArgs, metaOfNode) {
 		definition := node.DIArgs[key]
@@ -98,18 +98,18 @@ func bindDependencyArgs(node *src.Node, declarations map[string]src.Node) (map[s
 	return bindings, nil
 }
 
-func dependencyDeclarations(component *src.Component, scope *src.Scope) map[string]src.Node {
-	declarations := make(map[string]src.Node)
+func dependencyDeclarations(component *src.Component, scope *src.Scope) map[string][]src.Node {
+	declarations := make(map[string][]src.Node)
 	for _, name := range keysBySourceOrder(component.Nodes, metaOfNode) {
 		node := component.Nodes[name]
 		if kind, err := scope.GetEntityKind(node.EntityRef); err == nil && kind == src.InterfaceEntity {
-			declarations[name] = node
+			declarations[name] = append(declarations[name], node)
 		}
 		// A named interface injected into a child is forwarded from this component.
 		for _, key := range keysBySourceOrder(node.DIArgs, metaOfNode) {
 			dependency := node.DIArgs[key]
 			if kind, err := scope.GetEntityKind(dependency.EntityRef); key != "" && err == nil && kind == src.InterfaceEntity {
-				declarations[key] = dependency
+				declarations[key] = append(declarations[key], dependency)
 			}
 		}
 	}
@@ -117,33 +117,46 @@ func dependencyDeclarations(component *src.Component, scope *src.Scope) map[stri
 }
 
 func (a Analyzer) resolveDependency(
-	name string, declaration *src.Node, component *src.Interface, owner *dependencyOwner,
+	name string, declarations []src.Node, component *src.Interface, owner *dependencyOwner,
 ) (*dependencyContract, *compiler.Error) {
-	entity, location, err := owner.scope.Entity(declaration.EntityRef)
-	if err != nil {
-		return nil, entityLookupError(err, &declaration.EntityRef, "dependency interface", src.InterfaceEntity)
-	}
+	contract := &dependencyContract{name: name, ports: make([]src.IO, 0, len(declarations))}
 	frame := typeArgsFrame(component.TypeParams.Params, owner.args)
-	args, err := a.resolver.ResolveExprsWithFrame(declaration.TypeArgs, frame, owner.scope)
+	for i := range declarations {
+		ports, err := a.resolveDependencyIO(&declarations[i], frame, &owner.scope)
+		if err != nil {
+			return nil, err
+		}
+		contract.ports = append(contract.ports, ports)
+	}
+	return contract, nil
+}
+
+func (a Analyzer) resolveDependencyIO(
+	declaration *src.Node, frame map[string]ts.Def, ownerScope *src.Scope,
+) (src.IO, *compiler.Error) {
+	entity, location, err := ownerScope.Entity(declaration.EntityRef)
 	if err != nil {
-		return nil, typeResolutionError(err, &declaration.Meta)
+		return src.IO{}, entityLookupError(err, &declaration.EntityRef, "dependency interface", src.InterfaceEntity)
+	}
+	args, err := a.resolver.ResolveExprsWithFrame(declaration.TypeArgs, frame, *ownerScope)
+	if err != nil {
+		return src.IO{}, typeResolutionError(err, &declaration.Meta)
 	}
 
-	scope := owner.scope.Relocate(location)
-	if err := a.resolver.CheckArgsCompatibility(args, entity.Interface.TypeParams.Params, scope); err != nil {
-		return nil, nodeTypeArgsError(err, src.InterfaceEntity, declaration, entity.Interface.TypeParams.Params)
+	scope := ownerScope.Relocate(location)
+	params := entity.Interface.TypeParams.Params
+	if err := a.resolver.CheckArgsCompatibility(args, params, scope); err != nil {
+		return src.IO{}, nodeTypeArgsError(err, src.InterfaceEntity, declaration, params)
 	}
-	resolved := &dependencyContract{name: name}
-	var portErr *compiler.Error
-	resolved.io.In, portErr = a.resolveDependencyPorts(entity.Interface.IO.In, entity.Interface.TypeParams.Params, args, &scope)
+	inports, portErr := a.resolveDependencyPorts(entity.Interface.IO.In, params, args, &scope)
 	if portErr != nil {
-		return nil, portErr
+		return src.IO{}, portErr
 	}
-	resolved.io.Out, portErr = a.resolveDependencyPorts(entity.Interface.IO.Out, entity.Interface.TypeParams.Params, args, &scope)
+	outports, portErr := a.resolveDependencyPorts(entity.Interface.IO.Out, params, args, &scope)
 	if portErr != nil {
-		return nil, portErr
+		return src.IO{}, portErr
 	}
-	return resolved, nil
+	return src.IO{In: inports, Out: outports}, nil
 }
 
 func typeArgsFrame(params []ts.Param, args []ts.Expr) map[string]ts.Def {
@@ -177,10 +190,16 @@ func (a Analyzer) checkDependencyInterface(
 		return fmt.Errorf("the component needs %d type arguments, got %d", len(candidate.TypeParams.Params), len(args))
 	}
 	frame := typeArgsFrame(candidate.TypeParams.Params, args)
-	if err := a.checkDependencyPorts(required.io.In, candidate.IO.In, frame, scope, true); err != nil {
-		return err
+	for i := range required.ports {
+		ports := &required.ports[i]
+		if err := a.checkDependencyPorts(ports.In, candidate.IO.In, frame, scope, true); err != nil {
+			return err
+		}
+		if err := a.checkDependencyPorts(ports.Out, candidate.IO.Out, frame, scope, false); err != nil {
+			return err
+		}
 	}
-	return a.checkDependencyPorts(required.io.Out, candidate.IO.Out, frame, scope, false)
+	return nil
 }
 
 func (a Analyzer) checkDependencyPorts(
@@ -190,7 +209,8 @@ func (a Analyzer) checkDependencyPorts(
 	if input {
 		direction = "inport"
 	}
-	if len(required) != len(candidate) {
+	_, unnamed := required[""]
+	if len(candidate) < len(required) || (input || unnamed) && len(candidate) != len(required) {
 		return fmt.Errorf("the dependency declares %d %ss, but the component has %d", len(required), direction, len(candidate))
 	}
 	for _, name := range slices.Sorted(maps.Keys(required)) {
