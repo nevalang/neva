@@ -27,44 +27,33 @@ func (streamToDict) Create(
 	}
 
 	return func(ctx context.Context) {
-		collectStreamDict(ctx, dataIn, resOut)
+		collectStream(ctx, dataIn, resOut, &dictBatch{})
 	}, nil
 }
 
-func collectStreamDict(ctx context.Context, dataIn runtime.SingleInport, resOut runtime.SingleOutport) {
-	var dict map[string]messages.Msg
+// dictBatch collects DictEntry payloads by key for dicts.FromStream.
+type dictBatch struct {
+	entries map[string]messages.Msg
+}
 
-	for {
-		dataMsg, ok := dataIn.Receive(ctx)
-		if !ok {
-			return
-		}
+// start allocates fresh storage, since the previous dictionary may still be in use.
+func (b *dictBatch) start() {
+	b.entries = make(map[string]messages.Msg)
+}
 
-		if messages.IsStreamOpen(dataMsg.Msg) {
-			dict = nil
-			continue
-		}
-		if dict == nil {
-			dict = make(map[string]messages.Msg)
-		}
+// add stores one DictEntry payload in the current batch.
+func (b *dictBatch) add(data messages.Msg) {
+	entry := data.Struct()
+	key := messages.StructGetField(entry, "key").Str()
+	// Duplicate key policy: last message for the key wins.
+	b.entries[key] = messages.StructGetField(entry, "value")
+}
 
-		switch {
-		case messages.IsStreamData(dataMsg.Msg):
-			entryMsg := messages.StreamDataValue(dataMsg.Msg).Struct()
-			key := messages.StructGetField(entryMsg, "key").Str()
-			valueMsg := messages.StructGetField(entryMsg, "value")
-
-			// Duplicate key policy: last message for the key wins.
-			dict[key] = valueMsg
-			continue
-		case !messages.IsStreamClose(dataMsg.Msg):
-			continue
-		}
-
-		if !resOut.Send(ctx, messages.NewDictMsg(dict)) {
-			return
-		}
-		// A boxed dictionary retains the map; later frames need new storage.
-		dict = nil
-	}
+// publish converts the batch with NewDictMsg and releases the storage to it.
+//
+//nolint:ireturn // The collected dictionary is published as a runtime message.
+func (b *dictBatch) publish() messages.Msg {
+	entries := b.entries
+	b.entries = nil
+	return messages.NewDictMsg(entries)
 }

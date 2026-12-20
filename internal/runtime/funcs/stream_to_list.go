@@ -14,7 +14,7 @@ func (s streamToList) Create(
 	io runtime.IO,
 	_ messages.Msg,
 ) (func(ctx context.Context), error) {
-	seqIn, err := io.In.Single("data")
+	dataIn, err := io.In.Single("data")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
@@ -27,29 +27,30 @@ func (s streamToList) Create(
 	}
 
 	return func(ctx context.Context) {
-		// Fully materializes one stream batch before emitting resulting list.
-		list := make([]messages.Msg, 0, 1)
-
-		for {
-			msg, ok := seqIn.Receive(ctx)
-			if !ok {
-				return
-			}
-
-			switch {
-			case messages.IsStreamOpen(msg.Msg):
-				list = make([]messages.Msg, 0, 1)
-				continue
-			case messages.IsStreamData(msg.Msg):
-				list = append(list, messages.StreamDataValue(msg.Msg))
-				continue
-			case !messages.IsStreamClose(msg.Msg):
-				continue
-			}
-
-			if !resOut.Send(ctx, messages.NewListMsg(list)) {
-				return
-			}
-		}
+		collectStream(ctx, dataIn, resOut, &listBatch{})
 	}, nil
+}
+
+// listBatch collects Data payloads in arrival order for lists.FromStream.
+type listBatch struct {
+	values []messages.Msg
+}
+
+// start allocates fresh storage, since the previous list may still be in use.
+func (b *listBatch) start() {
+	b.values = make([]messages.Msg, 0, 1)
+}
+
+// add appends one Data payload to the current batch.
+func (b *listBatch) add(data messages.Msg) {
+	b.values = append(b.values, data)
+}
+
+// publish converts the batch with NewListMsg and releases the storage to it.
+//
+//nolint:ireturn // The collected list is published as a runtime message.
+func (b *listBatch) publish() messages.Msg {
+	values := b.values
+	b.values = nil
+	return messages.NewListMsg(values)
 }
