@@ -287,7 +287,7 @@ func (a Analyzer) patchSwitchSenders(
 		if sender.PortAddr == nil {
 			continue
 		}
-		if !isSwitchCasePort(*sender.PortAddr, nodes) {
+		if !isSwitchCasePort(*sender.PortAddr, nodes, scope) {
 			continue
 		}
 		// We found a Switch:case[i] output usage; infer its concrete type.

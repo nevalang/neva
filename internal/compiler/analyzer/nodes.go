@@ -235,7 +235,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		)
 	}
 
-	if a.isUnionNode(node) {
+	if a.isUnionNode(node, scope) {
 		firstResolvedNodeArg := resolvedNodeArgs[0]
 		if firstResolvedNodeArg.Lit == nil || firstResolvedNodeArg.Lit.Union == nil {
 			return src.Node{}, foundInterface{}, unionTypeArgError(&node, &firstResolvedNodeArg)
@@ -1072,7 +1072,7 @@ func (a Analyzer) getPossibleSenderTypes( //nolint:cyclop,funlen,gocognit,lll //
 		// Because it might be connected to a node that needs overloading resolution.
 		// Example: `switch:case[0] -> add:left`. Without type inference (this compiler magic) output type could be union and not int,
 		// Which means compiler won't be able to resolve overloading for `Add` and will throw an error that no overloading is found.
-		if isSwitchCasePort(*sender.PortAddr, nodes) {
+		if isSwitchCasePort(*sender.PortAddr, nodes, scope) {
 			typeExpr, err := a.getSwitchCaseOutportType(*sender.PortAddr, nodes, scope, net)
 			if err != nil {
 				// We do not return an error from this helper because this path is
