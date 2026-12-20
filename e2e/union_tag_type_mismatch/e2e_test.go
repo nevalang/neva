@@ -12,8 +12,8 @@ func Test(t *testing.T) {
 	require.Contains(
 		t,
 		stderr,
-		"main/main.neva:13:2: error: union type `union { Int int }` has no tag `Str`\n"+
+		"main/main.neva:13:2: error: type `union { Int int }` has no tag `Str`\n"+
 			"  note: A union value must use one of the tags that its union type declares.\n"+
-			"  help: use tag `Int` instead",
+			"  help: use one of the tags: `Int`",
 	)
 }

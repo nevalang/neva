@@ -35,12 +35,12 @@ func (a Analyzer) analyzeType(def ts.Def, scope src.Scope, params analyzeTypeDef
 	// Resolved body is not stored: it is resolved again, with args, wherever the type is referred to.
 	resolvedParams, frame, err := a.resolver.ResolveParams(def.Params, scope)
 	if err != nil {
-		return ts.Def{}, typeResolutionError(err, def.Meta)
+		return ts.Def{}, typeResolutionError(err, &def.Meta)
 	}
 
 	if def.BodyExpr != nil {
 		if _, err := a.resolver.ResolveExprWithFrame(*def.BodyExpr, frame, scope); err != nil {
-			return ts.Def{}, typeResolutionError(err, def.BodyExpr.Meta)
+			return ts.Def{}, typeResolutionError(err, &def.BodyExpr.Meta)
 		}
 	}
 
@@ -55,7 +55,7 @@ func (a Analyzer) analyzeType(def ts.Def, scope src.Scope, params analyzeTypeDef
 func (a Analyzer) analyzeTypeExpr(expr ts.Expr, scope src.Scope) (ts.Expr, *compiler.Error) {
 	resolvedExpr, err := a.resolver.ResolveExpr(expr, scope)
 	if err != nil {
-		return ts.Expr{}, typeResolutionError(err, expr.Meta)
+		return ts.Expr{}, typeResolutionError(err, &expr.Meta)
 	}
 	return resolvedExpr, nil
 }
@@ -64,8 +64,7 @@ func (a Analyzer) analyzeTypeParams(
 	params []ts.Param,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
-	//nolint:gocritic // Meta is a small value object throughout the analyzer.
-	fallback core.Meta,
+	fallback *core.Meta,
 ) (
 	[]ts.Param,
 	*compiler.Error,

@@ -79,7 +79,7 @@ func (a Analyzer) analyzeSender(
 	}
 
 	if sender.Const != nil && len(prevChainLink) == 0 {
-		return nil, nil, constWithoutTriggerError(sender)
+		return nil, nil, constWithoutTriggerError(&sender)
 	}
 
 	if len(sender.StructSelector) > 0 && len(prevChainLink) == 0 {
@@ -109,18 +109,18 @@ func (a Analyzer) analyzeSender(
 	//nolint:nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	if sender.PortAddr != nil {
 		if !isSenderArr && sender.PortAddr.Idx != nil {
-			return nil, nil, nonArrayPortIndexError(*sender.PortAddr)
+			return nil, nil, nonArrayPortIndexError(sender.PortAddr)
 		}
 
 		if isSenderArr && sender.PortAddr.Idx == nil {
-			return nil, nil, missingSlotIndexError(*sender.PortAddr, true)
+			return nil, nil, missingSlotIndexError(sender.PortAddr, true)
 		}
 
 		if sender.PortAddr.Port == "err" && nodes[sender.PortAddr.Node].ErrGuard {
 			return nil, nil, &compiler.Error{
 				Message: fmt.Sprintf(
 					"outport %#q is connected, but its node uses `?`",
-					portAddrText(*sender.PortAddr),
+					portAddrText(sender.PortAddr),
 				),
 				Note: "The `?` operator already passes the error of the node to the parent's `:err`.",
 				Help: []string{
@@ -135,7 +135,7 @@ func (a Analyzer) analyzeSender(
 		// because sometimes port name is omitted and we need to resolve it first
 		// but it's important not to return it, so syntax sugar remains untouched
 		// otherwise desugarer won't be able to properly desugar such port-addresses
-		if err := netNodesUsage(nodesUsage).trackOutportUsage(*resolvedSenderAddr.PortAddr); err != nil {
+		if err := netNodesUsage(nodesUsage).trackOutportUsage(resolvedSenderAddr.PortAddr); err != nil {
 			err.Meta = &sender.PortAddr.Meta
 			return nil, nil, err
 		}
@@ -189,9 +189,7 @@ func (a Analyzer) getChainHeadInputType(
 }
 
 // constWithoutTriggerError reports a constant or literal that is not chained after a sender.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func constWithoutTriggerError(sender src.ConnectionSender) *compiler.Error {
+func constWithoutTriggerError(sender *src.ConnectionSender) *compiler.Error {
 	text := constSenderText(sender)
 	return &compiler.Error{
 		Message: fmt.Sprintf("constant %#q is not triggered by a sender", text),
@@ -202,39 +200,33 @@ func constWithoutTriggerError(sender src.ConnectionSender) *compiler.Error {
 }
 
 // nonArrayPortIndexError reports a slot index on a port that is not an array port.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func nonArrayPortIndexError(addr src.PortAddr) *compiler.Error {
-	withoutIdx := addr
+func nonArrayPortIndexError(addr *src.PortAddr) *compiler.Error {
+	withoutIdx := *addr
 	withoutIdx.Idx = nil
 	return &compiler.Error{
-		Message: fmt.Sprintf("port %#q is not an array port and can't be indexed", portAddrText(withoutIdx)),
+		Message: fmt.Sprintf("port %#q is not an array port and can't be indexed", portAddrText(&withoutIdx)),
 		Note:    "Only array ports have slots, so only they can be written with an index like `[0]`.",
-		Help:    []string{fmt.Sprintf("remove the index: `%s`", portAddrText(withoutIdx))},
+		Help:    []string{fmt.Sprintf("remove the index: %#q", portAddrText(&withoutIdx))},
 		Meta:    &addr.Meta,
 	}
 }
 
 // missingSlotIndexError reports an array port that is used without a slot index.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func missingSlotIndexError(addr src.PortAddr, asSender bool) *compiler.Error {
+func missingSlotIndexError(addr *src.PortAddr, asSender bool) *compiler.Error {
 	slot := uint8(0)
-	withSlot := addr
+	withSlot := *addr
 	withSlot.Idx = &slot
 	return &compiler.Error{
 		Message: "array " + describePort(addr, asSender) + " is used without a slot",
 		Note:    "An array port has several slots, so every use of it must name one, like `[0]`.",
-		Help:    []string{fmt.Sprintf("write the slot: `%s`", portAddrText(withSlot))},
+		Help:    []string{fmt.Sprintf("write the slot: %#q", portAddrText(&withSlot))},
 		Meta:    &addr.Meta,
 	}
 }
 
 // constSenderText renders a constant sender the way it is written in the network:
 // `$name` for a constant reference and the literal itself otherwise.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func constSenderText(sender src.ConnectionSender) string {
+func constSenderText(sender *src.ConnectionSender) string {
 	value := sender.Const.Value
 	switch {
 	case value.Ref != nil:

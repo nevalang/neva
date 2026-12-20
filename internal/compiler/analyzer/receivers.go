@@ -140,11 +140,11 @@ func (a Analyzer) analyzePortAddrReceiver(
 	}
 
 	if !isArrPort && portAddr.Idx != nil {
-		return nonArrayPortIndexError(portAddr)
+		return nonArrayPortIndexError(&portAddr)
 	}
 
 	if isArrPort && portAddr.Idx == nil {
-		return missingSlotIndexError(portAddr, false)
+		return missingSlotIndexError(&portAddr, false)
 	}
 
 	// Validate all outer senders that feed the chain head (fan-in into the chain start).
@@ -167,8 +167,8 @@ func (a Analyzer) analyzePortAddrReceiver(
 		if err := a.resolver.IsSubtypeOf(*resolvedSenderType, typeExpr, scope); err != nil {
 			return typeMismatchError(err, &mismatchContext{
 				meta:     firstMeta(analyzedSenders[senderIndex].Meta, portAddr.Meta),
-				from:     senderText(analyzedSenders[senderIndex]),
-				to:       portAddrText(resolvedPortAddr),
+				from:     senderText(&analyzedSenders[senderIndex]),
+				to:       portAddrText(&resolvedPortAddr),
 				fromType: *resolvedSenderType,
 				toType:   typeExpr,
 			})
@@ -191,7 +191,7 @@ func (a Analyzer) analyzePortAddrReceiver(
 	// sometimes port name is omitted and we need to resolve it first
 	// but it's important not to return it, so syntax sugar remains untouched
 	// otherwise desugarer won't be able to properly desugar such port-addresses
-	if err := netNodesUsage(nodesUsage).trackInportUsage(resolvedPortAddr); err != nil {
+	if err := netNodesUsage(nodesUsage).trackInportUsage(&resolvedPortAddr); err != nil {
 		err.Meta = &portAddr.Meta
 		return err
 	}
@@ -287,11 +287,12 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 		// A selector head reads a field of the sender: check the field itself first,
 		// because the head's input type is only a synthetic struct.
 		if chainHeadSender.PortAddr == nil && len(chainHeadSender.StructSelector) > 0 {
+			selectorMeta := firstMeta(chainHeadSender.Meta, chainedConn.Meta)
 			_, selectorErr := a.getSelectorsSenderType(
 				*resolvedSenderType,
 				chainHeadSender.StructSelector,
 				scope,
-				firstMeta(chainHeadSender.Meta, chainedConn.Meta),
+				&selectorMeta,
 			)
 			if selectorErr != nil {
 				return src.Connection{}, selectorErr
@@ -300,17 +301,17 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 
 		if err := a.resolver.IsSubtypeOf(*resolvedSenderType, chainHeadType, scope); err != nil {
 			// The head may omit its port name; show the port the sender is sent to.
-			headText := senderText(chainHeadSender)
+			headText := senderText(&chainHeadSender)
 			if chainHeadSender.PortAddr != nil {
 				resolvedHead, _, _, headErr := a.getNodeInportType(*chainHeadSender.PortAddr, nodes, nodesIfaces, scope)
 				if headErr == nil {
-					headText = portAddrText(resolvedHead)
+					headText = portAddrText(&resolvedHead)
 				}
 			}
 
 			return src.Connection{}, typeMismatchError(err, &mismatchContext{
 				meta:     firstMeta(analyzedSenders[senderIndex].Meta, chainedConn.Meta),
-				from:     senderText(analyzedSenders[senderIndex]),
+				from:     senderText(&analyzedSenders[senderIndex]),
 				to:       headText,
 				fromType: *resolvedSenderType,
 				toType:   chainHeadType,
@@ -348,7 +349,7 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 	}
 
 	if chainHeadSender.PortAddr != nil {
-		if err := netNodesUsage(nodesUsage).trackInportUsage(*chainHeadSender.PortAddr); err != nil {
+		if err := netNodesUsage(nodesUsage).trackInportUsage(chainHeadSender.PortAddr); err != nil {
 			err.Meta = &chainHeadSender.PortAddr.Meta
 			return src.Connection{}, err
 		}
@@ -384,9 +385,9 @@ func (a Analyzer) getReceiverPortType(
 ) (src.PortAddr, ts.Expr, bool, *compiler.Error) {
 	if receiverSide.Node == "in" {
 		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("inport %#q can't be a receiver", portAddrText(receiverSide)),
+			Message: fmt.Sprintf("inport %#q can't be a receiver", portAddrText(&receiverSide)),
 			Note:    selfPortDirectionNote + "an inport can only be a sender.",
-			Help:    []string{fmt.Sprintf("send from it instead: `%s -> ...`", portAddrText(receiverSide))},
+			Help:    []string{fmt.Sprintf("send from it instead: `%s -> ...`", portAddrText(&receiverSide))},
 			Meta:    &receiverSide.Meta,
 		}
 	}
@@ -407,7 +408,7 @@ func (a Analyzer) getReceiverPortType(
 			scope,
 		)
 		if err != nil {
-			return src.PortAddr{}, ts.Expr{}, false, typeResolutionError(err, receiverSide.Meta)
+			return src.PortAddr{}, ts.Expr{}, false, typeResolutionError(err, &receiverSide.Meta)
 		}
 
 		return receiverSide, resolvedOutportType, outport.IsArray, nil
