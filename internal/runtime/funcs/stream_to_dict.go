@@ -37,8 +37,8 @@ type dictBatch struct {
 }
 
 // start allocates fresh storage, since the previous dictionary may still be in use.
-func (b *dictBatch) start() {
-	b.entries = make(map[string]messages.Msg)
+func (b *dictBatch) start(capacity int) {
+	b.entries = make(map[string]messages.Msg, capacity)
 }
 
 // add stores one DictEntry payload in the current batch.
@@ -52,8 +52,8 @@ func (b *dictBatch) add(data messages.Msg) {
 // publish converts the batch with NewDictMsg and releases the storage to it.
 //
 //nolint:ireturn // The collected dictionary is published as a runtime message.
-func (b *dictBatch) publish() messages.Msg {
+func (b *dictBatch) publish() (messages.Msg, int) {
 	entries := b.entries
 	b.entries = nil
-	return messages.NewDictMsg(entries)
+	return messages.NewDictMsg(entries), len(entries)
 }

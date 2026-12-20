@@ -10,12 +10,13 @@ import (
 // streamBatch is the storage a native stream collector fills between Open and
 // Close. collectStream owns the frame protocol; implementations own only storage.
 type streamBatch interface {
-	// start replaces the storage with a new empty batch.
-	start()
+	// start replaces the storage with a new empty batch preallocated for capacity items.
+	start(capacity int)
 	// add stores the payload of one Data frame.
 	add(data messages.Msg)
-	// publish hands the batch off as a message; the batch must not touch it again.
-	publish() messages.Msg
+	// publish hands the batch off as a message and reports how many items it
+	// held; the batch must not touch the storage again.
+	publish() (messages.Msg, int)
 }
 
 // collectStream materializes every Open, Data*, Close batch of dataIn into one
@@ -32,6 +33,12 @@ func collectStream(
 	// Storage is allocated on the first Data or Close, never on Open, so the
 	// usual Close, Open sequence allocates once per batch.
 	started := false
+	// capacity preallocates the next batch from the sizes of the last two
+	// published batches. Their minimum avoids repeated growth when batches keep
+	// one size, yet never reserves more than the smaller recent batch, so one
+	// large batch among small ones cannot inflate every following allocation.
+	capacity := 0
+	lastSize := 0
 
 	for {
 		msg, ok := dataIn.Receive(ctx)
@@ -44,16 +51,19 @@ func collectStream(
 			started = false
 		case messages.IsStreamData(msg.Msg):
 			if !started {
-				batch.start()
+				batch.start(capacity)
 				started = true
 			}
 			batch.add(messages.StreamDataValue(msg.Msg))
 		case messages.IsStreamClose(msg.Msg):
 			if !started {
-				batch.start()
+				batch.start(0)
 			}
 			started = false
-			if !resOut.Send(ctx, batch.publish()) {
+			res, size := batch.publish()
+			capacity = min(lastSize, size)
+			lastSize = size
+			if !resOut.Send(ctx, res) {
 				return
 			}
 		}
