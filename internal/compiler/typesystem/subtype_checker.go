@@ -183,19 +183,9 @@ func (s SubtypeChecker) checkStructSubtype(expr, constr *Expr, params *Terminato
 		}
 	}
 
-	checkParams := *params
-	// add virtual ref "struct" to trace to avoid direct recursion
-	// e.g. recursive refs like error -> maybe<error>
-	// but only if it's not already there
-	if params.SubtypeTrace.cur.String() != "struct" && params.SupertypeTrace.String() != "struct" {
-		checkParams = TerminatorParams{
-			Scope:          params.Scope,
-			SubtypeTrace:   NewTrace(&params.SubtypeTrace, core.EntityRef{Name: "struct"}),
-			SupertypeTrace: NewTrace(&params.SupertypeTrace, core.EntityRef{Name: "struct"}),
-		}
-	}
-
-	return s.checkStructFields(expr, constr, &checkParams)
+	// A struct literal is finite. Only actual type references belong in
+	// the ancestry used to recognize recursive types.
+	return s.checkStructFields(expr, constr, params)
 }
 
 func (s SubtypeChecker) checkStructFields(expr, constr *Expr, params *TerminatorParams) error {
