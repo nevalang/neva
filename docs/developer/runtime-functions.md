@@ -23,6 +23,22 @@ adapters, aliases, or duplicate paths solely to postpone that work.
 3. Keep the public component signature in `std/`, its `#extern` name, and the
    entry in `internal/runtime/funcs/registry.go` synchronized.
 
+## Where a Native Component Lives
+
+Put a native component in the package its domain belongs to, the same as a
+component written in Neva. `dicts.Get` is native and lives in `dicts`; being
+native is not a reason to move a component into `builtin`. Components that no
+Neva graph can express, such as `Lock` or `FanIn`, tend to end up in `builtin`
+because they are language primitives, not because they are native.
+
+A component is native for one of two reasons: Neva cannot express it
+(primitive semantics or state a graph cannot hold), or a benchmark shows the
+Neva version is too slow on a hot path. Each native
+component has a cost the user sees: debugging stops at its boundary. A Neva
+graph can be read and traced node by node, while a native component requires
+reading Go. Prefer Neva for the rest of the standard library; every component
+written in Neva also exercises the compiler and the runtime.
+
 ## Execution Contract
 
 A creator resolves its ports once and returns a function that processes
@@ -30,6 +46,9 @@ messages until its context is cancelled or a port operation cannot continue.
 `Receive` and `Send` return `false` when the operation stops because the
 context is done; the runtime function must then return rather than continue
 with a zero message.
+
+For each input, send either the result outputs or `err`, never both. After
+sending `err`, move on to the next input without sending a zero `res`.
 
 Every message derived from received input must pass the received `OrderedMsg`
 values to `Send` as causes. This preserves runtime ordering and dataflow
