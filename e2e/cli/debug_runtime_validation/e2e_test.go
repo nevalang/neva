@@ -26,10 +26,10 @@ func TestDebugRuntimeValidation(t *testing.T) {
 
 	e2e.Run(t, []string{"new", "."})
 
-	// A typo in NEVADEBUG must fail the build instead of silently skipping validation.
-	t.Setenv("NEVADEBUG", "validaton=1")
+	// An unknown setting in NEVADEBUG must fail the build instead of silently skipping validation.
+	t.Setenv("NEVADEBUG", "unknown=1")
 	_, stderr := e2e.Run(t, []string{"run", "src"}, e2e.WithCode(1))
-	require.Contains(t, stderr, `NEVADEBUG: unknown setting "validaton"`)
+	require.Contains(t, stderr, `NEVADEBUG: unknown setting "unknown"`)
 
 	// The CLI no longer accepts the old flag; the environment variable replaces it.
 	e2e.Run(t, []string{"run", "--debug-runtime-validation", "src"}, e2e.WithCode(1))
