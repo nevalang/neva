@@ -247,11 +247,11 @@ func (a Analyzer) validateFieldDataReceiverPort(
 				verb:     "read as",
 				contextNote: fmt.Sprintf(
 					"Node %#q reads field %#q, whose type must be compatible with `Field`'s type argument %#q.",
-					portAddr.Node, fieldPath, typeText(&info.resType),
+					portAddr.Node, fieldPath, info.resType.String(),
 				),
 			})
 			mismatch.Help = []string{
-				fmt.Sprintf("change the node's type argument to `Field<%s>`", typeText(&fieldType)),
+				fmt.Sprintf("change the node's type argument to `Field<%s>`", fieldType.String()),
 				fmt.Sprintf("use dot notation `-> .%s ->` instead", fieldPath),
 			}
 			return mismatch
