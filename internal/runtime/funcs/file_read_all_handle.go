@@ -47,6 +47,8 @@ func (c fileReadAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx cont
 	}, nil
 }
 
+// handleFileMessage reads one handle to completion. On success it sends the
+// bytes and the handle; on failure it sends only the error.
 func (c fileReadAllHandle) handleFileMessage(
 	ctx context.Context,
 	handles *runtime.FileHandles,
@@ -67,9 +69,6 @@ func (c fileReadAllHandle) handleFileMessage(
 
 	data, err := io.ReadAll(file)
 	if err != nil {
-		if !handleOut.Send(ctx, messages.NewIntMsg(handleID), fileMsg) {
-			return false
-		}
 		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
