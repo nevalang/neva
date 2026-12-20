@@ -32,7 +32,8 @@ pub def Cond<T>(data T, if bool) (then T, else T)
 // @inport case Receives the case messages that select matching output slots.
 //
 // @outport case Sends each matched data message through its matching case slot.
-// @outport else Sends data messages that match no case.
+// @outport else Sends data messages that match no case. It must be connected
+// unless the cases cover every tag of a union type `T`.
 #extern(switch_router)
 pub def Switch<T>(data T, [case] T) ([case] Type, else T)
 

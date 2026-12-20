@@ -522,9 +522,39 @@ def Route(data int) (one int, other int) {
 
 When routing a tagged union, use its tags as patterns. A matching case output
 carries the tag's payload when it has one. The `else` port keeps the original
-union value. The compiler checks case types but does not require cases for
-all tags. Connect `else` to handle unmatched values. Leaving it unwired
-discards them.
+union value.
+
+Other nodes may leave an outport unconnected, and its messages are discarded.
+`Switch` may not: a message that matches no case would disappear, and the
+part of the graph waiting for it would hang. So the compiler requires
+`switch:else` to be connected unless the cases cover every tag of a union.
+A case covers a tag when it is the tag alone, such as `Status::Deleted`. A case
+with a payload, such as `Shape::Circle(1)`, matches only that value. For any
+other type, such as `int` or a struct, cases can't list every value, so `else`
+is always required.
+
+```neva
+type Status union {
+	Active
+	Deleted
+}
+
+def Route(data Status) (active Status, deleted Status) {
+	switch Switch<Status>
+	---
+	:data -> [
+		switch:data,
+		Status::Active -> switch:case[0],
+		Status::Deleted -> switch:case[1],
+	]
+	switch:case[0] -> :active
+	switch:case[1] -> :deleted
+}
+```
+
+Adding a tag to `Status` makes this component fail to compile until it handles
+the new tag. When unmatched messages really should be dropped, say so with a
+`Del` node: `switch:else -> del`.
 
 Use a [fan-out](#fan-out) when one branch should feed several destinations, or
 [fan-in](#fan-in) to route several case outputs to the same destination.

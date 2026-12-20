@@ -1,0 +1,10 @@
+// Cases over `int` can't list every value, so `route:else` must be connected.
+def Main(start any) (stop any) {
+	route Switch<int>
+	---
+	:start -> [
+		2 -> route:data,
+		1 -> route:case[0],
+	]
+	route:case[0] -> :stop
+}
