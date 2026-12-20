@@ -66,6 +66,8 @@ func call(
 	prog.Start.Send(ctx, input)
 
 	<-funcsFinished
+	// The stop receiver runs outside the node handlers and can still be
+	// finishing the receive when the graph has no handlers.
 	out := <-stopResult
 
 	if exitCode, ok := programExitCodeFromCause(context.Cause(ctx)); ok {

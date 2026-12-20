@@ -8,6 +8,8 @@ import (
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
 
+// stopReceiveGate implements Interceptor. It pauses the stop-port receiver
+// after the wire hands it a message and before it returns that message to Call.
 type stopReceiveGate struct {
 	NoEffectInterceptor
 	release <-chan struct{}
@@ -18,7 +20,9 @@ func (gate stopReceiveGate) Received(_ context.Context, _ PortSlotAddr, msg Orde
 	return msg
 }
 
-// TestCallWaitsForStopResult covers a graph whose start port feeds stop directly.
+// TestCallWaitsForStopResult reproduces the race in a graph that wires start
+// directly to stop. This graph has no node handlers, so waiting for handlers
+// alone lets Call return before the stop receiver has produced its result.
 func TestCallWaitsForStopResult(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		wire := make(chan OrderedMsg)
@@ -39,7 +43,8 @@ func TestCallWaitsForStopResult(t *testing.T) {
 			close(finished)
 		}()
 
-		// Keep the stop result pending even though there are no handlers to wait for.
+		// Let Call run until it and the other goroutines finish or block.
+		// The stop receiver is still waiting on release at this point.
 		synctest.Wait()
 		select {
 		case <-finished:
@@ -49,6 +54,7 @@ func TestCallWaitsForStopResult(t *testing.T) {
 
 		close(release)
 		<-finished
+		// The input sent over the direct wire must be the result of Call.
 		if err != nil || exitCode != 0 || result != input {
 			t.Errorf("Call returned (%v, %d, %v), want (%v, 0, nil)", result, exitCode, err, input)
 		}
