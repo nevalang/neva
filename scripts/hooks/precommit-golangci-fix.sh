@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-: "${GOLANGCI_LINT_VERSION:=latest}"
+: "${GOLANGCI_LINT_VERSION:=$(cat "$(git rev-parse --show-toplevel)/.golangci-lint-version")}"
 
 files=$(git diff --cached --name-only -- '*.go')
 if [ -z "$files" ]; then
