@@ -1,50 +1,44 @@
 package desugarer
 
 import (
+	"fmt"
+	"maps"
+	"slices"
+
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
 )
 
 type unusedOutportsResult struct {
-	voidNodeName       string
+	delNodes           map[string]src.Node
 	virtualConnections []src.Connection
-	delNode            src.Node
 }
 
-func (Desugarer) handleUnusedOutports(
+func (d *Desugarer) handleUnusedOutports(
 	unusedOutports nodeOutportsUsed,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	meta core.Meta,
 ) unusedOutportsResult {
-	destructorNodeName := "__del__"
+	// Each unused outport needs its own Del node because handleUnusedOutports
+	// runs after desugarNetwork: connecting multiple senders to a single Del
+	// inport would skip fan-in desugaring and leave unconnected channels.
+	delNodes := make(map[string]src.Node, unusedOutports.len())
+	voidConns := make([]src.Connection, 0, unusedOutports.len())
 
-	result := unusedOutportsResult{
-		voidNodeName: destructorNodeName,
-		delNode: src.Node{
-			EntityRef: core.EntityRef{
-				Pkg:  "builtin",
-				Name: "Del",
+	for _, nodeName := range slices.Sorted(maps.Keys(unusedOutports.m)) {
+		for _, portName := range slices.Sorted(maps.Keys(unusedOutports.m[nodeName])) {
+			d.delCounter++
+			delNodeName := fmt.Sprintf("__del__%d", d.delCounter)
+
+			delNodes[delNodeName] = src.Node{
+				EntityRef: core.EntityRef{
+					Pkg:  "builtin",
+					Name: "Del",
+					Meta: meta,
+				},
 				Meta: meta,
-			},
-			Meta: meta,
-		},
-		virtualConnections: make([]src.Connection, 0, len(unusedOutports.m)),
-	}
+			}
 
-	receiverSides := []src.ConnectionReceiver{
-		{
-			PortAddr: &src.PortAddr{
-				Node: destructorNodeName,
-				Port: "data",
-				Meta: meta,
-			},
-			Meta: meta,
-		},
-	}
-
-	voidConns := make([]src.Connection, 0, len(unusedOutports.m))
-	for nodeName, ports := range unusedOutports.m {
-		for portName := range ports {
 			voidConns = append(voidConns, src.Connection{
 				Senders: []src.ConnectionSender{
 					{
@@ -56,15 +50,25 @@ func (Desugarer) handleUnusedOutports(
 						Meta: meta,
 					},
 				},
-				Receivers: receiverSides,
-				Meta:      meta,
+				Receivers: []src.ConnectionReceiver{
+					{
+						PortAddr: &src.PortAddr{
+							Node: delNodeName,
+							Port: "data",
+							Meta: meta,
+						},
+						Meta: meta,
+					},
+				},
+				Meta: meta,
 			})
 		}
 	}
 
-	result.virtualConnections = voidConns
-
-	return result
+	return unusedOutportsResult{
+		delNodes:           delNodes,
+		virtualConnections: voidConns,
+	}
 }
 
 //nolint:gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
