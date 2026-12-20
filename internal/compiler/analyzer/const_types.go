@@ -13,7 +13,7 @@ import (
 func (a Analyzer) checkConstReference(value *src.ConstValue, got, want *ts.Expr, scope *src.Scope) *compiler.Error {
 	if err := a.resolver.IsSubtypeOf(*got, *want, *scope); err != nil {
 		return typeMismatchError(err, &mismatchContext{
-			meta: value.Ref.Meta, from: value.Ref.String(), to: typeText(want),
+			meta: value.Ref.Meta, from: value.Ref.String(), to: want.String(),
 			fromType: *got, toType: *want, fromNoun: "the constant", toNoun: "type", verb: "used as",
 		})
 	}
@@ -45,7 +45,7 @@ func (a Analyzer) checkConstValue(value *src.ConstValue, want *ts.Expr, scope *s
 	kind, supported := constKinds[kindName]
 	if !supported || !kind.present(msg) {
 		return &compiler.Error{
-			Message: fmt.Sprintf("%#q can't be a constant value of type %#q", constValueText(value), typeText(want)),
+			Message: fmt.Sprintf("%#q can't be a constant value of type %#q", value.String(), want.String()),
 			Meta:    &msg.Meta,
 		}
 	}
@@ -117,19 +117,24 @@ func (a Analyzer) checkConstUnion(literal *src.UnionLiteral, want *ts.Expr, scop
 	if !ok {
 		return noSuchTagError(literal.EntityRef.String(), &unionType, literal.Tag, &literal.Meta)
 	}
-	if (payload == nil) != (literal.Data == nil) {
+	if payload == nil && literal.Data != nil {
 		return &compiler.Error{
 			Message: fmt.Sprintf("constant has the wrong payload for tag %#q", literal.Tag),
-			Note:    "A tag carries a value exactly when its declaration has a payload type.",
+			Note:    "A tag declared without a payload type can't carry a value.",
 			Meta:    &literal.Meta,
 		}
+	}
+	if literal.Data == nil {
+		// A standalone tag can be stored as a tag-only value. It cannot
+		// satisfy a constant type that requires this tag to carry a payload.
+		payload = nil
 	}
 
 	// Only the selected variant is present in this value.
 	unionType.Lit = &ts.LitExpr{Union: map[string]*ts.Expr{literal.Tag: payload}}
 	if err := a.resolver.IsSubtypeOf(unionType, *want, *scope); err != nil {
 		return typeMismatchError(err, &mismatchContext{
-			meta: literal.Meta, from: literal.Meta.Text, to: typeText(want),
+			meta: literal.Meta, from: literal.Meta.Text, to: want.String(),
 			fromType: unionType, toType: *want, fromNoun: "the constant", toNoun: "type", verb: "used as",
 		})
 	}
