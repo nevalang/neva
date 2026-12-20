@@ -18,7 +18,7 @@ func (c writeAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Conte
 		return nil, err
 	}
 
-	dataIn, err := rio.In.Single("data")
+	contentIn, err := rio.In.Single("content")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
@@ -38,13 +38,13 @@ func (c writeAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Conte
 
 	return func(ctx context.Context) {
 		for {
-			pathMsg, dataMsg, ok := receive2(ctx, pathIn, dataIn)
+			pathMsg, contentMsg, ok := receive2(ctx, pathIn, contentIn)
 			if !ok {
 				return
 			}
 
 			// #nosec G306 -- file is user-controlled output
-			err := os.WriteFile(pathMsg.Str(), dataMsg.Bytes(), 0o644)
+			err := os.WriteFile(pathMsg.Str(), contentMsg.Bytes(), 0o644)
 			if err != nil {
 				if !errOut.Send(ctx, errFromErr(err)) {
 					return

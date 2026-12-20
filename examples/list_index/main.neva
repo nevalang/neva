@@ -12,7 +12,7 @@ def Main(start any) (stop any) {
 	panic runtime.Panic
 	---
 	:start -> [
-		$lst -> at:data,
+		$lst -> at:items,
 		4 -> at:idx,
 	]
 	[

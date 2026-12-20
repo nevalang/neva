@@ -28,6 +28,6 @@ def Handler(data string) (res any, err error) {
 		write_all:path,
 		'Hello, io.WriteAll!' -> from_string,
 	]
-	from_string:res -> write_all:data
+	from_string:res -> write_all:content
 	write_all:res -> :res
 }

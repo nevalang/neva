@@ -95,13 +95,14 @@ Names should inherit context from parent scope. Good naming eliminates need for 
 - Never use `data` as an outport name.
 - Use `data` as an inport name only when the input is truly generic.
 - Prefer domain names for inports when they add clarity (e.g. `url`, `path`, `left`, `right`).
+- Do not name ports after builtin type names (`bytes`, `list`, `dict`, `string`, `int`, `bool`, etc.); prefer role names without abbreviations (e.g. `content`, `items`).
 - Outport `err` must be of type `error`.
 - Ports `data` and `res` of type `any` are interpreted as signals.
 - Use name `sig` if you have _extra_ trigger-inport.
 - Use names `then` and `else` if you implement boolean branching.
 - Omit the name on each interface side that has exactly one port. This keeps
   the interface structural and lets components use their own port names.
-- Use specific inport names if you have more than one - e.g. `(path, data)` for `io.WriteAll`.
+- Use specific inport names if you have more than one - e.g. `(path, content)` for `io.WriteAll`.
 - Use type-parameters to preserve type info between input and output if needed.
 
 ## Components And APIs

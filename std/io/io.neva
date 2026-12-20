@@ -12,19 +12,19 @@ pub type File int
 #extern(read_all)
 pub def ReadAll(path string) (res bytes, err error)
 
-// WriteAll writes data to a file named by path.
+// WriteAll writes content to a file named by path.
 // If the file does not exist, WriteAll creates it with permissions 0755.
 // If the file does exist, WriteAll truncates it before writing, without changing permissions.
 // It returns an error if the file cannot be written.
 // You don't have to think about closing the file, it's done under the hood.
 //
 // @inport path Receives the path written or created by this operation.
-// @inport data Receives the bytes written to that path.
+// @inport content Receives the bytes written to that path.
 //
 // @outport res Sends a completion signal after all bytes are written.
 // @outport err Sends a write error instead of `res` when the operation fails.
 #extern(write_all)
-pub def WriteAll(path string, data bytes) (res any, err error)
+pub def WriteAll(path string, content bytes) (res any, err error)
 
 // Open opens a file for reading and returns a file handle.
 // Handles must be closed explicitly with Close.
@@ -94,9 +94,9 @@ pub def ReadAllFile(file File) (res bytes, handle File, err error)
 // It returns the same handle so it can be chained into Close.
 //
 // @inport file Receives the open handle written by this operation.
-// @inport data Receives the bytes written to that handle.
+// @inport content Receives the bytes written to that handle.
 //
 // @outport res Sends the same still-open handle after writing succeeds.
 // @outport err Sends a write error instead of `res` when writing fails.
 #extern(file_write_all)
-pub def WriteAllFile(file File, data bytes) (res File, err error)
+pub def WriteAllFile(file File, content bytes) (res File, err error)
