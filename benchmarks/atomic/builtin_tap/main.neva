@@ -1,3 +1,7 @@
+import {
+	dicts
+}
+
 // Benchmarks builtin component `Tap` in one-shot mode.
 const tapHandlerValue dict<string> = { ok: 'ok' }
 
@@ -13,7 +17,7 @@ def Main(start any) (stop any) {
 }
 
 def Handler(data int) (res any, err error) {
-	dict_key Get<string>
+	dict_key dicts.Get<string>
 	---
 	:data -> [
 		$tapHandlerValue -> dict_key:dict,

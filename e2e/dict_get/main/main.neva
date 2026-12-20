@@ -1,6 +1,7 @@
 // Look up two string keys in the same dict<int>. Print the value for
 // the first key and the error for the second, which is absent.
 import {
+	dicts
 	fmt
 	runtime
 }
@@ -8,8 +9,8 @@ import {
 const scores dict<int> = { present: 42 }
 
 def Main(start any) (stop any) {
-	found Get<int>
-	missing Get<int>
+	found dicts.Get<int>
+	missing dicts.Get<int>
 	print_value fmt.Println<int>
 	print_error fmt.Println<string>
 	panic runtime.Panic

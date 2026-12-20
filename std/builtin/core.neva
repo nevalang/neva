@@ -97,16 +97,6 @@ pub def Field<T>(data struct {}) (res T)
 #extern(union_wrap)
 pub def Union<T Type>(data Type, tag T) (res T)
 
-// Get retrieves a dictionary message by key.
-//
-// @inport dict Receives the dictionary searched for the key.
-// @inport key Receives the string key being looked up.
-//
-// @outport res Sends the matching dictionary message.
-// @outport err Sends an error instead of `res` when the key is absent.
-#extern(get_dict_value_by_key)
-pub def Get<T>(dict dict<T>, key string) (res T, err error)
-
 // Pass forwards each message unchanged.
 // E.g. when you want to trigger a constant before fan-in wiring
 // and then use it as a sender in fan-in receiver-side:

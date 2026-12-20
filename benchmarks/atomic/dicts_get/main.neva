@@ -1,12 +1,13 @@
 import {
+	dicts
 	runtime
 }
 
-// Benchmarks builtin component `Get` in one-shot mode.
+// Benchmarks component `dicts.Get` in one-shot mode.
 const value dict<string> = { answer: '42' }
 
 def Main(start any) (stop any) {
-	dict_key Get<string>
+	dict_key dicts.Get<string>
 	panic runtime.Panic
 	---
 	:start -> [

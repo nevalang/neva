@@ -1,4 +1,5 @@
 import {
+	dicts
 	fmt
 	runtime
 }
@@ -6,7 +7,7 @@ import {
 const d dict<string> = { name: 'John', age: '20' }
 
 def Main(start any) (stop any) {
-	get Get<any>
+	get dicts.Get<any>
 	println fmt.Println<any>
 	panic runtime.Panic
 	---
