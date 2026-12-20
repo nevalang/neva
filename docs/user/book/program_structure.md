@@ -285,7 +285,7 @@ Now let's import entities from `foo` to `foo/bar` and both into `main`:
 
 ```neva
 // foo/foo.neva
-pub const p int = 3.14
+pub const p float = 3.14
 
 // foo/bar/bar.neva
 import {
