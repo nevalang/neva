@@ -36,7 +36,7 @@ func (p stringsSplit) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Co
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StringSplit(data.Msg, delim.Msg)) {
+			if !resOut.Send(ctx, messages.StringSplit(data.Msg, delim.Msg), data, delim) {
 				return
 			}
 		}

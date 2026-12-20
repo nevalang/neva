@@ -32,6 +32,7 @@ func (p not) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context), e
 			if !resOut.Send(
 				ctx,
 				messages.BoolNot(dataMsg.Msg),
+				dataMsg,
 			) {
 				return
 			}

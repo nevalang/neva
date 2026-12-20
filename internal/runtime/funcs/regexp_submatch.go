@@ -44,13 +44,13 @@ func (r regexpSubmatch) Create(io runtime.IO, _ messages.Msg) (func(ctx context.
 
 			result, err := messages.StringRegexpSubmatch(regexpMsg.Msg, dataMsg.Msg)
 			if err != nil {
-				if !errOut.Send(ctx, messages.NewStringMsg(err.Error())) {
+				if !errOut.Send(ctx, messages.NewStringMsg(err.Error()), regexpMsg, dataMsg) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, result) {
+			if !resOut.Send(ctx, result, regexpMsg, dataMsg) {
 				return
 			}
 		}

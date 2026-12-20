@@ -30,7 +30,7 @@ func (bytesFromString) Create(io runtime.IO, _ messages.Msg) (func(ctx context.C
 				return
 			}
 
-			if !resOut.Send(ctx, messages.BytesFromString(dataMsg.Msg)) {
+			if !resOut.Send(ctx, messages.BytesFromString(dataMsg.Msg), dataMsg) {
 				return
 			}
 		}

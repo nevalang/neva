@@ -41,13 +41,13 @@ func (a atoi) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context), 
 			parsedNum, err := messages.IntFromString(str.Msg)
 			if err != nil {
 				err = errors.New(strings.TrimPrefix(err.Error(), "strconv.Atoi: "))
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), str) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, parsedNum) {
+			if !resOut.Send(ctx, parsedNum, str) {
 				return
 			}
 		}

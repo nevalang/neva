@@ -2,7 +2,6 @@ package funcs
 
 import (
 	"context"
-	"sync"
 
 	"github.com/nevalang/neva/internal/runtime"
 	"github.com/nevalang/neva/internal/runtime/messages"
@@ -38,28 +37,13 @@ func (stringSlice) Create(io runtime.IO, _ messages.Msg) (func(context.Context),
 
 	return func(ctx context.Context) {
 		for {
-			var dataMsg, fromMsg, toMsg messages.Msg
-			var dataOK, fromOK, toOK bool
-
-			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			var wg sync.WaitGroup
-			wg.Go(func() {
-				dataMsg, dataOK = dataIn.Receive(ctx)
-			})
-			wg.Go(func() {
-				fromMsg, fromOK = fromIn.Receive(ctx)
-			})
-			wg.Go(func() {
-				toMsg, toOK = toIn.Receive(ctx)
-			})
-			wg.Wait()
-
-			if !dataOK || !fromOK || !toOK {
+			dataMsg, fromMsg, toMsg, received := receive3(ctx, dataIn, fromIn, toIn)
+			if !received {
 				return
 			}
 
-			res := messages.StringSlice(dataMsg, fromMsg.Int(), toMsg.Int())
-			if !resOut.Send(ctx, res) {
+			res := messages.StringSlice(dataMsg.Msg, fromMsg.Int(), toMsg.Int())
+			if !resOut.Send(ctx, res, dataMsg, fromMsg, toMsg) {
 				return
 			}
 		}

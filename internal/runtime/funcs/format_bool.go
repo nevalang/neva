@@ -33,7 +33,7 @@ func (formatBool) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StringFromBool(data.Msg)) {
+			if !resOut.Send(ctx, messages.StringFromBool(data.Msg), data) {
 				return
 			}
 		}

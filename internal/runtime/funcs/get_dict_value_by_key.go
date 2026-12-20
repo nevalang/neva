@@ -70,12 +70,12 @@ func runGetDictValueByKey(ctx context.Context, ports *getDictValueByKeyPorts) {
 
 		valueMsg, found := messages.DictGetValueByKey(dictMsg.Dict(), keyMsg.Str())
 		if !found {
-			if !ports.errOut.Send(ctx, errFromString("Key not found in dictionary")) {
+			if !ports.errOut.Send(ctx, errFromString("Key not found in dictionary"), dictMsg, keyMsg) {
 				return
 			}
 			continue
 		}
-		if !ports.resOut.Send(ctx, valueMsg) {
+		if !ports.resOut.Send(ctx, valueMsg, dictMsg, keyMsg) {
 			return
 		}
 	}

@@ -35,17 +35,17 @@ func (stringToStream) Create(
 			}
 
 			// Ranging over a string splits it by Unicode code points (runes), not bytes.
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), dataMsg) {
 				return
 			}
 
 			for _, runeValue := range dataMsg.Str() {
-				if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewStringMsg(string(runeValue)))) {
+				if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewStringMsg(string(runeValue))), dataMsg) {
 					return
 				}
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamCloseMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamCloseMsg(), dataMsg) {
 				return
 			}
 		}

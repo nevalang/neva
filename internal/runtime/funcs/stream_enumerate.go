@@ -28,37 +28,40 @@ func (streamEnumerate) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx co
 				return
 			}
 
-			if !forwardEnumeratedMessage(ctx, resOut, msg.Msg, &idx) {
+			if !forwardEnumeratedMessage(ctx, resOut, msg, &idx) {
 				return
 			}
 		}
 	}, nil
 }
 
+// forwardEnumeratedMessage sends the enumerated counterpart of one input
+// frame, which is the cause of the frame it sends.
 func forwardEnumeratedMessage(
 	ctx context.Context,
 	resOut runtime.SingleOutport,
-	msg messages.Msg,
+	frame runtime.OrderedMsg,
 	idx *int64,
 ) bool {
+	msg := frame.Msg
 	switch {
 	case messages.IsStreamOpen(msg):
 		*idx = 0
-		return resOut.Send(ctx, messages.NewStreamOpenMsg())
+		return resOut.Send(ctx, messages.NewStreamOpenMsg(), frame)
 	case messages.IsStreamData(msg):
 		// Enumerated<T> is the Data union payload, so encode it as a struct message first.
 		item := messages.NewStructMsg([]messages.StructField{
 			messages.NewStructField("idx", messages.NewIntMsg(*idx)),
 			messages.NewStructField("item", messages.StreamDataValue(msg)),
 		})
-		if !resOut.Send(ctx, messages.NewStreamDataMsg(item)) {
+		if !resOut.Send(ctx, messages.NewStreamDataMsg(item), frame) {
 			return false
 		}
 
 		*idx++
 		return true
 	case messages.IsStreamClose(msg):
-		return resOut.Send(ctx, messages.NewStreamCloseMsg())
+		return resOut.Send(ctx, messages.NewStreamCloseMsg(), frame)
 	default:
 		panic("stream_enumerate: unexpected stream tag")
 	}

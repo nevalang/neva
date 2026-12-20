@@ -22,7 +22,7 @@ func (listSlice) Create(io runtime.IO, _ messages.Msg) (func(context.Context), e
 				return
 			}
 
-			if !resOut.Send(ctx, messages.ListSlice(dataMsg.List(), fromMsg.Int(), toMsg.Int())) {
+			if !resOut.Send(ctx, messages.ListSlice(dataMsg.List(), fromMsg.Int(), toMsg.Int()), dataMsg, fromMsg, toMsg) {
 				return
 			}
 		}

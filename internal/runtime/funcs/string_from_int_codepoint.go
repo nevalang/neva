@@ -33,7 +33,7 @@ func (stringFromIntCodepoint) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StringFromIntCodePoint(data.Msg)) {
+			if !resOut.Send(ctx, messages.StringFromIntCodePoint(data.Msg), data) {
 				return
 			}
 		}
