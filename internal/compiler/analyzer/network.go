@@ -23,6 +23,7 @@ func (a Analyzer) analyzeNetwork(
 	iface src.Interface, // resolved interface of the component that contains the network
 	hasGuard bool, // whether `?` is used by at least one node in the network
 	nodes map[string]src.Node, // nodes of the component that contains the network
+	writtenNodes map[string]src.Node, // the same nodes as written, before type arguments were resolved
 	nodesIfaces map[string]foundInterface, // resolved interfaces of the nodes
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
@@ -62,6 +63,17 @@ func (a Analyzer) analyzeNetwork(
 		nodesUsage,
 		nodes,
 	); err != nil {
+		return nil, err
+	}
+
+	if err := a.checkSwitchElse(&switchElseContext{
+		net:          net,
+		nodes:        nodes,
+		writtenNodes: writtenNodes,
+		nodesIfaces:  nodesIfaces,
+		nodesUsage:   nodesUsage,
+		scope:        &scope,
+	}); err != nil {
 		return nil, err
 	}
 
