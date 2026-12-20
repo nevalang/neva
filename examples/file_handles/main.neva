@@ -16,55 +16,27 @@ def Main(start any) (stop any) {
 }
 
 def App(start any) (stop any, err error) {
-	write_example WriteExample?
-	read_example ReadExample?
-	println fmt.Println<any>?
-	lock Lock<any>
-	---
-	:start -> write_example:start
-	write_example:stop -> read_example:start
-	read_example:res -> println:data
-	println:res -> lock:sig
-	read_example:closed -> lock:data
-	lock:res -> :stop
-}
-
-def WriteExample(start any) (stop any, err error) {
-	fan_out FanOut<any>
-	create io.Create
-	write_all_file io.WriteAllFile
-	from_string bytes.FromString
-	close io.Close
-	---
-	:start -> fan_out
-	fan_out:data[0] -> 'file_handles_example.txt' -> create:filename
-	fan_out:data[1] -> 'Hello, io.File!' -> from_string:data
-	from_string:res -> write_all_file:data
-	create:res -> write_all_file:file
-	write_all_file:res -> close:file
-	close:res -> :stop
-	[
-		create:err,
-		write_all_file:err,
-		close:err,
-	] -> :err
-}
-
-def ReadExample(start any) (res string, closed any, err error) {
-	open io.Open
-	read_all_file io.ReadAllFile
+	write_file io.WithCreate<any>{
+		WriteHello
+	}?
+	read_file io.WithOpen<bytes>{
+		io.ReadAllFile
+	}?
 	from_bytes strings.FromBytes
-	close io.Close
+	println fmt.Println<any>?
 	---
-	:start -> 'file_handles_example.txt' -> open:filename
-	open:res -> read_all_file:file
-	read_all_file:res -> from_bytes:data
-	from_bytes:res -> :res
-	read_all_file:handle -> close:file
-	close:res -> :closed
-	[
-		open:err,
-		read_all_file:err,
-		close:err,
-	] -> :err
+	:start -> 'file_handles_example.txt' -> write_file
+	write_file:res -> 'file_handles_example.txt' -> read_file
+	read_file:res -> from_bytes -> println -> :stop
+}
+
+def WriteHello(file io.File) (res any, err error) {
+	write_all_file io.WriteAllFile?
+	from_string bytes.FromString
+	---
+	:file -> [
+		write_all_file:file,
+		'Hello, io.File!' -> from_string -> write_all_file:data,
+	]
+	write_all_file:res -> :res
 }

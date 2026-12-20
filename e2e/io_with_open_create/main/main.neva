@@ -1,0 +1,205 @@
+import {
+	bytes
+	errors
+	fmt
+	io
+	runtime
+	strings
+}
+
+def Main(start any) (stop any) {
+	run RunChecks
+	panic runtime.Panic
+	---
+	:start -> run
+	run:stop -> :stop
+	run:err -> panic
+}
+
+def RunChecks(start any) (stop any, err error) {
+	check_create CheckWithCreateSuccess?
+	check_open CheckWithOpenSuccess?
+	check_open_missing CheckWithOpenMissing?
+	check_open_handler_err CheckWithOpenHandlerErr?
+	check_double_err CheckWithOpenHandlerAndCloseErr?
+	check_close_err CheckWithOpenCloseErr?
+	check_create_err CheckWithCreateHandlerErr?
+	---
+	:start -> check_create -> check_open -> check_open_missing -> check_open_handler_err -> check_double_err -> check_close_err -> check_create_err -> :stop
+}
+
+// 1. WithCreate writes the file, emits res, and closes the handle before emitting res.
+def CheckWithCreateSuccess(start any) (res any, err error) {
+	with_create io.WithCreate<io.File>{
+		WriteAndReturnHandle
+	}?
+	close_again io.Close
+	println fmt.Println<any>?
+	panic runtime.Panic
+	---
+	:start -> 'with_open_create_test.txt' -> with_create
+	with_create:res -> close_again
+	close_again:res -> 'handle was not closed by WithCreate' -> panic
+	close_again:err -> 'create_ok' -> println -> :res
+}
+
+def WriteAndReturnHandle(file io.File) (res io.File, err error) {
+	write io.WriteAllFile?
+	from_string bytes.FromString
+	lock Lock<io.File>
+	---
+	:file -> [
+		lock:data,
+		write:file,
+		'hello' -> from_string -> write:data,
+	]
+	write:res -> lock:sig
+	lock -> :res
+}
+
+// 2. WithOpen reads the file, emits res, and closes the handle before emitting res.
+def CheckWithOpenSuccess(start any) (res any, err error) {
+	read_text io.WithOpen<bytes>{
+		io.ReadAllFile
+	}?
+	from_bytes strings.FromBytes
+	println1 fmt.Println<any>?
+	open_handle io.WithOpen<io.File>{
+		PassHandle
+	}?
+	close_again io.Close
+	println2 fmt.Println<any>?
+	panic runtime.Panic
+	---
+	:start -> 'with_open_create_test.txt' -> read_text
+	read_text:res -> from_bytes -> println1
+	println1:res -> 'with_open_create_test.txt' -> open_handle
+	open_handle:res -> close_again
+	close_again:res -> 'handle was not closed by WithOpen' -> panic
+	close_again:err -> 'open_ok' -> println2 -> :res
+}
+
+def PassHandle(file io.File) (res io.File, err error) {
+	lift errors.Lift<io.File, io.File>{
+		Pass<io.File>
+	}
+	---
+	:file -> lift
+	lift:res -> :res
+	lift:err -> :err
+}
+
+// 3. WithOpen emits only err when Open fails.
+def CheckWithOpenMissing(start any) (res any, err error) {
+	with_open io.WithOpen<bytes>{
+		io.ReadAllFile
+	}
+	println fmt.Println<any>?
+	panic runtime.Panic
+	---
+	:start -> 'nonexistent_with_open_file.txt' -> with_open
+	with_open:res -> 'unexpected res on missing file' -> panic
+	with_open:err -> 'missing_err' -> println -> :res
+}
+
+// 4. WithOpen closes the handle on handler error, emits only err, and remains
+// reusable for a subsequent call.
+def CheckWithOpenHandlerErr(start any) (res any, err error) {
+	with_open io.WithOpen<string>{
+		FailHandler
+	}
+	println1 fmt.Println<any>?
+	read_after io.WithOpen<bytes>{
+		io.ReadAllFile
+	}?
+	from_bytes strings.FromBytes
+	println2 fmt.Println<any>?
+	panic runtime.Panic
+	---
+	:start -> 'with_open_create_test.txt' -> with_open
+	with_open:res -> 'unexpected res on handler error' -> panic
+	with_open:err -> .text -> println1
+	println1:res -> 'with_open_create_test.txt' -> read_after
+	read_after:res -> from_bytes -> println2 -> :res
+}
+
+def FailHandler(file io.File) (res string, err error) {
+	new_err errors.New
+	switch Switch<bool>
+	del Del
+	---
+	:file -> [
+		'open_handler_err' -> new_err -> :err,
+		false -> switch:data,
+		true -> switch:case[0],
+	]
+	switch:case[0] -> '' -> :res
+	switch:else -> del
+}
+
+// 5. When both handler and Close fail, handler's error is preserved and only
+// one err message is emitted.
+def CheckWithOpenHandlerAndCloseErr(start any) (res any, err error) {
+	with_open io.WithOpen<string>{
+		CloseThenFail
+	}
+	println fmt.Println<any>?
+	panic runtime.Panic
+	---
+	:start -> 'with_open_create_test.txt' -> with_open
+	with_open:res -> 'unexpected res on double error' -> panic
+	with_open:err -> .text -> println -> :res
+}
+
+def CloseThenFail(file io.File) (res string, err error) {
+	close io.Close
+	new_err errors.New
+	switch Switch<bool>
+	del Del
+	---
+	:file -> close
+	close:res -> [
+		'handler_err_preserved' -> new_err,
+		false -> switch:data,
+		true -> switch:case[0],
+	]
+	[
+		close:err,
+		new_err,
+	] -> :err
+	switch:case[0] -> '' -> :res
+	switch:else -> del
+}
+
+// 6. When handler succeeds but Close fails, res is discarded and only err is emitted.
+def CheckWithOpenCloseErr(start any) (res any, err error) {
+	with_open io.WithOpen<string>{
+		CloseThenSucceed
+	}
+	println fmt.Println<any>?
+	panic runtime.Panic
+	---
+	:start -> 'with_open_create_test.txt' -> with_open
+	with_open:res -> 'unexpected res on close error' -> panic
+	with_open:err -> 'close_err_only' -> println -> :res
+}
+
+def CloseThenSucceed(file io.File) (res string, err error) {
+	close io.Close?
+	---
+	:file -> close
+	close:res -> 'ok' -> :res
+}
+
+// 7. WithCreate emits only err on handler error.
+def CheckWithCreateHandlerErr(start any) (res any, err error) {
+	with_create io.WithCreate<string>{
+		FailHandler
+	}
+	println fmt.Println<any>?
+	panic runtime.Panic
+	---
+	:start -> 'with_open_create_err_test.txt' -> with_create
+	with_create:res -> 'unexpected res on create handler error' -> panic
+	with_create:err -> .text -> println -> :res
+}

@@ -65,11 +65,8 @@ func (c fileWriteAllHandle) handleFileMessage(
 	}
 
 	if _, err := file.Write(dataMsg.Bytes()); err != nil {
-		if !resOut.Send(ctx, messages.NewIntMsg(handleID), fileMsg, dataMsg) {
-			return false
-		}
 		return errOut.Send(ctx, errFromErr(err), fileMsg, dataMsg)
 	}
 
-	return resOut.Send(ctx, messages.NewIntMsg(handleID), fileMsg, dataMsg)
+	return resOut.Send(ctx, emptyStruct(), fileMsg, dataMsg)
 }
