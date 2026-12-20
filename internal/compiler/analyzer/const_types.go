@@ -1,6 +1,7 @@
 package analyzer
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -45,7 +46,7 @@ func (a Analyzer) checkConstValue(value *src.ConstValue, want *ts.Expr, scope *s
 	kind, supported := constKinds[kindName]
 	if !supported || !kind.present(msg) {
 		return &compiler.Error{
-			Message: fmt.Sprintf("%#q can't be a constant value of type %#q", value.String(), want.String()),
+			Message: fmt.Sprintf("%#q can't be a constant value of type %#q", cmp.Or(msg.Meta.Text, value.String()), want.String()),
 			Meta:    &msg.Meta,
 		}
 	}
