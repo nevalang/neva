@@ -16,7 +16,7 @@ func (p listPrepend) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Con
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
 	}
-	lstIn, err := io.In.Single("lst")
+	itemsIn, err := io.In.Single("items")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
@@ -30,16 +30,16 @@ func (p listPrepend) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Con
 
 	return func(ctx context.Context) {
 		for {
-			dataMsg, lstMsg, ok := receive2(ctx, dataIn, lstIn)
+			dataMsg, itemsMsg, ok := receive2(ctx, dataIn, itemsIn)
 			if !ok {
 				return
 			}
 
 			if !resOut.Send(
 				ctx,
-				messages.ListPrepend(lstMsg.List(), dataMsg.Msg),
+				messages.ListPrepend(itemsMsg.List(), dataMsg.Msg),
 				dataMsg,
-				lstMsg,
+				itemsMsg,
 			) {
 				return
 			}

@@ -52,7 +52,7 @@ def Main(start any) (stop any) {
 	newColor -> newPixel:c
 	newPixel -> just -> new
 	new:res -> encode:img
-	encode:res -> writeAll:data
+	encode:res -> writeAll:content
 	[
 		new:err,
 		encode:err,

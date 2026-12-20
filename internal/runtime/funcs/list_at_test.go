@@ -12,7 +12,7 @@ import (
 func TestListAtTypedInt(t *testing.T) {
 	t.Parallel()
 
-	io, inChans, outChans := newIO([]string{"data", "idx"}, []string{"res", "err"})
+	io, inChans, outChans := newIO([]string{"items", "idx"}, []string{"res", "err"})
 	handler, err := (listAt{}).Create(io, nil)
 	if err != nil {
 		t.Fatalf("Create returned error: %v", err)
@@ -24,7 +24,7 @@ func TestListAtTypedInt(t *testing.T) {
 		<-done
 	}()
 
-	inChans["data"] <- runtime.OrderedMsg{Msg: messages.NewListIntMsg([]int64{10, 20, 30})}
+	inChans["items"] <- runtime.OrderedMsg{Msg: messages.NewListIntMsg([]int64{10, 20, 30})}
 	inChans["idx"] <- runtime.OrderedMsg{Msg: messages.NewIntMsg(-1)}
 
 	select {
@@ -41,7 +41,7 @@ func TestListAtTypedInt(t *testing.T) {
 func TestListAtUntypedFallback(t *testing.T) {
 	t.Parallel()
 
-	io, inChans, outChans := newIO([]string{"data", "idx"}, []string{"res", "err"})
+	io, inChans, outChans := newIO([]string{"items", "idx"}, []string{"res", "err"})
 	handler, err := (listAt{}).Create(io, nil)
 	if err != nil {
 		t.Fatalf("Create returned error: %v", err)
@@ -53,7 +53,7 @@ func TestListAtUntypedFallback(t *testing.T) {
 		<-done
 	}()
 
-	inChans["data"] <- runtime.OrderedMsg{Msg: messages.NewListMsg([]messages.Msg{messages.NewStringMsg("a"), messages.NewIntMsg(2)})}
+	inChans["items"] <- runtime.OrderedMsg{Msg: messages.NewListMsg([]messages.Msg{messages.NewStringMsg("a"), messages.NewIntMsg(2)})}
 	inChans["idx"] <- runtime.OrderedMsg{Msg: messages.NewIntMsg(1)}
 
 	select {
@@ -70,7 +70,7 @@ func TestListAtUntypedFallback(t *testing.T) {
 func TestListAtOutOfBounds(t *testing.T) {
 	t.Parallel()
 
-	io, inChans, outChans := newIO([]string{"data", "idx"}, []string{"res", "err"})
+	io, inChans, outChans := newIO([]string{"items", "idx"}, []string{"res", "err"})
 	handler, err := (listAt{}).Create(io, nil)
 	if err != nil {
 		t.Fatalf("Create returned error: %v", err)
@@ -82,7 +82,7 @@ func TestListAtOutOfBounds(t *testing.T) {
 		<-done
 	}()
 
-	inChans["data"] <- runtime.OrderedMsg{Msg: messages.NewListStringMsg([]string{"x"})}
+	inChans["items"] <- runtime.OrderedMsg{Msg: messages.NewListStringMsg([]string{"x"})}
 	inChans["idx"] <- runtime.OrderedMsg{Msg: messages.NewIntMsg(5)}
 
 	select {
@@ -103,7 +103,7 @@ func TestListAtOutOfBounds(t *testing.T) {
 
 // BenchmarkListAtTypedInt measures typed int-list access throughput in list_at.
 func BenchmarkListAtTypedInt(b *testing.B) {
-	io, inChans, outChans := newIO([]string{"data", "idx"}, []string{"res", "err"})
+	io, inChans, outChans := newIO([]string{"items", "idx"}, []string{"res", "err"})
 	handler, err := (listAt{}).Create(io, nil)
 	if err != nil {
 		b.Fatalf("Create returned error: %v", err)
@@ -118,7 +118,7 @@ func BenchmarkListAtTypedInt(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		inChans["data"] <- runtime.OrderedMsg{Msg: listMsg}
+		inChans["items"] <- runtime.OrderedMsg{Msg: listMsg}
 		inChans["idx"] <- runtime.OrderedMsg{Msg: idxMsg}
 		<-outChans["res"]
 	}

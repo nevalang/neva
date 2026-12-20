@@ -18,7 +18,7 @@ def Main(start any) (stop any) {
 		'Hello, bytes!' -> from_string,
 		'bytes_roundtrip.txt' -> write_all:path,
 	]
-	from_string:res -> write_all:data
+	from_string:res -> write_all:content
 	write_all:res -> 'bytes_roundtrip.txt' -> read_all:path
 	read_all:res -> from_bytes -> println
 	println:res -> :stop

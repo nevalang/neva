@@ -11,7 +11,7 @@ import (
 func TestListPrependTypedInt(t *testing.T) {
 	t.Parallel()
 
-	io, inChans, outChans := newIO([]string{"data", "lst"}, []string{"res"})
+	io, inChans, outChans := newIO([]string{"data", "items"}, []string{"res"})
 	handler, err := (listPrepend{}).Create(io, nil)
 	if err != nil {
 		t.Fatalf("Create returned error: %v", err)
@@ -24,7 +24,7 @@ func TestListPrependTypedInt(t *testing.T) {
 	}()
 
 	inChans["data"] <- runtime.OrderedMsg{Msg: messages.NewIntMsg(1)}
-	inChans["lst"] <- runtime.OrderedMsg{Msg: messages.NewListIntMsg([]int64{2, 3})}
+	inChans["items"] <- runtime.OrderedMsg{Msg: messages.NewListIntMsg([]int64{2, 3})}
 
 	select {
 	case got := <-outChans["res"]:

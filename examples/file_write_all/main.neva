@@ -15,7 +15,7 @@ def Main(start any) (stop any) {
 		'file_writer_example.txt' -> write_all:path,
 		'Hello, io.WriteAll!' -> from_string,
 	]
-	from_string:res -> write_all:data
+	from_string:res -> write_all:content
 	write_all:err -> println
 	[
 		write_all:res,
