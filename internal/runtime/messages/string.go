@@ -48,19 +48,14 @@ func StringConcat(left, right Msg) StringMsg { return NewStringMsg(left.Str() + 
 // StringIsGreater reports whether left is lexicographically greater than right.
 func StringIsGreater(left, right Msg) BoolMsg { return NewBoolMsg(left.Str() > right.Str()) }
 
+// StringIsGreaterOrEqual reports whether left is lexicographically greater than or equal to right.
+func StringIsGreaterOrEqual(left, right Msg) BoolMsg { return NewBoolMsg(left.Str() >= right.Str()) }
+
 // StringIsLesser reports whether left is lexicographically less than right.
 func StringIsLesser(left, right Msg) BoolMsg { return NewBoolMsg(left.Str() < right.Str()) }
 
-// StringAt returns the rune at index. Negative indexes count from the end.
-// The boolean is false when index is outside the string bounds.
-func StringAt(value Msg, index int64) (StringMsg, bool) {
-	runes := []rune(value.Str())
-	item, found := listAt(runes, index)
-	if !found {
-		return StringMsg{}, false
-	}
-	return NewStringMsg(string(item)), true
-}
+// StringIsLesserOrEqual reports whether left is lexicographically less than or equal to right.
+func StringIsLesserOrEqual(left, right Msg) BoolMsg { return NewBoolMsg(left.Str() <= right.Str()) }
 
 // StringSlice returns the normalized rune-indexed range of value.
 func StringSlice(value Msg, from, to int64) StringMsg {

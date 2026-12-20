@@ -41,11 +41,15 @@ func NewRegistry() map[string]runtime.FuncCreator {
 		"int_is_lesser":          intIsLesser{},
 		"int_is_lesser_or_equal": intIsLesserOrEqual{},
 
-		"string_is_greater": strIsGreater{},
-		"string_is_lesser":  strIsLesser{},
+		"string_is_greater":          strIsGreater{},
+		"string_is_greater_or_equal": strIsGreaterOrEqual{},
+		"string_is_lesser":           strIsLesser{},
+		"string_is_lesser_or_equal":  strIsLesserOrEqual{},
 
-		"float_is_greater": floatIsGreater{},
-		"float_is_lesser":  floatIsLesser{},
+		"float_is_greater":          floatIsGreater{},
+		"float_is_greater_or_equal": floatIsGreaterOrEqual{},
+		"float_is_lesser":           floatIsLesser{},
+		"float_is_lesser_or_equal":  floatIsLesserOrEqual{},
 
 		"array_port_to_stream": arrayPortToStream{},
 		"array_port_to_list":   arrayPortToList{},
@@ -89,6 +93,8 @@ func NewRegistry() map[string]runtime.FuncCreator {
 
 		"int_inc":                   intInc{},
 		"int_dec":                   intDec{},
+		"float_inc":                 floatInc{},
+		"float_dec":                 floatDec{},
 		"int_neg":                   intNeg{},
 		"float_neg":                 floatNeg{},
 		"int_from_float":            intFromFloat{},
@@ -118,7 +124,6 @@ func NewRegistry() map[string]runtime.FuncCreator {
 		"time_delay": timeDelay{},
 		"time_after": timeAfter{},
 
-		"string_at":        stringAt{},
 		"string_slice":     stringSlice{},
 		"strings_join":     stringJoin{},
 		"strings_split":    stringsSplit{},
@@ -177,7 +182,6 @@ func NewRegistry() map[string]runtime.FuncCreator {
 
 		"wait_group": waitGroup{},
 
-		// "state":       state{},
 		"accumulator": accumulator{},
 		"errors_new":  errorsNew{},
 

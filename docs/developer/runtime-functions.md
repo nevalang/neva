@@ -21,7 +21,9 @@ adapters, aliases, or duplicate paths solely to postpone that work.
 2. State why a Neva composition is insufficient: required primitive semantics,
    unavailable state, or a measured hot-path requirement are valid reasons.
 3. Keep the public component signature in `std/`, its `#extern` name, and the
-   entry in `internal/runtime/funcs/registry.go` synchronized.
+   entry in `internal/runtime/funcs/registry.go` synchronized. Every overload
+   needs its own entry. `internal/runtime/funcs/registry_test.go` fails when a
+   std `#extern` has no entry or an entry has no std `#extern`.
 
 ## Execution Contract
 
