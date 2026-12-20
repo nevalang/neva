@@ -85,8 +85,8 @@ pub def Stderr(sig any) (res File)
 // @inport file Receives the open handle read to completion.
 //
 // @outport res Sends the bytes read from the handle.
-// @outport handle Sends the same still-open handle for a subsequent operation.
-// @outport err Sends a read error instead of `res` when reading fails.
+// @outport handle Sends the same still-open handle after reading succeeds.
+// @outport err Sends a read error instead of `res` and `handle` when reading fails.
 #extern(file_read_all)
 pub def ReadAllFile(file File) (res bytes, handle File, err error)
 

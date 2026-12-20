@@ -304,14 +304,15 @@ func TestFileReadAllHandleReportsNonIntHandle(t *testing.T) {
 	assertNoOutput(t, outChans, "handle")
 }
 
-func TestFileReadAllHandlePassesHandleOnReadError(t *testing.T) {
+// TestFileReadAllHandleSendsOnlyErrorOnReadError checks that a failed read
+// sends neither the bytes nor the handle.
+func TestFileReadAllHandleSendsOnlyErrorOnReadError(t *testing.T) {
 	t.Parallel()
 
 	store := runtime.NewFileHandles()
 	handleID := addClosedTempFile(t, store)
 	_, _, outChans := newIO(nil, []string{"res", "handle", "err"})
 
-	// A read error must still expose the handle so user code can close it.
 	ok := fileReadAllHandle{handles: store}.handleFileMessage(
 		context.Background(),
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)},
@@ -323,8 +324,9 @@ func TestFileReadAllHandlePassesHandleOnReadError(t *testing.T) {
 		t.Fatal("handleFileMessage() returned false")
 	}
 
-	assertOutputEquals(t, outChans, "handle", messages.NewIntMsg(handleID), nil)
 	assertRuntimeErrorOutput(t, outChans)
+	assertNoOutput(t, outChans, "res")
+	assertNoOutput(t, outChans, "handle")
 }
 
 func TestFileWriteAllHandleReportsUnknownHandle(t *testing.T) {
@@ -403,14 +405,15 @@ func TestFileWriteAllHandleWritesDataAndKeepsHandleOpen(t *testing.T) {
 	}
 }
 
-func TestFileWriteAllHandlePassesHandleOnWriteError(t *testing.T) {
+// TestFileWriteAllHandleSendsOnlyErrorOnWriteError checks that a failed
+// write does not send the handle on `res`.
+func TestFileWriteAllHandleSendsOnlyErrorOnWriteError(t *testing.T) {
 	t.Parallel()
 
 	store := runtime.NewFileHandles()
 	handleID := addClosedTempFile(t, store)
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	// A write error must still expose the handle so user code can close it.
 	ok := fileWriteAllHandle{handles: store}.handleFileMessage(
 		context.Background(),
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)},
@@ -422,8 +425,8 @@ func TestFileWriteAllHandlePassesHandleOnWriteError(t *testing.T) {
 		t.Fatal("handleFileMessage() returned false")
 	}
 
-	assertOutputEquals(t, outChans, "res", messages.NewIntMsg(handleID), nil)
 	assertRuntimeErrorOutput(t, outChans)
+	assertNoOutput(t, outChans, "res")
 }
 
 func TestStoreAndSendFileHandleCleansUpWhenContextIsCanceled(t *testing.T) {
