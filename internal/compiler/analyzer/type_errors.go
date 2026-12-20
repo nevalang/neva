@@ -200,7 +200,7 @@ func typeMismatchError(err error, ctx *mismatchContext) *compiler.Error {
 		Meta: &meta,
 		Message: fmt.Sprintf(
 			"%#q (%#q) can't be %s %#q (%#q)",
-			ctx.from, typeText(&ctx.fromType), verb, ctx.to, typeText(&ctx.toType),
+			ctx.from, ctx.fromType.String(), verb, ctx.to, ctx.toType.String(),
 		),
 	}
 
@@ -440,4 +440,12 @@ func nodeTypeArgsCountError(
 		},
 		Meta: &meta,
 	}
+}
+
+// exprString renders a type, where nil stands for "no type", i.e. any.
+func exprString(expr *ts.Expr) string {
+	if expr == nil {
+		return "any"
+	}
+	return expr.String()
 }

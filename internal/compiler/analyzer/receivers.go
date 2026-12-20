@@ -167,8 +167,8 @@ func (a Analyzer) analyzePortAddrReceiver(
 		if err := a.resolver.IsSubtypeOf(*resolvedSenderType, typeExpr, scope); err != nil {
 			return typeMismatchError(err, &mismatchContext{
 				meta:     firstMeta(analyzedSenders[senderIndex].Meta, portAddr.Meta),
-				from:     senderText(&analyzedSenders[senderIndex]),
-				to:       portAddrText(&resolvedPortAddr),
+				from:     analyzedSenders[senderIndex].String(),
+				to:       resolvedPortAddr.String(),
 				fromType: *resolvedSenderType,
 				toType:   typeExpr,
 			})
@@ -301,17 +301,17 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 
 		if err := a.resolver.IsSubtypeOf(*resolvedSenderType, chainHeadType, scope); err != nil {
 			// The head may omit its port name; show the port the sender is sent to.
-			headText := senderText(&chainHeadSender)
+			headText := chainHeadSender.String()
 			if chainHeadSender.PortAddr != nil {
 				resolvedHead, _, _, headErr := a.getNodeInportType(*chainHeadSender.PortAddr, nodes, nodesIfaces, scope)
 				if headErr == nil {
-					headText = portAddrText(&resolvedHead)
+					headText = resolvedHead.String()
 				}
 			}
 
 			return src.Connection{}, typeMismatchError(err, &mismatchContext{
 				meta:     firstMeta(analyzedSenders[senderIndex].Meta, chainedConn.Meta),
-				from:     senderText(&analyzedSenders[senderIndex]),
+				from:     analyzedSenders[senderIndex].String(),
 				to:       headText,
 				fromType: *resolvedSenderType,
 				toType:   chainHeadType,
@@ -385,9 +385,9 @@ func (a Analyzer) getReceiverPortType(
 ) (src.PortAddr, ts.Expr, bool, *compiler.Error) {
 	if receiverSide.Node == "in" {
 		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("inport %#q can't be a receiver", portAddrText(&receiverSide)),
+			Message: fmt.Sprintf("inport %#q can't be a receiver", receiverSide.String()),
 			Note:    selfPortDirectionNote + "an inport can only be a sender.",
-			Help:    []string{fmt.Sprintf("send from it instead: `%s -> ...`", portAddrText(&receiverSide))},
+			Help:    []string{fmt.Sprintf("send from it instead: `%s -> ...`", receiverSide.String())},
 			Meta:    &receiverSide.Meta,
 		}
 	}

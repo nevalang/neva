@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/nevalang/neva/pkg/core"
@@ -350,9 +351,16 @@ type ConstValue struct {
 	Meta    core.Meta       `json:"meta"`
 }
 
+// String prints a value in constant declarations and composite literals.
 func (c ConstValue) String() string {
 	if c.Ref != nil {
 		return c.Ref.String()
+	}
+	if c.Message == nil {
+		return "missing value"
+	}
+	if c.Message.Meta.Text != "" {
+		return c.Message.Meta.Text
 	}
 	return c.Message.String()
 }
@@ -376,41 +384,53 @@ type UnionLiteral struct {
 	Meta      core.Meta      `json:"meta"`
 }
 
+// String prints a literal in Neva source syntax.
 func (m MsgLiteral) String() string {
 	switch {
 	case m.Bool != nil:
-		//nolint:perfsprint // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		return fmt.Sprintf("%v", *m.Bool)
+		return strconv.FormatBool(*m.Bool)
 	case m.Int != nil:
-		//nolint:perfsprint // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		return fmt.Sprintf("%v", *m.Int)
+		return strconv.Itoa(*m.Int)
 	case m.Float != nil:
-		return fmt.Sprintf("%v", *m.Float)
+		text := strconv.FormatFloat(*m.Float, 'f', -1, 64)
+		if !strings.Contains(text, ".") {
+			text += ".0"
+		}
+		return text
 	case m.Str != nil:
-		return fmt.Sprintf("%q", *m.Str)
-	case len(m.List) != 0:
-		//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		var s strings.Builder
-		s.WriteString("[")
-		//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		for i, item := range m.List {
-			s.WriteString(item.String())
-			if i != len(m.List)-1 {
-				s.WriteString(", ")
-			}
+		return "'" + strings.ReplaceAll(*m.Str, "\n", "\\n") + "'"
+	case m.List != nil:
+		items := make([]string, len(m.List))
+		for i := range m.List {
+			items[i] = m.List[i].String()
 		}
-		return s.String() + "]"
-	case len(m.DictOrStruct) != 0:
-		//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		var s strings.Builder
-		s.WriteString("{")
-		//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		for key, value := range m.DictOrStruct {
-			fmt.Fprintf(&s, "%q: %v", key, value.String())
+		return "[" + strings.Join(items, ", ") + "]"
+	case m.DictOrStruct != nil:
+		if len(m.DictOrStruct) == 0 {
+			return "{}"
 		}
-		return s.String() + "}"
+		fields := make([]string, 0, len(m.DictOrStruct))
+		for _, key := range slices.Sorted(maps.Keys(m.DictOrStruct)) {
+			fields = append(fields, key+": "+m.DictOrStruct[key].String())
+		}
+		return "{ " + strings.Join(fields, ", ") + " }"
+	case m.Union != nil:
+		return m.Union.String()
 	}
 	return "message"
+}
+
+// String prints a union tag and its optional payload in Neva source syntax.
+func (u UnionLiteral) String() string {
+	text := u.EntityRef.String()
+	if len(u.TypeArgs) > 0 {
+		text += u.TypeArgs.String()
+	}
+	text += "::" + u.Tag
+	if u.Data != nil {
+		text += "(" + u.Data.String() + ")"
+	}
+	return text
 }
 
 type IO struct {
@@ -445,23 +465,23 @@ type ConnectionSender struct {
 	Meta           core.Meta `json:"meta"`
 }
 
+// String prints the form of a sender used inside a Neva network.
 func (s ConnectionSender) String() string {
-	var selectorsString strings.Builder
-	if len(s.StructSelector) != 0 {
-		for _, selector := range s.StructSelector {
-			selectorsString.WriteString("." + selector)
-		}
-	}
-
-	var result string
+	var result strings.Builder
 	switch {
 	case s.Const != nil:
-		result = s.Const.Value.String()
+		if s.Const.Value.Ref != nil {
+			result.WriteByte('$')
+		}
+		result.WriteString(s.Const.Value.String())
 	case s.PortAddr != nil:
-		result = s.PortAddr.String()
+		result.WriteString(s.PortAddr.String())
 	}
-
-	return result + selectorsString.String()
+	for _, selector := range s.StructSelector {
+		result.WriteByte('.')
+		result.WriteString(selector)
+	}
+	return result.String()
 }
 
 type PortAddr struct {
@@ -481,32 +501,29 @@ func IsArrayBypassPortAddr(addr *PortAddr) bool {
 	return addr != nil && IsArrayBypassIdx(addr.Idx)
 }
 
+// String prints an address as written in a Neva network.
 func (p PortAddr) String() string {
-	hasNode := p.Node != ""
-	hasPort := p.Port != ""
-	hasIdx := p.Idx != nil
-	idxString := ""
-	if hasIdx {
+	var text strings.Builder
+	if p.Node != "in" && p.Node != "out" {
+		text.WriteString(p.Node)
+	}
+	if p.Port != "" {
+		text.WriteByte(':')
+		text.WriteString(p.Port)
+	}
+	if p.Idx != nil {
+		text.WriteByte('[')
 		if IsArrayBypassIdx(p.Idx) {
-			idxString = "*"
+			text.WriteByte('*')
 		} else {
-			//nolint:perfsprint // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			idxString = fmt.Sprintf("%v", *p.Idx)
+			text.WriteString(strconv.Itoa(int(*p.Idx)))
 		}
+		text.WriteByte(']')
 	}
-
-	switch {
-	case hasNode && hasPort && hasIdx:
-		return fmt.Sprintf("%v:%v[%v]", p.Node, p.Port, idxString)
-	case hasNode && hasPort:
-		return fmt.Sprintf("%v:%v", p.Node, p.Port)
-	case hasNode && hasIdx:
-		return fmt.Sprintf("%v[%v]", p.Node, idxString)
-	case hasNode:
-		return p.Node
+	if text.Len() == 0 {
+		return "invalid port addr"
 	}
-
-	return "invalid port addr"
+	return text.String()
 }
 
 // InteropableComponent describes a component that can be exported to go.

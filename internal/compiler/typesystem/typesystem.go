@@ -47,7 +47,7 @@ type Expr struct {
 	Meta core.Meta `json:"meta"` // This field must be ignored by the typesystem and only used outside
 }
 
-// String formats expression in a TS manner.
+// String formats a type expression in Neva source syntax.
 func (expr Expr) String() string {
 	if expr.Inst == nil && expr.Lit == nil {
 		return "empty"
@@ -88,10 +88,8 @@ func (expr *Expr) stringUnionLit() string {
 		}
 
 		tagExpr := expr.Lit.Union[tag]
-		if tagExpr == nil || tagExpr.Inst != nil && tagExpr.Inst.Ref.Name == tag {
-			str.WriteString(tag)
-		} else {
-			str.WriteString(tag)
+		str.WriteString(tag)
+		if tagExpr != nil {
 			str.WriteString(" ")
 			str.WriteString(tagExpr.String())
 		}
@@ -111,7 +109,7 @@ func (expr *Expr) stringUnionLit() string {
 func (expr *Expr) stringStructLit() string {
 	var str strings.Builder
 
-	str.WriteString("{")
+	str.WriteString("struct {")
 	fields := sortedKeysFromStruct(expr.Lit.Struct)
 	for i, fieldName := range fields {
 		str.WriteString(" ")

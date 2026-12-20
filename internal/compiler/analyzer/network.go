@@ -360,8 +360,8 @@ func (a Analyzer) analyzeArrayBypassConnection(
 	); err != nil {
 		return typeMismatchError(err, &mismatchContext{
 			meta:     firstMeta(senderPort.Meta, connMeta),
-			from:     portAddrText(&senderPort),
-			to:       portAddrText(&receiverPort),
+			from:     senderPort.String(),
+			to:       receiverPort.String(),
 			fromType: senderType,
 			toType:   receiverType,
 		})
@@ -611,9 +611,9 @@ func checkSlotHoles(
 		port := src.PortAddr{Node: nodeName, Port: portName}
 		holeAddr := port
 		holeAddr.Idx = &hole
-		help := fmt.Sprintf("connect it: `... -> %s`", portAddrText(&holeAddr))
+		help := fmt.Sprintf("connect it: `... -> %s`", holeAddr.String())
 		if asSender {
-			help = fmt.Sprintf("connect it: `%s -> ...`", portAddrText(&holeAddr))
+			help = fmt.Sprintf("connect it: `%s -> ...`", holeAddr.String())
 		}
 		nextMeta := slotsMeta[portName][next]
 		return &compiler.Error{
@@ -670,7 +670,7 @@ func notArrayBypassPortError(addr *src.PortAddr, asSender bool) *compiler.Error 
 	return &compiler.Error{
 		Message: describePort(&withoutIdx, asSender) + " is not an array port and can't be used with `[*]`",
 		Note:    "Array-bypass `[*]` connects slots, so both of its ports must be array ports.",
-		Help:    []string{fmt.Sprintf("remove `[*]`: %#q", portAddrText(&withoutIdx))},
+		Help:    []string{fmt.Sprintf("remove `[*]`: %#q", withoutIdx.String())},
 		Meta:    &addr.Meta,
 	}
 }
@@ -881,9 +881,9 @@ func (a Analyzer) getPortSenderType(
 ) (src.PortAddr, ts.Expr, bool, *compiler.Error) {
 	if senderSidePortAddr.Node == "out" {
 		return src.PortAddr{}, ts.Expr{}, false, &compiler.Error{
-			Message: fmt.Sprintf("outport %#q can't be a sender", portAddrText(&senderSidePortAddr)),
+			Message: fmt.Sprintf("outport %#q can't be a sender", senderSidePortAddr.String()),
 			Note:    selfPortDirectionNote + "an outport can only be a receiver.",
-			Help:    []string{fmt.Sprintf("send to it instead: `... -> %s`", portAddrText(&senderSidePortAddr))},
+			Help:    []string{fmt.Sprintf("send to it instead: `... -> %s`", senderSidePortAddr.String())},
 			Meta:    &senderSidePortAddr.Meta,
 		}
 	}
@@ -1071,7 +1071,7 @@ func (a Analyzer) getSelectorsSenderType(
 	curField := selectors[0]
 	if senderType.Lit == nil || senderType.Lit.Struct == nil {
 		return ts.Expr{}, &compiler.Error{
-			Message: fmt.Sprintf("can't select field %#q: type %#q is not a struct", curField, typeText(&senderType)),
+			Message: fmt.Sprintf("can't select field %#q: type %#q is not a struct", curField, senderType.String()),
 			Note:    "A field selector reads a field of a struct, so the value before it must be a struct.",
 			Meta:    selectorMeta,
 		}
@@ -1080,7 +1080,7 @@ func (a Analyzer) getSelectorsSenderType(
 	fieldType, ok := senderType.Lit.Struct[curField]
 	if !ok {
 		result := &compiler.Error{
-			Message: fmt.Sprintf("type %#q has no field %#q", typeText(&senderType), curField),
+			Message: fmt.Sprintf("type %#q has no field %#q", senderType.String(), curField),
 			Meta:    selectorMeta,
 		}
 		result.Help = similarOrListHelp("field", curField, slices.Sorted(maps.Keys(senderType.Lit.Struct)))

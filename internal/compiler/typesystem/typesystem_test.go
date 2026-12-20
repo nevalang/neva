@@ -191,7 +191,7 @@ func TestExpr_String(t *testing.T) {
 					Struct: map[string]ts.Expr{},
 				},
 			},
-			want: "{}",
+			want: "struct {}",
 		},
 		{
 			name: "lit_expr_struct_with_one_field",
@@ -206,7 +206,7 @@ func TestExpr_String(t *testing.T) {
 					},
 				},
 			},
-			want: "{ name string }",
+			want: "struct { name string }",
 		},
 		// union (tag-only)
 		{
@@ -227,7 +227,7 @@ func TestExpr_String(t *testing.T) {
 					},
 				},
 			},
-			want: "union { int }",
+			want: "union { int int }",
 		},
 		{
 			name: "lit expr union with two els",
@@ -239,7 +239,7 @@ func TestExpr_String(t *testing.T) {
 					},
 				},
 			},
-			want: "union { int, string }",
+			want: "union { int int, string string }",
 		},
 		// unions (tag-and-value)
 		{
