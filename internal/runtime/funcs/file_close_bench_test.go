@@ -26,7 +26,7 @@ func BenchmarkFileCloseHandle(b *testing.B) {
 		msg := runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)}
 		b.StartTimer()
 
-		if !(fileClose{handles: store}).handleFileMessage(context.Background(), msg, resOut, errOut) {
+		if !(fileClose{}).handleFileMessage(context.Background(), store, msg, resOut, errOut) {
 			b.Fatal("handleFileMessage() returned false")
 		}
 		assertBenchmarkOutput(b, outChans, "res")
