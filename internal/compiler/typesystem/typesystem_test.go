@@ -223,23 +223,23 @@ func TestExpr_String(t *testing.T) {
 			expr: ts.Expr{
 				Lit: &ts.LitExpr{
 					Union: map[string]*ts.Expr{
-						"int": {Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "int"}}},
+						"Int": nil,
 					},
 				},
 			},
-			want: "union { int }",
+			want: "union { Int }",
 		},
 		{
 			name: "lit expr union with two els",
 			expr: ts.Expr{
 				Lit: &ts.LitExpr{
 					Union: map[string]*ts.Expr{
-						"int":    {Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "int"}}},
-						"string": {Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "string"}}},
+						"Int": nil,
+						"Str": nil,
 					},
 				},
 			},
-			want: "union { int, string }",
+			want: "union { Int, Str }",
 		},
 		// unions (tag-and-value)
 		{
@@ -272,6 +272,109 @@ func TestExpr_String(t *testing.T) {
 			require.Equal(
 				t, tt.want, tt.expr.String(),
 			)
+		})
+	}
+}
+
+// TestExpr_Equal checks structural equality of type expressions, including the
+// cases where String prints two different types alike.
+func TestExpr_Equal(t *testing.T) {
+	t.Parallel()
+
+	ref := func(pkg, name string, line int) ts.Expr {
+		return ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{
+			Pkg:  pkg,
+			Name: name,
+			Meta: core.Meta{Start: core.Position{Line: line}},
+		}}}
+	}
+	intAlias := ref("", "Int", 1)
+	intType := h.Inst("int")
+	floatType := h.Inst("float")
+
+	tests := []struct {
+		name string
+		a, b ts.Expr
+		want bool
+	}{
+		{
+			name: "tag-only union member differs from payload spelled like the tag",
+			a:    h.Union(map[string]*ts.Expr{"Int": nil}),
+			b:    h.Union(map[string]*ts.Expr{"Int": &intAlias}),
+			want: false,
+		},
+		{
+			name: "tag-only union members",
+			a:    h.Union(map[string]*ts.Expr{"Int": nil, "Str": nil}),
+			b:    h.Union(map[string]*ts.Expr{"Str": nil, "Int": nil}),
+			want: true,
+		},
+		{
+			name: "union payload types differ",
+			a:    h.Union(map[string]*ts.Expr{"Num": &intType}),
+			b:    h.Union(map[string]*ts.Expr{"Num": &floatType}),
+			want: false,
+		},
+		{
+			name: "struct fields written in different order",
+			a:    h.Struct(map[string]ts.Expr{"name": h.Inst("string"), "age": h.Inst("int")}),
+			b:    h.Struct(map[string]ts.Expr{"age": h.Inst("int"), "name": h.Inst("string")}),
+			want: true,
+		},
+		{
+			name: "struct field types differ",
+			a:    h.Struct(map[string]ts.Expr{"age": h.Inst("int")}),
+			b:    h.Struct(map[string]ts.Expr{"age": h.Inst("float")}),
+			want: false,
+		},
+		{
+			name: "struct with an extra field",
+			a:    h.Struct(map[string]ts.Expr{"age": h.Inst("int")}),
+			b:    h.Struct(map[string]ts.Expr{"age": h.Inst("int"), "name": h.Inst("string")}),
+			want: false,
+		},
+		{
+			name: "same name from different packages",
+			a:    ref("a", "User", 1),
+			b:    ref("b", "User", 1),
+			want: false,
+		},
+		{
+			name: "source positions are ignored",
+			a:    ref("a", "User", 1),
+			b:    ref("a", "User", 7),
+			want: true,
+		},
+		{
+			name: "type arguments compared recursively",
+			a:    h.Inst("list", h.Inst("list", h.Inst("int"))),
+			b:    h.Inst("list", h.Inst("list", h.Inst("float"))),
+			want: false,
+		},
+		{
+			name: "missing and empty argument lists",
+			a:    ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "int"}}},
+			b:    h.Inst("int"),
+			want: true,
+		},
+		{
+			name: "instantiation differs from literal",
+			a:    h.Inst("int"),
+			b:    h.Struct(nil),
+			want: false,
+		},
+		{
+			name: "empty struct differs from empty union",
+			a:    h.Struct(nil),
+			b:    h.Union(nil),
+			want: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			require.Equal(t, tt.want, tt.a.Equal(tt.b))
+			require.Equal(t, tt.want, tt.b.Equal(tt.a))
 		})
 	}
 }

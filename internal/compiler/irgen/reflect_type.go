@@ -3,7 +3,10 @@ package irgen
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
+	"strings"
 
 	"github.com/nevalang/neva/internal/compiler/ir"
 	ts "github.com/nevalang/neva/internal/compiler/typesystem"
@@ -217,33 +220,155 @@ func lookupNamedType(expr ts.Expr, scope src.Scope) (namedType, bool, error) {
 		return namedType{}, false, fmt.Errorf("type parameter %s is not instantiated", expr.Inst.Ref.Name)
 	}
 
-	if expr.Meta.Location != (core.Location{}) {
-		scope = scope.Relocate(expr.Meta.Location)
-	}
-	entity, location, err := scope.Entity(expr.Inst.Ref)
+	scope = relocateScopeToExpr(expr, scope)
+	def, location, err := lookupTypeDef(*expr.Inst, scope)
 	if err != nil {
-		return namedType{}, false, fmt.Errorf("type %s: %w", expr.Inst.Ref.String(), err)
+		return namedType{}, false, err
 	}
-	if entity.Kind != src.TypeEntity {
-		return namedType{}, false, fmt.Errorf("%s is not a type", expr.Inst.Ref.String())
-	}
-	if entity.Type.BodyExpr == nil {
+	if def.BodyExpr == nil {
 		return namedType{}, false, fmt.Errorf("type %s has no structural description", expr.Inst.Ref.String())
 	}
-	if len(entity.Type.Params) != len(expr.Inst.Args) {
+	if len(def.Params) != len(expr.Inst.Args) {
 		return namedType{}, false, fmt.Errorf(
 			"type %s needs %d type arguments, got %d",
 			expr.Inst.Ref.String(),
-			len(entity.Type.Params),
+			len(def.Params),
 			len(expr.Inst.Args),
 		)
 	}
 
+	// Build a canonical key for this instantiated named type so
+	// reflectTypeMessageBuilder.named can deduplicate repeated and recursive
+	// references. Each type name in the expression and its arguments is
+	// resolved to its declaration's module and package rather than its local
+	// spelling, so identically named types from different packages stay distinct
+	// and different import aliases for the same type share one node.
+	key, err := typeIdentityKey(expr, scope)
+	if err != nil {
+		return namedType{}, false, err
+	}
+
 	return namedType{
-		def:   entity.Type,
+		def:   def,
 		scope: scope.Relocate(location),
-		key:   fmt.Sprintf("%v.%s%s", location, expr.Inst.Ref.Name, typeArgsString(expr.Inst.Args)),
+		key:   key,
 	}, true, nil
+}
+
+// relocateScopeToExpr returns a scope at expr's source location when expr
+// carries one, and falls back to fallbackScope otherwise.
+//
+// Instantiation can embed type expressions written in different packages into
+// one type, so an expression with its own location must be resolved there.
+// Resolved expressions built by the typesystem (structs, unions, base types)
+// and synthetic expressions in tests legitimately have a zero Location and
+// keep fallbackScope.
+//
+//nolint:gocritic // Type expressions and scopes are passed by value across IR lowering.
+func relocateScopeToExpr(expr ts.Expr, fallbackScope src.Scope) src.Scope {
+	if expr.Meta.Location != (core.Location{}) {
+		return fallbackScope.Relocate(expr.Meta.Location)
+	}
+	return fallbackScope
+}
+
+// lookupTypeDef resolves expr to its type definition and declaration location.
+// It uses scope.Entity instead of scope.GetType because GetType returns the
+// abstract ts.Scope interface without exposing core.Location and does not
+// check that the resolved entity is a type.
+//
+//nolint:gocritic // Type expressions and scopes are passed by value across IR lowering.
+func lookupTypeDef(expr ts.InstExpr, scope src.Scope) (ts.Def, core.Location, error) {
+	entity, location, err := scope.Entity(expr.Ref)
+	if err != nil {
+		return ts.Def{}, core.Location{}, fmt.Errorf("type %s: %w", expr.Ref.String(), err)
+	}
+	if entity.Kind != src.TypeEntity {
+		return ts.Def{}, core.Location{}, fmt.Errorf("%s is not a type", expr.Ref.String())
+	}
+	return entity.Type, location, nil
+}
+
+// typeIdentityKey identifies the type that expr, written in scope, denotes.
+// Each reference becomes the module, package and name of the declaration it
+// resolves to, so one spelling in two packages gets two keys and two spellings
+// of one declaration, such as different import aliases, get one key.
+//
+//nolint:gocritic // Type expressions and scopes are passed by value across IR lowering.
+func typeIdentityKey(expr ts.Expr, scope src.Scope) (string, error) {
+	if expr.Lit != nil {
+		return literalIdentityKey(*expr.Lit, scope)
+	}
+	if expr.Inst == nil {
+		return "", errors.New("empty type expression")
+	}
+
+	ref := expr.Inst.Ref
+	scope = relocateScopeToExpr(expr, scope)
+	var key string
+	switch {
+	case ts.IsTypeParamRef(ref):
+		return "", fmt.Errorf("type parameter %s is not instantiated", ref.Name)
+	case ref.Pkg == "" && isReflectBuiltin(ref.Name):
+		key = ref.Name
+	default:
+		_, location, err := lookupTypeDef(*expr.Inst, scope)
+		if err != nil {
+			return "", err
+		}
+		key = fmt.Sprintf("%s/%s.%s", location.ModRef, location.Package, ref.Name)
+	}
+	if len(expr.Inst.Args) == 0 {
+		return key, nil
+	}
+
+	args := make([]string, 0, len(expr.Inst.Args))
+	for _, arg := range expr.Inst.Args {
+		argKey, err := typeIdentityKey(arg, scope)
+		if err != nil {
+			return "", err
+		}
+		args = append(args, argKey)
+	}
+	return key + "<" + strings.Join(args, ",") + ">", nil
+}
+
+// literalIdentityKey is typeIdentityKey for struct and union literals. Fields
+// and tags are sorted, so the order they are written in does not matter.
+//
+//nolint:gocritic // Type expressions and scopes are passed by value across IR lowering.
+func literalIdentityKey(lit ts.LitExpr, scope src.Scope) (string, error) {
+	var (
+		kind  string
+		parts []string
+	)
+	switch lit.Type() {
+	case ts.StructLitType:
+		kind = "struct"
+		for _, name := range slices.Sorted(maps.Keys(lit.Struct)) {
+			fieldKey, err := typeIdentityKey(lit.Struct[name], scope)
+			if err != nil {
+				return "", err
+			}
+			parts = append(parts, name+":"+fieldKey)
+		}
+	case ts.UnionLitType:
+		kind = "union"
+		for _, tag := range slices.Sorted(maps.Keys(lit.Union)) {
+			if lit.Union[tag] == nil {
+				parts = append(parts, tag)
+				continue
+			}
+			payloadKey, err := typeIdentityKey(*lit.Union[tag], scope)
+			if err != nil {
+				return "", err
+			}
+			parts = append(parts, tag+":"+payloadKey)
+		}
+	case ts.EmptyLitType:
+		return "", errors.New("empty type literal")
+	}
+	return kind + "{" + strings.Join(parts, ",") + "}", nil
 }
 
 // instantiateDef returns a generic definition's body with its parameters
@@ -253,13 +378,6 @@ func lookupNamedType(expr ts.Expr, scope src.Scope) (namedType, bool, error) {
 func instantiateDef(def ts.Def, args []ts.Expr) ts.Expr {
 	body := ts.ReferTypeParams(*def.BodyExpr, def.Params)
 	return ts.InstantiateTypeParams(body, typeArgsByParam(def.Params, args))
-}
-
-func typeArgsString(args []ts.Expr) string {
-	if len(args) == 0 {
-		return ""
-	}
-	return ts.Expr{Inst: &ts.InstExpr{Args: args}}.String()
 }
 
 func reflectTypeVariant(tag string, data *ir.Message) ir.Message {
