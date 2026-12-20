@@ -1,0 +1,22 @@
+// A Field node without `#bind` has no path to read,
+// so the compiler must reject it instead of crashing at run time.
+import {
+	fmt
+}
+
+type Point struct {
+	x int
+}
+
+const point Point = { x: 1 }
+
+def Main(start any) (stop any) {
+	field Field<int>
+	println fmt.Println<int>
+	---
+	:start -> $point -> field -> println
+	[
+		println:res,
+		println:err,
+	] -> :stop
+}

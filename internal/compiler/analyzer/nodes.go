@@ -137,6 +137,10 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 
 	_, hasBind := node.Directives.Find(src.DirectiveKindBind)
 
+	if !hasBind && isBuiltinField(location, node.EntityRef.Name) {
+		return src.Node{}, foundInterface{}, fieldWithoutPathError(name, &node)
+	}
+
 	if hasBind && nodeEntity.Kind == src.InterfaceEntity {
 		return src.Node{}, foundInterface{}, &compiler.Error{
 			Message: fmt.Sprintf("node of interface %#q uses `#bind`", node.EntityRef.String()),
@@ -1385,6 +1389,24 @@ func (a Analyzer) resolvePortName(
 
 //nolint:gocritic // value receiver mirrors map value type used by keysBySourceOrder.
 func metaOfNode(n src.Node) core.Meta { return n.Meta }
+
+// isBuiltinField reports whether an entity named name at location is the builtin Field component.
+func isBuiltinField(location core.Location, name string) bool {
+	return name == "Field" && location.ModRef.Path == "std" && location.Package == "builtin"
+}
+
+// fieldWithoutPathError rejects a Field node without the `#bind` path its runtime function requires.
+func fieldWithoutPathError(nodeName string, node *src.Node) *compiler.Error {
+	return &compiler.Error{
+		Message: fmt.Sprintf("node %#q uses `Field` without a field path", nodeName),
+		Note:    "`Field` reads the path to the field from a `#bind` constant of type `list<string>`.",
+		Help: []string{
+			"read the field with a selector instead: `-> .name ->`",
+			"bind a path above the node: `#bind(path)`, with `const path list<string> = ['name']`",
+		},
+		Meta: &node.Meta,
+	}
+}
 
 // getBindDirectiveMeta points at the `#bind` directive of the node, or at the node itself.
 func getBindDirectiveMeta(node *src.Node) *core.Meta {
