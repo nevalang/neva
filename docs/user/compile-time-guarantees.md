@@ -12,7 +12,7 @@ The Rust column covers safe Rust and uses standard-library channels. The
 
 | Bug or failure | Neva | Go | Rust |
 | --- | --- | --- | --- |
-| Incompatible typed assignment or connection | ⚠️ Connection types are checked, with [known compiler bugs](#known-type-checking-bugs-in-neva). | ✅ Assignments and channel sends must use assignable types. | ✅ Assignments and channel sends must use compatible types. |
+| Incompatible typed assignment or connection | ✅ Constant values, graph connections, and injected component interfaces must match their declared types. | ✅ Assignments and channel sends must use assignable types. | ✅ Assignments and channel sends must use compatible types. |
 | Null pointer dereference | ✅ Neva source has no pointer values or `null`. Use `maybe<T>` to model an optional value. | ○ A pointer can be `nil`. Dereferencing it panics. | ✅ Safe references cannot be null. Use `Option<T>` to model an optional value. |
 | Missing dictionary or map key | ⚠️ The dictionary lookup API reports a missing key on `:err`. | ○ `m[key]` yields the value type's zero value when the key is absent. Use `value, ok := m[key]` to check presence. | ⚠️ `HashMap::get` returns `Option`. Indexing a map with an absent key panics. |
 | Out-of-bounds sequence index | ⚠️ Neva has no direct list-indexing syntax. `lists.At` checks the index at run time and reports failure on its required `:err` path. | ⚠️ An invalid array or slice index panics at run time. Constant indices can be rejected at compile time. | ⚠️ An invalid array or slice index can panic. `get` checks the index and returns `Option`. |
@@ -27,16 +27,6 @@ The Rust column covers safe Rust and uses standard-library channels. The
 | Resource leak | ○ A graph can leave a file handle open. Its lifetime is managed by the graph or by the API that owns it. | ○ A program must manage resources such as open files and blocked goroutines. | ○ Destructors usually release resources when ownership ends. Safe code can still keep a resource alive, for example in an [`Rc` reference cycle](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html). |
 | Unbounded memory growth | ○ Built-in connections apply backpressure. A node can still accumulate state as it processes more input. | ○ Built-in channel buffers have a fixed capacity. Application queues and other state can grow. | ○ The standard library offers both unbounded channels and bounded `sync_channel`. Program state can grow even with bounded queues. |
 | Integer overflow at run time | ○ Built-in integer addition wraps. Adding 1 to the largest `int` gives the smallest `int`. | ○ Run-time integer addition also wraps for a given integer width. Overflowing typed constant expressions are rejected. | ⚠️ Cargo's default debug profile checks overflow and panics. Its default release profile wraps on addition. Explicit checked and wrapping operations are available. |
-
-## Known type-checking bugs in Neva
-
-- A constant declared as `list<int>` can contain a string element. The compiler
-  currently misses the mismatch inside the literal. [Issue #1273.](https://github.com/nevalang/neva/issues/1273)
-- A connection can accept a struct with `items: list<Item>` even when the
-  sender's `Item.id` is `int` and the receiver expects `string`.
-  [Issue #1274.](https://github.com/nevalang/neva/issues/1274)
-- A dependency can accept a component with the wrong port types or port names.
-  [Issue #435.](https://github.com/nevalang/neva/issues/435)
 
 A typed assignment and an operation on that value have different failure
 modes. For example, Go can type-check an integer sent to a channel and still

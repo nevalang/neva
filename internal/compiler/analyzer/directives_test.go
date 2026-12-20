@@ -45,6 +45,7 @@ func TestAnalyzeNodeRejectsDuplicateDirectives(t *testing.T) {
 		src.Interface{},
 		nil,
 		nil,
+		nil,
 	)
 
 	require.NotNil(t, err)
@@ -89,6 +90,7 @@ func TestAnalyzeNodeRejectsBindType(t *testing.T) {
 		"Parent",
 		src.Scope{},
 		src.Interface{},
+		nil,
 		nil,
 		nil,
 	)

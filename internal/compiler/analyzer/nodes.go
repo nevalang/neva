@@ -58,6 +58,7 @@ func (a Analyzer) analyzeNodes(
 			iface,
 			nodes,
 			net,
+			nil,
 		)
 		if err != nil {
 			return nil, nil, false, compiler.Error{
@@ -91,6 +92,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 	iface src.Interface, // interface of the component that contains the node
 	nodes map[string]src.Node, // nodes of the component that contains the node
 	net []src.Connection, // network of the component that contains the node
+	dependency *dependencyContract,
 ) (src.Node, foundInterface, *compiler.Error) {
 	parentTypeParams := iface.TypeParams
 	if err := validateDuplicateDirectives(node.Directives); err != nil {
@@ -192,6 +194,7 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 			iface,
 			nodes,
 			net,
+			dependency,
 		)
 		if err != nil {
 			return src.Node{}, foundInterface{}, err
@@ -239,56 +242,41 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		}
 	}
 
-	if node.DIArgs == nil {
-		return src.Node{
+	if dependency != nil {
+		candidateScope := scope.Relocate(location)
+		if err := a.checkDependencyInterface(dependency, &nodeIface, resolvedNodeArgs, &candidateScope); err != nil {
+			return src.Node{}, foundInterface{}, &compiler.Error{
+				Message: fmt.Sprintf("component %#q doesn't satisfy dependency %#q", node.EntityRef.String(), dependency.name),
+				Note:    upperFirst(err.Error()) + ".",
+				Meta:    &node.Meta,
+			}
+		}
+	}
+
+	var resolvedFlowDI map[string]src.Node
+	if nodeEntity.Kind == src.ComponentEntity {
+		var err *compiler.Error
+		resolvedFlowDI, err = a.analyzeDependencyArgs(&dependencyOwner{
+			node: &node, entity: &nodeEntity, overload: overloadIndex,
+			args: resolvedNodeArgs, scope: scope.Relocate(location),
+		}, &nodeAnalysisContext{parentName: parentComponentName, scope: &scope, iface: &iface, nodes: nodes, net: net})
+		if err != nil {
+			return src.Node{}, foundInterface{}, err
+		}
+	}
+
+	return src.Node{
 			Directives:    node.Directives,
 			EntityRef:     node.EntityRef,
 			TypeArgs:      resolvedNodeArgs,
-			Meta:          node.Meta,
-			OverloadIndex: overloadIndex,
+			DIArgs:        resolvedFlowDI,
 			ErrGuard:      node.ErrGuard,
+			OverloadIndex: overloadIndex,
+			Meta:          node.Meta,
 		}, foundInterface{
 			iface:    nodeIface,
 			location: location,
 		}, nil
-	}
-
-	resolvedFlowDI := make(map[string]src.Node, len(node.DIArgs))
-	for _, depName := range keysBySourceOrder(node.DIArgs, metaOfNode) {
-		depNode := node.DIArgs[depName]
-		// di arguments are not regular nodes in the network, so we generate a unique name
-		// that won't be found in the network. This will cause the overloading logic to skip
-		// network-based checks.
-		uniqueName := "__di_" + name + "_" + depName
-		resolvedDep, _, err := a.analyzeNode(
-			uniqueName, // use a unique name that won't be found in the network
-			depNode,
-			parentComponentName,
-			scope,
-			iface,
-			nodes,
-			net, // pass the network so that type constraints can be collected
-		)
-		if err != nil {
-			return src.Node{}, foundInterface{}, compiler.Error{
-				Meta: &depNode.Meta,
-			}.Wrap(err)
-		}
-		resolvedFlowDI[depName] = resolvedDep
-	}
-
-	return src.Node{
-		Directives:    node.Directives,
-		EntityRef:     node.EntityRef,
-		TypeArgs:      resolvedNodeArgs,
-		DIArgs:        resolvedFlowDI,
-		ErrGuard:      node.ErrGuard,
-		OverloadIndex: overloadIndex,
-		Meta:          node.Meta,
-	}, foundInterface{
-		iface:    nodeIface,
-		location: location,
-	}, nil
 }
 
 // getInterfaceAndOverloadingIndexForNode returns interface and overload index for the given node.
@@ -309,6 +297,7 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 	resolvedParentIface src.Interface, // resolved interface of the component that contains the node
 	allParentNodes map[string]src.Node, // nodes of the component that contains the node
 	net []src.Connection, // network of the component that contains the node
+	dependency *dependencyContract,
 ) (src.Interface, *int, *compiler.Error) {
 	var (
 		overloadIndex *int
@@ -326,6 +315,7 @@ func (a Analyzer) getInterfaceAndOverloadingIndexForNode(
 			allParentNodes,
 			net,
 			entity,
+			dependency,
 		)
 		if err != nil {
 			return src.Interface{}, nil, &compiler.Error{
@@ -456,30 +446,14 @@ func (a Analyzer) getNodeOverloadVersionAndIndex(
 	net []src.Connection,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	entity src.Entity,
+	dependency *dependencyContract,
 ) (src.Component, *int, *compiler.Error) {
-	nodeRefs := findNodeRefsInNet(nodeName, net)
-
-	// for di arguments (which have no node references in the network),
-	// we skip network-based overloading and rely only on interface compatibility.
-	// di arguments have unique names that won't be found in the network.
-	isDIArg := len(nodeRefs) == 0
-
+	var nodeRefs []nodeRefInNet
 	var nodeConstraints nodeUsageConstraints
-	if isDIArg {
-		// for di arguments, we need to get type constraints from the parent component's dependency declaration
-		nodeConstraints = a.collectDITypeConstraintsFromParent(
-			nodeName,
-			scope,
-			allParentNodes,
-		)
-	} else {
-		// For overloaded components we need to lookup network in separate run to find how the node is used.
+	if dependency == nil {
+		nodeRefs = findNodeRefsInNet(nodeName, net)
 		nodeConstraints = a.deriveNodeConstraintsFromNetwork(
-			nodeName,
-			resolvedParentIface,
-			scope,
-			allParentNodes,
-			net,
+			nodeName, resolvedParentIface, scope, allParentNodes, net,
 		)
 	}
 
@@ -487,44 +461,21 @@ func (a Analyzer) getNodeOverloadVersionAndIndex(
 	remainingComps := make([]src.Component, 0, len(entity.Component))
 	//nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for i, component := range entity.Component {
-		// skip network-based compatibility check for di arguments
-		if !isDIArg {
-			if !isCandidateCompatibleWithAllNodeRefs(component, nodeRefs) {
+		if dependency != nil {
+			candidateScope := scope.Relocate(component.Interface.Meta.Location)
+			if a.checkDependencyInterface(dependency, &component.Interface, resolvedNodeArgs, &candidateScope) != nil {
 				continue
 			}
+			remainingIdx = append(remainingIdx, i)
+			remainingComps = append(remainingComps, component)
+			continue
+		}
+		if !isCandidateCompatibleWithAllNodeRefs(component, nodeRefs) {
+			continue
 		}
 
-		// for native components with multiple extern implementations, use type argument-based disambiguation
-		// this handles cases like Dec(int) vs Dec(float) or Len(list) vs Len(string)
-		//nolint:nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		if a.isNativeComponentWithMultipleExterns(component, entity) {
-			// if we have type arguments, use them for disambiguation
-			if len(resolvedNodeArgs) > 0 {
-				if !a.doesNativeComponentMatchTypeArgs(component, resolvedNodeArgs, scope) {
-					continue
-				}
-			} else {
-				// if no type arguments, use network-based type constraints
-				// this handles cases like Len without explicit type args but with network usage
-				if !a.doesCandidateSatisfyTypeConstraints(
-					component.Interface,
-					resolvedNodeArgs,
-					nodeConstraints,
-					scope,
-				) {
-					continue
-				}
-			}
-		} else {
-			// for regular components, use the existing type constraint logic
-			if !a.doesCandidateSatisfyTypeConstraints(
-				component.Interface,
-				resolvedNodeArgs,
-				nodeConstraints,
-				scope,
-			) {
-				continue
-			}
+		if !a.overloadMatchesUsage(component, entity, resolvedNodeArgs, nodeConstraints, scope) {
+			continue
 		}
 
 		remainingIdx = append(remainingIdx, i)
@@ -556,175 +507,19 @@ func (a Analyzer) getNodeOverloadVersionAndIndex(
 	return remainingComps[0], &remainingIdx[0], nil
 }
 
-// collectDITypeConstraintsFromParent collects type constraints for a DI argument
-// from the parent component's dependency declaration.
-//
-//nolint:gocyclo // DI constraint derivation has multiple cases to check.
-//nolint:cyclop,funlen,gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a Analyzer) collectDITypeConstraintsFromParent( //nolint:cyclop,funlen,gocognit,lll // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	nodeName string, // the unique name of the DI argument (e.g., "__di_reduce_reducer")
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+// overloadMatchesUsage applies explicit arguments to native overloads, or
+// checks the constraints collected from the node's network connections.
+func (a Analyzer) overloadMatchesUsage(
+	//nolint:gocritic // Uses the same value parameters as overload resolution.
+	component src.Component, entity src.Entity, args []typesystem.Expr,
+	constraints nodeUsageConstraints,
+	//nolint:gocritic // Uses the same value parameters as overload resolution.
 	scope src.Scope,
-	allParentNodes map[string]src.Node,
-) nodeUsageConstraints {
-	// extract the dependency name from the unique node name
-	// format: "__di_<parentNodeName>_<depName>"
-	// we need to find the last underscore to get the depName
-	lastUnderscore := -1
-	for i := len(nodeName) - 1; i >= 0; i-- {
-		if nodeName[i] == '_' {
-			lastUnderscore = i
-			break
-		}
+) bool {
+	if len(args) > 0 && a.isNativeComponentWithMultipleExterns(component, entity) {
+		return a.doesNativeComponentMatchTypeArgs(component, args, scope)
 	}
-	if lastUnderscore == -1 {
-		return emptyConstraints()
-	}
-
-	depName := nodeName[lastUnderscore+1:]
-
-	// find the parent node that contains this dependency
-	// we need to look through all parent nodes to find the one that has this dependency
-	var parentNodeName string
-	var parentNode src.Node
-	for _, nodeName := range keysBySourceOrder(allParentNodes, metaOfNode) {
-		node := allParentNodes[nodeName]
-		if node.DIArgs != nil {
-			if _, hasDep := node.DIArgs[depName]; hasDep {
-				parentNodeName = nodeName
-				parentNode = node
-				break
-			}
-		}
-	}
-
-	if parentNodeName == "" {
-		return emptyConstraints()
-	}
-
-	// get the parent component to find the dependency declaration
-	parentEntity, _, err := scope.Entity(parentNode.EntityRef)
-	if err != nil {
-		return emptyConstraints()
-	}
-
-	// find the component version that matches the parent node
-	var parentComponent src.Component
-	switch {
-	case len(parentEntity.Component) == 1:
-		parentComponent = parentEntity.Component[0]
-	case parentNode.OverloadIndex != nil:
-		parentComponent = parentEntity.Component[*parentNode.OverloadIndex]
-	default:
-		return emptyConstraints()
-	}
-
-	// we need to look up dependencies in the parent component's scope
-	// because the nodes in parentComponent refer to entities in that scope
-	parentScope := scope.Relocate(parentComponent.Interface.Meta.Location)
-
-	// find the dependency declaration in the parent component's nodes
-	var depNode src.Node
-	var hasDep bool
-
-	if depName == "" {
-		// for anonymous dependencies, find the first interface node
-		//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		for _, node := range parentComponent.Nodes {
-			entity, _, err := parentScope.Entity(node.EntityRef)
-			if err == nil && entity.Kind == src.InterfaceEntity {
-				depNode = node
-				hasDep = true
-				break
-			}
-		}
-	} else {
-		depNode, hasDep = parentComponent.Nodes[depName]
-	}
-
-	if !hasDep {
-		return emptyConstraints()
-	}
-
-	// get the dependency interface
-	depEntity, _, err := parentScope.Entity(depNode.EntityRef)
-	if err != nil {
-		return emptyConstraints()
-	}
-
-	if depEntity.Kind != src.InterfaceEntity {
-		return emptyConstraints()
-	}
-
-	// resolve the dependency interface with the parent's type arguments
-	// we need to create a frame from the parent's type arguments
-	// the parent component's original interface has the type parameters
-	parentTypeFrame := make(map[string]typesystem.Def)
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for i, param := range parentComponent.TypeParams.Params {
-		if i < len(parentNode.TypeArgs) {
-			parentTypeFrame[param.Name] = typesystem.Def{
-				BodyExpr: &parentNode.TypeArgs[i],
-				Meta:     param.Constr.Meta,
-			}
-		}
-	}
-
-	// convert the dependency interface to type constraints by resolving each port type
-	constraints := nodeUsageConstraints{
-		incoming: make(map[string][]typesystem.Expr),
-		outgoing: make(map[string][]typesystem.Expr),
-	}
-
-	// add incoming constraints (input ports) - resolve each port type with the parent's type frame
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for portName, port := range depEntity.Interface.IO.In {
-		resolvedType, err := a.resolver.ResolveExprWithFrame(port.TypeExpr, parentTypeFrame, scope)
-		if err != nil {
-			return emptyConstraints()
-		}
-		constraints.incoming[portName] = []typesystem.Expr{resolvedType}
-	}
-
-	// add outgoing constraints (output ports) - resolve each port type with the parent's type frame
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for portName, port := range depEntity.Interface.IO.Out {
-		resolvedType, err := a.resolver.ResolveExprWithFrame(port.TypeExpr, parentTypeFrame, scope)
-		if err != nil {
-			return emptyConstraints()
-		}
-		constraints.outgoing[portName] = []typesystem.Expr{resolvedType}
-	}
-
-	// extract the dependency name from the unique node name
-	// this handles cases where the interface has unnamed ports but the component has named ports
-	if len(constraints.incoming) == 1 {
-		for portName, types := range constraints.incoming {
-			if portName == "" {
-				// find the actual port name from the first candidate component
-				// we need to look at the entity to find the actual port name
-				// for now, let's use a common port name like "data"
-				delete(constraints.incoming, "")
-				constraints.incoming["data"] = types
-				break
-			}
-		}
-	}
-
-	if len(constraints.outgoing) == 1 {
-		for portName, types := range constraints.outgoing {
-			if portName == "" {
-				// find the actual port name from the first candidate component
-				// we need to look at the entity to find the actual port name
-				// for now, let's use a common port name like "res"
-				delete(constraints.outgoing, "")
-				constraints.outgoing["res"] = types
-				break
-			}
-		}
-	}
-
-	return constraints
+	return a.doesCandidateSatisfyTypeConstraints(component.Interface, args, constraints, scope)
 }
 
 // isCandidateCompatibleWithAllNodeRefs checks if the given component is compatible
@@ -845,14 +640,6 @@ type nodeRefInNet struct {
 type nodeUsageConstraints struct {
 	incoming map[string][]typesystem.Expr // for inports: types produced by connected senders
 	outgoing map[string][]typesystem.Expr // for outports: types expected by connected receivers
-}
-
-// emptyConstraints returns an empty nodeUsageConstraints with initialized maps
-func emptyConstraints() nodeUsageConstraints {
-	return nodeUsageConstraints{
-		incoming: make(map[string][]typesystem.Expr),
-		outgoing: make(map[string][]typesystem.Expr),
-	}
 }
 
 // appendUniqueType appends t to dst only if an equivalent type is absent.
