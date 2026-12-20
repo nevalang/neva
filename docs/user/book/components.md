@@ -158,6 +158,11 @@ def Test(start) (stop)
 
 `App{ProdLogger}` syntax sugar for `App{iLog: MockLogger}`, same for `App{MockLogger}`. Compiler is able to infer name of the dependency we provide if there's only one dependency. Syntax for providing several dependencies looks like a structure or dictionary initialization: `Component{dep1: nodeExpr1, dep2: nodeExpr2, ..., depN: nodeExprN}`.
 
+The injected component must match the dependency's ports. Its inputs must
+accept every value described by the interface, and its outputs must produce
+values compatible with the interface. A sole unnamed port in the interface
+matches the injected component's corresponding sole port.
+
 **Component and Interface Compatibility**
 
 Component `C1` implements interface `I1` if:
