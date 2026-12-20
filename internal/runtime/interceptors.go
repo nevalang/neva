@@ -24,7 +24,6 @@ func (p NoEffectInterceptor) Sent(
 	_ context.Context,
 	_ PortSlotAddr,
 	ordered OrderedMsg,
-	_ TraceHop,
 ) {
 }
 
@@ -65,13 +64,16 @@ func (d *JSONLTraceFileWriter) Sent(
 	_ context.Context,
 	sender PortSlotAddr,
 	ordered OrderedMsg,
-	hop TraceHop,
 ) {
+	var causeIndexes []uint64
+	if ordered.hop != nil {
+		causeIndexes = ordered.hop.causeIndexes()
+	}
 	evt := jsonlSentEvent{
 		Version:      jsonlTraceEventVersion,
 		EventKind:    jsonlEventSent,
 		Index:        ordered.index,
-		CauseIndexes: hop.CauseIndexes,
+		CauseIndexes: causeIndexes,
 		PortSlotAddr: d.normalizePortSlotAddrPath(sender),
 		Msg:          ordered.Msg,
 	}

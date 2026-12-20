@@ -8,7 +8,7 @@ import (
 )
 
 func TestFormatTraceHopFlow_NormalizesSendToReceive(t *testing.T) {
-	hop := runtime.TraceHop{
+	hop := traceHop{
 		Sender:   &runtime.PortSlotAddr{Path: "http/in", Port: "req"},
 		Receiver: &runtime.PortSlotAddr{Path: "parse/in", Port: "data"},
 	}
@@ -22,25 +22,25 @@ func TestFormatTraceHopFlow_NormalizesSendToReceive(t *testing.T) {
 
 func TestFormatTraceTree_FanInRendersAllParents(t *testing.T) {
 	tree := traceTree{
-		Hop: runtime.TraceHop{
+		Hop: traceHop{
 			Sender:   &runtime.PortSlotAddr{Path: "fanin/out", Port: "res"},
 			Receiver: &runtime.PortSlotAddr{Path: "prog/out", Port: "stop"},
 		},
 		Parents: []traceTree{
 			{
-				Hop: runtime.TraceHop{
+				Hop: traceHop{
 					Sender:   &runtime.PortSlotAddr{Path: "first/out", Port: "res"},
 					Receiver: &runtime.PortSlotAddr{Path: "fanin/in", Port: "first"},
 				},
 			},
 			{
-				Hop: runtime.TraceHop{
+				Hop: traceHop{
 					Sender:   &runtime.PortSlotAddr{Path: "second/out", Port: "res"},
 					Receiver: &runtime.PortSlotAddr{Path: "fanin/in", Port: "second"},
 				},
 			},
 			{
-				Hop: runtime.TraceHop{
+				Hop: traceHop{
 					Sender:   &runtime.PortSlotAddr{Path: "third/out", Port: "res"},
 					Receiver: &runtime.PortSlotAddr{Path: "fanin/in", Port: "third"},
 				},

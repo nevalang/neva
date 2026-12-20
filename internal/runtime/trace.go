@@ -1,117 +1,143 @@
 package runtime
 
 import (
-	"fmt"
+	"cmp"
 	"slices"
-	"sync"
+	"sync/atomic"
 )
 
-type Tracer struct {
-	hops map[uint64]TraceHop
-	// NOTE: this lock can become a bottleneck under high message throughput
-	// because every send/receive hop touches shared storage. Keep in mind for
-	// future sharding / lock-reduction work.
-	mu sync.RWMutex
+// TraceDepth is how many levels of a message's causes a printed trace shows.
+// Every live message keeps at least this many levels and at most twice as many,
+// so a loop such as a reduce accumulator does not retain its whole history.
+const TraceDepth = 64
+
+// TraceHop records one send: which port sent the message, which port received
+// it, and which earlier hops caused it. A message carries its hop, so the trace
+// lives exactly as long as some live message references it.
+//
+// A hop is immutable after Send except for the receiver, which is set once
+// when the message is received.
+type TraceHop struct {
+	sender   *PortSlotAddr
+	receiver atomic.Pointer[PortSlotAddr]
+	// causeBuf backs causes for the common single-cause send without
+	// a second allocation.
+	causeBuf [1]*TraceHop
+	causes   []*TraceHop
+	index    uint64
+	// depth is the number of levels in the longest retained cause chain,
+	// counting this hop.
+	depth uint32
+	// truncated marks a copy whose causes were dropped by the depth cap.
+	truncated bool
 }
 
-// Runtime funcs are responsible for passing explicit OrderedMsg causes.
-// Tracer does not infer fallback causes from receive-side state.
-func (t *Tracer) recordSent(
-	sender PortSlotAddr,
-	ordered OrderedMsg,
-	causes []OrderedMsg,
-) TraceHop {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	hop := t.hops[ordered.index]
-	hop.CauseIndexes = t.causeIndexesFromOrdered(causes)
-	senderCopy := sender
-	hop.Sender = &senderCopy
-	hop.Message = fmt.Sprint(ordered.Msg)
-	t.hops[ordered.index] = hop
-
+// newTraceHop records a send of message index from sender with the given causes.
+// Causes without a hop are ignored, duplicates are dropped, and the rest are
+// ordered oldest first.
+func newTraceHop(index uint64, sender *PortSlotAddr, causes []OrderedMsg) *TraceHop {
+	hop := &TraceHop{index: index, sender: sender, depth: 1}
+	hop.causes = hop.causeBuf[:0]
+	for _, cause := range causes {
+		if cause.hop == nil || slices.Contains(hop.causes, cause.hop) {
+			continue
+		}
+		hop.causes = append(hop.causes, cause.hop)
+		hop.depth = max(hop.depth, cause.hop.depth+1)
+	}
+	if len(hop.causes) == 0 {
+		hop.causes = nil
+	}
+	if len(hop.causes) > 1 {
+		slices.SortFunc(hop.causes, func(a, b *TraceHop) int { return cmp.Compare(a.index, b.index) })
+	}
+	if hop.depth > 2*TraceDepth {
+		hop.capDepth()
+	}
 	return hop
 }
 
-type TraceHop struct {
-	Sender   *PortSlotAddr
-	Receiver *PortSlotAddr
-	Message  string
-	// CauseIndexes is the single source of truth for causal edges in traceStore.
-	// Tree views are reconstructed from these indexes on demand.
-	CauseIndexes []uint64
-	// Index is materialized on read from traceStore map key.
-	// We do not persist it in storage separately to avoid duplicated state.
-	Index uint64
+// capDepth replaces the causes of a fresh hop with copies cut to TraceDepth
+// levels. Waiting until the chain doubles makes the copying cost amortized
+// constant per send in a loop.
+func (h *TraceHop) capDepth() {
+	memo := map[cappedHopKey]*TraceHop{}
+	h.depth = 1
+	for i, cause := range h.causes {
+		h.causes[i] = cappedHop(cause, TraceDepth-1, memo)
+		h.depth = max(h.depth, h.causes[i].depth+1)
+	}
 }
 
-func (t *Tracer) recordReceived(receiver PortSlotAddr, ordered OrderedMsg) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	hop := t.hops[ordered.index]
-	receiverCopy := receiver
-	hop.Receiver = &receiverCopy
-	t.hops[ordered.index] = hop
+// cappedHopKey identifies a copy of a hop cut to a given number of levels.
+type cappedHopKey struct {
+	hop    *TraceHop
+	levels uint32
 }
 
-func (t *Tracer) causeIndexesFromOrdered(causes []OrderedMsg) []uint64 {
-	if len(causes) == 0 {
+// cappedHop returns hop itself when its retained causes fit in levels;
+// otherwise a copy with causes cut to fit. Copies are shared through memo,
+// so a diamond in the cause graph is copied once.
+func cappedHop(hop *TraceHop, levels uint32, memo map[cappedHopKey]*TraceHop) *TraceHop {
+	if hop.depth <= levels {
+		return hop
+	}
+	key := cappedHopKey{hop: hop, levels: levels}
+	if capped, ok := memo[key]; ok {
+		return capped
+	}
+
+	capped := &TraceHop{index: hop.index, sender: hop.sender, depth: 1}
+	capped.receiver.Store(hop.receiver.Load())
+	if levels == 1 {
+		capped.truncated = true
+	} else {
+		capped.causes = make([]*TraceHop, len(hop.causes))
+		for i, cause := range hop.causes {
+			capped.causes[i] = cappedHop(cause, levels-1, memo)
+			capped.depth = max(capped.depth, capped.causes[i].depth+1)
+		}
+	}
+	memo[key] = capped
+	return capped
+}
+
+// received records the port that received the message of this hop.
+func (h *TraceHop) received(receiver *PortSlotAddr) {
+	h.receiver.Store(receiver)
+}
+
+// Index returns the runtime ordering index of the message sent at this hop.
+func (h *TraceHop) Index() uint64 { return h.index }
+
+// Sender returns the port slot that sent the message.
+func (h *TraceHop) Sender() PortSlotAddr { return *h.sender }
+
+// Receiver returns the port slot that received the message,
+// or false while the message is still in flight.
+func (h *TraceHop) Receiver() (PortSlotAddr, bool) {
+	receiver := h.receiver.Load()
+	if receiver == nil {
+		return PortSlotAddr{}, false
+	}
+	return *receiver, true
+}
+
+// Causes returns the hops of the messages that caused this one, oldest first.
+// The caller must not modify the returned slice.
+func (h *TraceHop) Causes() []*TraceHop { return h.causes }
+
+// Truncated reports whether the depth cap dropped the causes of this hop.
+func (h *TraceHop) Truncated() bool { return h.truncated }
+
+// causeIndexes returns the ordering indexes of the direct causes.
+func (h *TraceHop) causeIndexes() []uint64 {
+	if len(h.causes) == 0 {
 		return nil
 	}
-
-	indexes := make([]uint64, 0, len(causes))
-	seen := make(map[uint64]struct{}, len(causes))
-	for _, cause := range causes {
-		if cause.index == 0 {
-			continue
-		}
-		if _, ok := seen[cause.index]; ok {
-			continue
-		}
-		seen[cause.index] = struct{}{}
-		indexes = append(indexes, cause.index)
+	indexes := make([]uint64, len(h.causes))
+	for i, cause := range h.causes {
+		indexes[i] = cause.index
 	}
-	slices.Sort(indexes)
 	return indexes
-}
-
-func (t *Tracer) hopByIndex(index uint64) (TraceHop, bool) {
-	t.mu.RLock()
-	defer t.mu.RUnlock()
-	hop, ok := t.hops[index]
-	hop.Index = index
-	return hop, ok
-}
-
-// HopByOrderedMsg returns a normalized hop for a concrete ordered message.
-func (t *Tracer) HopByOrderedMsg(ordered OrderedMsg) (TraceHop, bool) {
-	if ordered.index == 0 {
-		return TraceHop{}, false
-	}
-	return t.hopByIndex(ordered.index)
-}
-
-// HopsByCauseIndexes resolves parent hops by stored cause indexes.
-// Missing indexes are ignored to keep trace-read path resilient.
-func (t *Tracer) HopsByCauseIndexes(causeIndexes []uint64) []TraceHop {
-	if len(causeIndexes) == 0 {
-		return nil
-	}
-	parents := make([]TraceHop, 0, len(causeIndexes))
-	for _, causeIndex := range causeIndexes {
-		hop, ok := t.hopByIndex(causeIndex)
-		if !ok {
-			continue
-		}
-		parents = append(parents, hop)
-	}
-	return parents
-}
-
-func NewTracer() *Tracer {
-	return &Tracer{
-		hops: make(map[uint64]TraceHop),
-	}
 }

@@ -27,10 +27,9 @@ func TestCallWaitsForStopResult(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		wire := make(chan OrderedMsg)
 		release := make(chan struct{})
-		tracer := NewTracer()
 		program := Program{
-			Start: NewSingleOutport(tracer, PortAddr{Path: "main", Port: "start"}, NoEffectInterceptor{}, wire),
-			Stop:  NewSingleInport(tracer, wire, PortAddr{Path: "main", Port: "stop"}, stopReceiveGate{release: release}),
+			Start: NewSingleOutport(PortAddr{Path: "main", Port: "start"}, NoEffectInterceptor{}, wire),
+			Stop:  NewSingleInport(wire, PortAddr{Path: "main", Port: "stop"}, stopReceiveGate{release: release}),
 		}
 		input := messages.NewIntMsg(42)
 

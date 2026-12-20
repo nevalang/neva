@@ -15,7 +15,6 @@ import (
 func TestFanInSendsSingleExplicitCause(t *testing.T) {
 	t.Parallel()
 
-	tracer := runtime.NewTracer()
 	interceptor := runtime.NoEffectInterceptor{}
 	dataInputs := []chan runtime.OrderedMsg{
 		make(chan runtime.OrderedMsg, 1),
@@ -26,10 +25,10 @@ func TestFanInSendsSingleExplicitCause(t *testing.T) {
 
 	io := runtime.IO{
 		In: runtime.NewInports(map[string]runtime.Inport{
-			"data": runtime.NewInport(runtime.NewArrayInport(tracer, dataRead, runtime.PortAddr{Path: "test/in", Port: "data"}, interceptor), nil),
+			"data": runtime.NewInport(runtime.NewArrayInport(dataRead, runtime.PortAddr{Path: "test/in", Port: "data"}, interceptor), nil),
 		}),
 		Out: runtime.NewOutports(map[string]runtime.Outport{
-			"res": runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "test/out", Port: "res"}, interceptor, resOutCh), nil),
+			"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "test/out", Port: "res"}, interceptor, resOutCh), nil),
 		}),
 	}
 
@@ -43,7 +42,6 @@ func TestFanInSendsSingleExplicitCause(t *testing.T) {
 	cause := sendTracked(
 		t,
 		ctx,
-		tracer,
 		runtime.PortAddr{Path: "src/out", Port: "data1"},
 		messages.NewStringMsg("v"),
 		dataInputs[1],
@@ -54,7 +52,7 @@ func TestFanInSendsSingleExplicitCause(t *testing.T) {
 		if !messages.Equal(out.Msg, messages.NewStringMsg("v")) {
 			t.Fatalf("payload = %v, want %v", out, messages.NewStringMsg("v"))
 		}
-		assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{cause})
+		assertHopCauseIndexes(t, out, []runtime.OrderedMsg{cause})
 	case <-time.After(time.Second):
 		t.Fatal("timeout waiting result")
 	}

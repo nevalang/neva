@@ -583,10 +583,7 @@ func mustSingleOutport(
 ) runtime.SingleOutport {
 	tb.Helper()
 
-	tracer := runtime.NewTracer()
-	port := runtime.NewSingleOutport(
-		tracer,
-		runtime.PortAddr{Path: "test/out", Port: name},
+	port := runtime.NewSingleOutport(runtime.PortAddr{Path: "test/out", Port: name},
 		runtime.NoEffectInterceptor{},
 		outChans[name],
 	)

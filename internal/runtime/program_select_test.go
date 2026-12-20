@@ -10,9 +10,7 @@ import (
 )
 
 func newTestArrayInport(chans ...<-chan OrderedMsg) *ArrayInport {
-	return NewArrayInport(
-		NewTracer(),
-		chans,
+	return NewArrayInport(chans,
 		PortAddr{Path: "test/in", Port: "data"},
 		NoEffectInterceptor{},
 	)

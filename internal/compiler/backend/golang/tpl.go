@@ -86,14 +86,12 @@ func main() {
         }
     }()
 
-    tracer := runtime.NewTracer()
-
     var (
-        startPort = runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "in", Port: "start"},
+        startPort = runtime.NewSingleOutport(runtime.PortAddr{Path: "in", Port: "start"},
             interceptor,
             {{getPortChanNameByAddr "in" "start"}},
         )
-        stopPort = runtime.NewSingleInport(tracer, {{getPortChanNameByAddr "out" "stop"}},
+        stopPort = runtime.NewSingleInport({{getPortChanNameByAddr "out" "stop"}},
             runtime.PortAddr{Path: "out", Port: "stop"},
             interceptor,
         )
@@ -162,16 +160,15 @@ func DebugValidation(prog Program) {
 			if inport.single != nil {
 				k := fmt.Sprint(inport.single.ch)
 				receivers[k] = info{
-					PortSlotAddr: PortSlotAddr{PortAddr: inport.single.addr},
+					PortSlotAddr: *inport.single.slot,
 					FuncRef:      call.Ref,
 					Chan:         inport.single.ch,
 				}
 			} else if inport.array != nil {
 				for i, ch := range inport.array.chans {
 					k := fmt.Sprint(ch)
-					idx := uint8(i)
 					receivers[k] = info{
-						PortSlotAddr: PortSlotAddr{PortAddr: inport.array.addr, Index: &idx},
+						PortSlotAddr: inport.array.slots[i],
 						FuncRef:      call.Ref,
 						Chan:         ch,
 					}
@@ -185,16 +182,15 @@ func DebugValidation(prog Program) {
 			if outport.single != nil {
 				k := fmt.Sprint(outport.single.ch)
 				senders[k] = info{
-					PortSlotAddr: PortSlotAddr{PortAddr: outport.single.addr},
+					PortSlotAddr: *outport.single.slot,
 					FuncRef:      call.Ref,
 					Chan:         outport.single.ch,
 				}
 			} else if outport.array != nil {
 				for i, ch := range outport.array.slots {
 					k := fmt.Sprint(ch)
-					idx := uint8(i)
 					senders[k] = info{
-						PortSlotAddr: PortSlotAddr{PortAddr: outport.array.addr, Index: &idx},
+						PortSlotAddr: outport.array.slotAddrs[i],
 						FuncRef:      call.Ref,
 						Chan:         ch,
 					}
@@ -309,14 +305,12 @@ func {{.Name}}(ctx context.Context, in {{.Name}}Input) ({{.Name}}Output, error) 
 		_ = close()
 	}()
 
-	tracer := runtime.NewTracer()
-
 	var (
-		startPort = runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "in", Port: "start"},
+		startPort = runtime.NewSingleOutport(runtime.PortAddr{Path: "in", Port: "start"},
 			interceptor,
 			{{.StartPortChan}},
 		)
-		stopPort = runtime.NewSingleInport(tracer, {{.StopPortChan}},
+		stopPort = runtime.NewSingleInport({{.StopPortChan}},
 			runtime.PortAddr{Path: "out", Port: "stop"},
 			interceptor,
 		)
