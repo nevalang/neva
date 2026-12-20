@@ -29,6 +29,6 @@ func BenchmarkFileCloseHandle(b *testing.B) {
 		if !(fileClose{handles: store}).handleFileMessage(context.Background(), msg, resOut, errOut) {
 			b.Fatal("handleFileMessage() returned false")
 		}
-		assertBenchmarkOutput(b, outChans, "res")
+		assertBenchmarkOutput(b, outChans)
 	}
 }

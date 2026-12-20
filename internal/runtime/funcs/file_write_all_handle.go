@@ -56,20 +56,17 @@ func (c fileWriteAllHandle) handleFileMessage(
 ) bool {
 	handleID, err := parseFileHandleID(fileMsg.Msg)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg, dataMsg)
 	}
 
 	file, err := c.handles.Get(handleID)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg, dataMsg)
 	}
 
 	if _, err := file.Write(dataMsg.Bytes()); err != nil {
-		if !resOut.Send(ctx, messages.NewIntMsg(handleID)) {
-			return false
-		}
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg, dataMsg)
 	}
 
-	return resOut.Send(ctx, messages.NewIntMsg(handleID))
+	return resOut.Send(ctx, emptyStruct(), fileMsg, dataMsg)
 }
