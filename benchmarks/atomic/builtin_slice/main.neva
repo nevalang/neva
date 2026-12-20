@@ -1,13 +1,35 @@
-// Benchmarks builtin component `Slice` in one-shot mode.
+// Benchmarks builtin component `Slice` once per stream item.
+// Range, Map and Wait form the shared per-item loop; streams_map measures
+// that loop alone.
+import {
+	streams
+}
+
+const items int = 10000
+
 const value string = 'abcd'
 
 def Main(start any) (stop any) {
-	slice Slice
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
+	}
+	wait streams.Wait
 	---
 	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
+}
+
+def Op(data int) (res any) {
+	slice Slice
+	---
+	:data -> [
 		$value -> slice:data,
 		1 -> slice:from,
 		3 -> slice:to,
 	]
-	slice -> :stop
+	slice -> :res
 }

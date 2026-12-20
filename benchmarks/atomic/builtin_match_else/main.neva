@@ -1,12 +1,34 @@
-// Benchmarks builtin component `Match` else-path in one-shot mode.
+// Benchmarks builtin component `Match` else-path once per stream item.
+// Range, Map and Wait form the shared per-item loop; streams_map measures
+// that loop alone.
+import {
+	streams
+}
+
+const items int = 10000
+
 def Main(start any) (stop any) {
-	match Match<int>
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
+	}
+	wait streams.Wait
 	---
 	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
+}
+
+def Op(data int) (res any) {
+	match Match<int>
+	---
+	:data -> [
 		3 -> match:data,
 		1 -> match:if[0],
 		42 -> match:then[0],
 		0 -> match:else,
 	]
-	match -> :stop
+	match -> :res
 }

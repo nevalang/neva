@@ -1,8 +1,30 @@
-// Benchmarks builtin component `Len` in one-shot mode.
+// Benchmarks builtin component `Len` once per stream item.
+// Range, Map and Wait form the shared per-item loop; streams_map measures
+// that loop alone.
+import {
+	streams
+}
+
+const items int = 10000
+
 const value list<int> = [1, 2, 3, 4]
 
 def Main(start any) (stop any) {
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
+	}
+	wait streams.Wait
+	---
+	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
+}
+
+def Op(data int) (res any) {
 	len Len
 	---
-	:start -> $value -> len -> :stop
+	:data -> $value -> len -> :res
 }

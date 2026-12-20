@@ -1,6 +1,7 @@
 package benchmarks
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,7 +10,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +21,24 @@ import (
 	nevaos "github.com/nevalang/neva/pkg/os"
 )
 
+// baselinePkg runs the per-item loop of the atomic tier with a pass-through
+// handler, so its ns/item is the cost of the loop itself.
+const baselinePkg = "atomic/streams_map"
+
+// itemProgram is a built benchmark binary and the number of stream items one
+// run processes; items is 0 for a program timed as a whole run. usesMapLoop is
+// true when the program runs its component inside the shared streams.Map loop.
+type itemProgram struct {
+	path        string
+	items       int
+	usesMapLoop bool
+}
+
 // BenchmarkRuntimeE2E benchmarks precompiled runtime programs by data type path.
+// Every iteration runs one process. A program that declares `const items int`
+// processes that many stream items per run and reports ns/item, which excludes
+// process start. When it also runs its component inside the shared streams.Map
+// loop, it reports net-ns/item, which excludes the loop measured by baselinePkg.
 func BenchmarkRuntimeE2E(b *testing.B) {
 	// Build the CLI once and reuse it for all benchmark programs.
 	repoRoot := e2e.FindRepoRoot(b)
@@ -29,16 +49,64 @@ func BenchmarkRuntimeE2E(b *testing.B) {
 		b.Fatalf("discover runtime benchmark packages: %v", err)
 	}
 
+	baseline := buildItemProgram(b, repoRoot, nevaBin, baselinePkg)
 	for _, benchPkg := range benchPkgs {
 		benchName := strings.ReplaceAll(benchPkg, string(filepath.Separator), "_")
 		b.Run(benchName, func(b *testing.B) {
 			// Build the benchmark program once outside timed iterations.
-			progPath := buildProgramOnce(b, repoRoot, nevaBin, benchPkg)
-
-			for b.Loop() {
-				runProgramBinary(b, progPath)
+			prog := buildItemProgram(b, repoRoot, nevaBin, benchPkg)
+			if !prog.usesMapLoop || benchPkg == baselinePkg {
+				benchmarkProgram(b, prog, itemProgram{})
+				return
 			}
+			benchmarkProgram(b, prog, baseline)
 		})
+	}
+}
+
+// buildItemProgram builds one benchmark package and reads its per-item metadata.
+func buildItemProgram(b *testing.B, repoRoot, nevaBin, pkgName string) itemProgram {
+	b.Helper()
+
+	items, usesMapLoop, err := programMeta(filepath.Join(repoRoot, "benchmarks", pkgName, "main.neva"))
+	if err != nil {
+		b.Fatalf("read benchmark metadata: %v", err)
+	}
+	return itemProgram{
+		path:        buildProgramOnce(b, repoRoot, nevaBin, pkgName),
+		items:       items,
+		usesMapLoop: usesMapLoop,
+	}
+}
+
+// benchmarkProgram times runs of prog and, for a per-item program, reports
+// ns/item. Given a baseline, it runs the baseline after every timed run with
+// the timer stopped and reports the difference as net-ns/item. Alternating the
+// two programs cancels drift in machine load, which separate benchmarks would
+// turn into a difference between them.
+func benchmarkProgram(b *testing.B, prog, baseline itemProgram) {
+	b.Helper()
+
+	var baselineTime time.Duration
+	for b.Loop() {
+		runProgramBinary(b, prog.path)
+		if baseline.path != "" {
+			b.StopTimer()
+			start := time.Now()
+			runProgramBinary(b, baseline.path)
+			baselineTime += time.Since(start)
+			b.StartTimer()
+		}
+	}
+
+	if prog.items == 0 {
+		return
+	}
+	perItem := float64(b.Elapsed().Nanoseconds()) / float64(b.N*prog.items)
+	b.ReportMetric(perItem, "ns/item")
+	if baseline.path != "" {
+		baselinePerItem := float64(baselineTime.Nanoseconds()) / float64(b.N*baseline.items)
+		b.ReportMetric(perItem-baselinePerItem, "net-ns/item")
 	}
 }
 
@@ -60,6 +128,28 @@ func TestBenchmarksCompile(t *testing.T) {
 			buildBenchmarkPkg(t, repoRoot, nevaBin, benchPkg, "--target", "go")
 		})
 	}
+}
+
+// itemsConstRe matches the per-run item count a benchmark program declares.
+var itemsConstRe = regexp.MustCompile(`(?m)^const items int = (\d+)$`)
+
+// programMeta reads the item count a benchmark program processes per run (0
+// when it measures one whole run) and whether it runs its component inside the
+// shared streams.Map loop measured by baselinePkg.
+func programMeta(mainPath string) (int, bool, error) {
+	src, err := os.ReadFile(mainPath)
+	if err != nil {
+		return 0, false, fmt.Errorf("read %s: %w", mainPath, err)
+	}
+	match := itemsConstRe.FindSubmatch(src)
+	if match == nil {
+		return 0, false, nil
+	}
+	items, err := strconv.Atoi(string(match[1]))
+	if err != nil || items <= 0 {
+		return 0, false, fmt.Errorf("%s: invalid item count %q", mainPath, match[1])
+	}
+	return items, bytes.Contains(src, []byte("streams.Map")), nil
 }
 
 // discoverBenchmarkPkgs finds all benchmark packages under benchmark tiers.

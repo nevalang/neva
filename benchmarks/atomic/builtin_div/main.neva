@@ -1,10 +1,32 @@
-// Benchmarks builtin component `Div` in one-shot mode.
+// Benchmarks builtin component `Div` once per stream item.
+// Range, Map and Wait form the shared per-item loop; streams_map measures
+// that loop alone.
+import {
+	streams
+}
+
+const items int = 10000
+
 def Main(start any) (stop any) {
-	div Div
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
+	}
+	wait streams.Wait
 	---
 	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
+}
+
+def Op(data int) (res any) {
+	div Div
+	---
+	:data -> [
 		6 -> div:left,
 		2 -> div:right,
 	]
-	div -> :stop
+	div -> :res
 }
