@@ -48,6 +48,15 @@ func TestBindTypeShapes(t *testing.T) {
 		},
 		// T reaches lib.Describe through the body of the generic maybe type.
 		"optional/describe": {Nodes: 2, Type: "union{None,Some:int}"},
+		// Box<Error> is written in both packages and means a different Error in
+		// each, so there are two Box nodes: Boxes, Box<shapes.Error>,
+		// shapes.Error, maybe<shapes.Error>, string, lib.Holder, Box<lib.Error>,
+		// lib.Error and int.
+		"boxes": {
+			Nodes: 9,
+			Type: "struct{here:struct{item:struct{child:union{None,Some:struct{…}},msg:string}}," +
+				"there:struct{box:struct{item:struct{code:int}}}}",
+		},
 	}, types)
 }
 

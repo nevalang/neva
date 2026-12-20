@@ -1,7 +1,9 @@
 package desugarer
 
 import (
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
+	"github.com/nevalang/neva/pkg/core"
 )
 
 // handleConst handles case when constant has integer value and type is float.
@@ -11,7 +13,8 @@ func (d *Desugarer) handleConst(constant src.Const) src.Const {
 	if constant.Value.Message == nil {
 		return constant
 	}
-	if constant.TypeExpr.String() != "float" {
+	floatType := ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "float"}}}
+	if !constant.TypeExpr.Equal(floatType) {
 		return constant
 	}
 	if constant.Value.Message.Float != nil {
