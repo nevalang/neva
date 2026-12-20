@@ -1,10 +1,12 @@
 // Benchmarks builtin component `Cond` else-path in one-shot mode.
 def Main(start any) (stop any) {
 	cond Cond<int>
+	del Del
 	---
 	:start -> [
 		42 -> cond:data,
 		false -> cond:if,
 	]
+	cond:then -> del
 	cond:else -> :stop
 }

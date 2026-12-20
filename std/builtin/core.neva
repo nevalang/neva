@@ -38,12 +38,17 @@ pub def Lock<T>(sig any, data T) (res T)
 //
 // @outport res Sends held data after a true condition opens the gate.
 pub def Gate<T>(data T, if bool) (res T) {
-	if If<T>
+	cond Cond<any>
 	lock Lock<T>
+	del Del
 	---
 	:data -> lock:data
-	:if -> if
-	if:then -> lock:sig
+	:if -> [
+		cond:data,
+		cond:if,
+	]
+	cond:then -> lock:sig
+	cond:else -> del
 	lock -> :res
 }
 

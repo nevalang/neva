@@ -62,6 +62,12 @@ directives such as `#extern`, `#bind`, and `#autoports` require analysis that
 cannot be expressed solely in Neva source. Keep that knowledge explicit and
 narrowly scoped; do not disguise it as a component-specific language exception.
 
+Builtin `Cond` is one such contract. An unconnected node outport is normally
+legal, and the desugarer discards it with `Del`. For `Cond` that would silently
+drop every message taking the unwired branch, so `analyzer/cond_branches.go`
+requires both `:then` and `:else` to be connected (an explicit `Del` is
+allowed).
+
 The analyzer also rejects unused imports and unused private entities
 (`analyzer/unused.go`). It runs per package after every entity has been
 analyzed, walks the source AST rather than resolved types, and mirrors the

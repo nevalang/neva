@@ -1,6 +1,6 @@
 // Ternary is a weaker version of Match that only handles 2 cases: true and false.
 // Just like Match, it is used for mapping.
-// If you need routing, use If instead.
+// If you need routing, use `Cond` instead.
 //
 // @inport if Receives the boolean selecting the result message.
 // @inport then Receives the result sent when `if` is true.

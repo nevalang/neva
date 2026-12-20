@@ -834,10 +834,11 @@ to several destinations, put a fan-out on that case's output. To send multiple
 case values to the same destination, give each value its own slot and join
 those outputs with a fan-in.
 
-For boolean routing, use `If` or `Switch<bool>` with `true` on a case input
-and the false route on `:else`. For several independent conditions, use a
-`Switch<bool>` with `true` on `:data` and one condition per numbered case
-input. The first matching slot gives those conditions their priority.
+For boolean routing, use `Cond` (with `Cond<any>` when routing a signal) or
+`Switch<bool>` with `true` on a case input and the false route on `:else`. For
+several independent conditions, use a `Switch<bool>` with `true` on `:data` and
+one condition per numbered case input. The first matching slot gives those
+conditions their priority.
 
 A `Switch` can leave `:else` unwired. In that case unmatched messages are
 discarded. Wire it whenever the program needs a fallback.

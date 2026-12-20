@@ -65,6 +65,10 @@ func (a Analyzer) analyzeNetwork(
 		return nil, err
 	}
 
+	if err := checkCondBranches(nodes, nodesIfaces, nodesUsage); err != nil {
+		return nil, err
+	}
+
 	return analyzedConnections, nil
 }
 
