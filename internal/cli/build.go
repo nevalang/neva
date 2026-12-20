@@ -43,10 +43,6 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				Name:  "emit-trace",
 				Usage: "Emit trace file",
 			},
-			&cli.BoolFlag{
-				Name:  "debug-runtime-validation",
-				Usage: "Enable compiler runtime port validation (language developers only)",
-			},
 			&cli.StringFlag{
 				Name:  "target",
 				Usage: "Target platform (go, wasm, native, ir)",
@@ -135,6 +131,11 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				outputDirPath = cliCtx.String("output")
 			}
 
+			debug, err := nevaDebugFromEnv()
+			if err != nil {
+				return err
+			}
+
 			// we're going to change GOOS and GOARCH, so we need to restore them after compilation
 			prevGOOS := os.Getenv("GOOS")
 			prevGOARCH := os.Getenv("GOARCH")
@@ -167,10 +168,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				externalRuntimePath = filepath.Join(workdir, externalRuntimePath)
 			}
 
-			golangBackend := golang.NewBackend(
-				externalRuntimePath,
-				cliCtx.Bool("debug-runtime-validation"),
-			)
+			golangBackend := golang.NewBackend(externalRuntimePath, debug.validation)
 
 			switch target {
 			case "go":

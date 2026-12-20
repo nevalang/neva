@@ -51,6 +51,11 @@ func newInstallCmd(
 				return fmt.Errorf("cannot determine binary name for %s", absPkg)
 			}
 
+			debug, err := nevaDebugFromEnv()
+			if err != nil {
+				return err
+			}
+
 			// Ensure GOOS/GOARCH match runtime to build for current platform
 			prevGOOS := os.Getenv("GOOS")
 			prevGOARCH := os.Getenv("GOARCH")
@@ -84,7 +89,7 @@ func newInstallCmd(
 				desugarer,
 				analyzer,
 				irgen,
-				backendgolang.NewBackend("", false),
+				backendgolang.NewBackend("", debug.validation),
 			)
 
 			if _, err := compilerToGo.Compile(cliCtx.Context, compiler.CompilerInput{
