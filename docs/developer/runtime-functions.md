@@ -98,6 +98,12 @@ have the same scalar representation; mixed, nested, and empty collections
 remain untyped. Use `NewUntypedListMsg` or `NewUntypedDictMsg` only when boxed
 storage is deliberately required.
 
+A function that emits a stream from one value names that value as the cause of
+every frame. A function that publishes one message per stream names the
+`Close` frame, plus any per-stream inputs such as a separator, but not every
+`Data` frame: that would make a trace through an N-item collection fan out
+into N branches.
+
 ## Concurrent Inputs
 
 Inputs that belong to one logical operation must be received concurrently.
