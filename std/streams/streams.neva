@@ -77,15 +77,15 @@ pub def Enumerate<T>(data stream<T>) (res stream<Enumerated<T>>)
 //
 // @inport data Receives the stream observed until its Close message.
 //
-// @outport sig Sends a completion signal after Close arrives.
-pub def Wait(data stream<any>) (sig any) {
+// @outport res Sends a completion signal after Close arrives.
+pub def Wait(data stream<any>) (res any) {
 	switch Switch<stream<any>>
 	---
 	:data -> [
 		switch:data,
 		stream<any>::Close -> switch:case[0],
 	]
-	switch:case[0] -> :sig
+	switch:case[0] -> :res
 }
 
 // --- Combinators ---

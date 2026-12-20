@@ -29,7 +29,7 @@ def Main(start any) (stop any) {
 	hostname:res -> printf:args[3]
 	executable:res -> printf:args[4]
 	temp_dir -> printf:args[5]
-	printf:sig -> :stop
+	printf:res -> :stop
 	[
 		getwd:err,
 		hostname:err,

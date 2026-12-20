@@ -1,0 +1,56 @@
+import {
+	errors
+	fmt
+	lists
+	runtime
+	streams
+	sync
+}
+
+const values list<int> = [1, 2, 3]
+
+def Main(start any) (stop any) {
+	from_list streams.FromList<int>
+	sync_node sync.Sync<stream<int>>{
+		FailOnTwo
+	}
+	to_list lists.FromStream<int>
+	lock Lock<list<int>>
+	println_err fmt.Println<string>
+	println_res fmt.Println<list<int>>
+	panic runtime.Panic
+	---
+	:start -> $values -> from_list -> sync_node:data
+	sync_node:res -> to_list -> lock:data
+	sync_node:err -> .text -> println_err
+	println_err:res -> lock:sig
+	lock -> println_res
+	println_res:res -> :stop
+	[
+		println_err:err,
+		println_res:err,
+	] -> panic
+}
+
+def FailOnTwo(data stream<int>) (res any, err error) {
+	event_switch Switch<stream<int>>
+	val_switch Switch<int>
+	new_err errors.New
+	fan_in FanIn<any>
+	---
+	:data -> [
+		event_switch:data,
+		stream<int>::Open -> event_switch:case[0],
+		stream<int>::Data -> event_switch:case[1],
+		stream<int>::Close -> event_switch:case[2],
+	]
+	event_switch:case[0] -> fan_in:data[0]
+	event_switch:case[1] -> [
+		val_switch:data,
+		2 -> val_switch:case[0],
+	]
+	val_switch:case[0] -> 'boom' -> new_err -> :err
+	val_switch:else -> fan_in:data[1]
+	event_switch:case[2] -> fan_in:data[2]
+	fan_in -> :res
+}

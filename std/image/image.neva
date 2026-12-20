@@ -26,10 +26,10 @@ pub type Image struct {
 //
 // @inport pixels Receives the pixel stream used to build the image.
 //
-// @outport img Sends the image after the pixel stream closes.
-// @outport err Sends an error instead of `img` when image construction fails.
+// @outport res Sends the image after the pixel stream closes.
+// @outport err Sends an error instead of `res` when image construction fails.
 #extern(image_new)
-pub def New(pixels stream<Pixel>) (img Image, err error)
+pub def New(pixels stream<Pixel>) (res Image, err error)
 
 // Encode serializes an RGBA image as PNG bytes.
 //

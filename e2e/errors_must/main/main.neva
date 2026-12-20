@@ -25,7 +25,7 @@ def Handler(data string) (res any, err error) {
 	from_string bytes.FromString
 	---
 	:data -> [
-		write_all:filename,
+		write_all:path,
 		'Hello, io.WriteAll!' -> from_string,
 	]
 	from_string:res -> write_all:data

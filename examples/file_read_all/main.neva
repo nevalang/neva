@@ -11,7 +11,7 @@ def Main(start any) (stop any) {
 	println fmt.Println<any>
 	panic runtime.Panic
 	---
-	:start -> 'main.neva' -> read_all:filename
+	:start -> 'main.neva' -> read_all:path
 	read_all:res -> from_bytes -> println:data
 	println:res -> :stop
 	[
