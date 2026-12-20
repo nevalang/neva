@@ -3,6 +3,7 @@ package analyzer
 import (
 	"testing"
 
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
 	"github.com/stretchr/testify/require"
@@ -49,6 +50,33 @@ func TestAnalyzeEntityRejectsOverloadingOutsideBuiltin(t *testing.T) {
 			require.Equal(t, &secondMeta, err.Meta)
 		})
 	}
+}
+
+// TestOverloadConstraintsCompareTypesStructurally checks that a tag-only union
+// member and a payload whose type is spelled like the tag are two candidate
+// types, although both print as `union { Int }`, and that the order of struct
+// fields does not make two candidates.
+func TestOverloadConstraintsCompareTypesStructurally(t *testing.T) {
+	intType := ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "int"}}}
+	intAlias := ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "Int"}}}
+	tagOnly := ts.Expr{Lit: &ts.LitExpr{Union: map[string]*ts.Expr{"Int": nil}}}
+	withPayload := ts.Expr{Lit: &ts.LitExpr{Union: map[string]*ts.Expr{"Int": &intAlias}}}
+
+	_, unambiguous := singleUnambiguousType([]ts.Expr{tagOnly, withPayload})
+	require.False(t, unambiguous)
+
+	var candidates []ts.Expr
+	appendUniqueType(&candidates, tagOnly)
+	appendUniqueType(&candidates, withPayload)
+	require.Len(t, candidates, 2)
+
+	stringType := ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "string"}}}
+	nameAge := ts.Expr{Lit: &ts.LitExpr{Struct: map[string]ts.Expr{"name": stringType, "age": intType}}}
+	ageName := ts.Expr{Lit: &ts.LitExpr{Struct: map[string]ts.Expr{"age": intType, "name": stringType}}}
+	candidates = nil
+	appendUniqueType(&candidates, nameAge)
+	appendUniqueType(&candidates, ageName)
+	require.Len(t, candidates, 1)
 }
 
 // TestValidateComponentOverloadingAllowsBuiltin keeps native builtin overloads such as Len valid.

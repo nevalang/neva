@@ -105,7 +105,15 @@ A `std/reflect.Type` message is a finite graph. Its builder gives a named type
 an index before it expands the type's declaration, so a recursive reference
 becomes a back-edge. It looks up each reference in the package where that
 reference was written, because instantiation combines expressions from several
-packages into one type.
+packages into one type. For the same reason, a named type's key is built from
+the declarations its name and type arguments resolve to, not from their
+spelling: `Box<Error>` written in two packages can mean two types.
+
+`typesystem.Expr.String` is for diagnostics only. Compare types with
+`Expr.Equal`, which compares kinds, references with their arguments, struct
+fields and union tags with their payloads, and ignores source positions. On
+resolved expressions, which is where the analyzer compares types, a remaining
+reference is a base type, a type parameter or a recursive back-edge.
 
 ## IR Generation
 

@@ -16,6 +16,13 @@ type Shape union {
 	Empty
 }
 
+// Boxes holds Box<Error> spelled in this package and in lib. The spelling is
+// the same, but each Error is the type of the package that writes it.
+type Boxes struct {
+	here lib.Box<Error>
+	there lib.Holder
+}
+
 type A struct {
 	b maybe<B>
 }
@@ -53,6 +60,7 @@ def Main(start any) (stop any) {
 	mutual lib.Describe<A>
 	nested Twice<Error>
 	optional Optional<Age>
+	boxes lib.Describe<Boxes>
 	---
 	:start -> recursive:data
 	recursive:res -> alias:data
@@ -60,5 +68,6 @@ def Main(start any) (stop any) {
 	tagged:res -> mutual:data
 	mutual:res -> nested:data
 	nested:res -> optional:data
-	optional:res -> :stop
+	optional:res -> boxes:data
+	boxes:res -> :stop
 }
