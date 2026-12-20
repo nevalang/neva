@@ -125,7 +125,7 @@ func NewRegistry() map[string]runtime.FuncCreator {
 		"strings_to_upper": stringsToUpper{},
 		"strings_to_lower": stringsToLower{},
 
-		"scanln":                    scanln{},
+		"scanln":                    scanln{stdin: runtime.Stdin()},
 		"args":                      args{},
 		"os_exit":                   osExit{},
 		"os_environ":                osEnviron{},
@@ -166,7 +166,7 @@ func NewRegistry() map[string]runtime.FuncCreator {
 		"file_open":      fileOpen{handles: fileHandles},
 		"file_create":    fileCreate{handles: fileHandles},
 		"file_close":     fileClose{handles: fileHandles},
-		"file_read_all":  fileReadAllHandle{handles: fileHandles},
+		"file_read_all":  fileReadAllHandle{handles: fileHandles, stdin: runtime.Stdin()},
 		"file_write_all": fileWriteAllHandle{handles: fileHandles},
 		"file_stdin":     fileStdin{},
 		"file_stdout":    fileStdout{},
