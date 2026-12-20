@@ -14,9 +14,9 @@ type fileCreate struct {
 }
 
 func (c fileCreate) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
-	filenameIn, err := rio.In.Single("filename")
+	pathIn, err := rio.In.Single("path")
 	if err != nil {
-		return nil, fmt.Errorf("resolve filename inport: %w", err)
+		return nil, fmt.Errorf("resolve path inport: %w", err)
 	}
 
 	resOut, err := rio.Out.Single("res")
@@ -31,12 +31,12 @@ func (c fileCreate) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Con
 
 	return func(ctx context.Context) {
 		for {
-			nameMsg, received := filenameIn.Receive(ctx)
+			pathMsg, received := pathIn.Receive(ctx)
 			if !received {
 				return
 			}
 
-			if !c.handleFileMessage(ctx, nameMsg, resOut, errOut) {
+			if !c.handleFileMessage(ctx, pathMsg, resOut, errOut) {
 				return
 			}
 		}

@@ -67,7 +67,7 @@ def PrintFirstLine(n int) (n int, err error) {
 	[
 		p1:res,
 		p2:res,
-		printf:sig,
+		printf:res,
 	] -> lock:sig
 	lock:res -> :n
 }
@@ -102,7 +102,7 @@ def PrintSecondLine(n int) (n int, err error) {
 		p1:res,
 		p2:res,
 		p3:res,
-		printf:sig,
+		printf:res,
 	] -> lock:sig
 	lock:res -> :n
 }

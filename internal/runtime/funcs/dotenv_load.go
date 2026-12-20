@@ -24,7 +24,7 @@ type dotenvLoad struct {
 
 //nolint:gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (d dotenvLoadFrom) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
-	filenameIn, err := rio.In.Single("data")
+	pathIn, err := rio.In.Single("path")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
@@ -44,17 +44,17 @@ func (d dotenvLoadFrom) Create(rio runtime.IO, _ messages.Msg) (func(ctx context
 
 	return func(ctx context.Context) {
 		for {
-			filenameMsg, ok := filenameIn.Receive(ctx)
+			pathMsg, ok := pathIn.Receive(ctx)
 			if !ok {
 				return
 			}
 
-			filename := strings.TrimSpace(filenameMsg.Str())
-			if filename == "" {
-				filename = ".env"
+			path := strings.TrimSpace(pathMsg.Str())
+			if path == "" {
+				path = ".env"
 			}
 
-			if err := loadDotenvFile(filename, d.override); err != nil {
+			if err := loadDotenvFile(path, d.override); err != nil {
 				if !errOut.Send(ctx, errFromErr(err)) {
 					return
 				}

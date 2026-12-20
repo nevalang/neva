@@ -18,9 +18,9 @@ func (c fileWriteAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx con
 		return nil, fmt.Errorf("resolve file inport: %w", err)
 	}
 
-	dataIn, err := rio.In.Single("data")
+	contentIn, err := rio.In.Single("content")
 	if err != nil {
-		return nil, fmt.Errorf("resolve data inport: %w", err)
+		return nil, fmt.Errorf("resolve content inport: %w", err)
 	}
 
 	resOut, err := rio.Out.Single("res")
@@ -35,12 +35,12 @@ func (c fileWriteAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx con
 
 	return func(ctx context.Context) {
 		for {
-			fileMsg, dataMsg, received := receive2(ctx, fileIn, dataIn)
+			fileMsg, contentMsg, received := receive2(ctx, fileIn, contentIn)
 			if !received {
 				return
 			}
 
-			if !c.handleFileMessage(ctx, fileMsg, dataMsg, resOut, errOut) {
+			if !c.handleFileMessage(ctx, fileMsg, contentMsg, resOut, errOut) {
 				return
 			}
 		}

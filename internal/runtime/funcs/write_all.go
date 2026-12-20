@@ -12,13 +12,13 @@ type writeAll struct{}
 
 //nolint:gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (c writeAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
-	filenameIn, err := rio.In.Single("filename")
+	pathIn, err := rio.In.Single("path")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
 	}
 
-	dataIn, err := rio.In.Single("data")
+	contentIn, err := rio.In.Single("content")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
@@ -38,13 +38,13 @@ func (c writeAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Conte
 
 	return func(ctx context.Context) {
 		for {
-			filenameMsg, dataMsg, ok := receive2(ctx, filenameIn, dataIn)
+			pathMsg, contentMsg, ok := receive2(ctx, pathIn, contentIn)
 			if !ok {
 				return
 			}
 
 			// #nosec G306 -- file is user-controlled output
-			err := os.WriteFile(filenameMsg.Str(), dataMsg.Bytes(), 0o644)
+			err := os.WriteFile(pathMsg.Str(), contentMsg.Bytes(), 0o644)
 			if err != nil {
 				if !errOut.Send(ctx, errFromErr(err)) {
 					return

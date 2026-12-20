@@ -47,12 +47,12 @@ def Main(start any) (stop any) {
 			newPixel:x,
 			newPixel:y,
 		],
-		'minimal.png' -> writeAll:filename,
+		'minimal.png' -> writeAll:path,
 	]
 	newColor -> newPixel:c
 	newPixel -> just -> new
-	new:img -> encode:img
-	encode:res -> writeAll:data
+	new:res -> encode:img
+	encode:res -> writeAll:content
 	[
 		new:err,
 		encode:err,

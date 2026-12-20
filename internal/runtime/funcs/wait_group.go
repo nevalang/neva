@@ -23,19 +23,19 @@ func (g waitGroup) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Conte
 		return nil, err
 	}
 
-	sigOut, err := io.Out.Single("sig")
+	resOut, err := io.Out.Single("res")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
 	}
 
-	return g.Handle(countIn, sigIn, sigOut), nil
+	return g.Handle(countIn, sigIn, resOut), nil
 }
 
 func (waitGroup) Handle(
 	countIn runtime.SingleInport,
 	sigIn runtime.SingleInport,
-	sigOut runtime.SingleOutport,
+	resOut runtime.SingleOutport,
 ) func(ctx context.Context) {
 	return func(ctx context.Context) {
 		for {
@@ -52,7 +52,7 @@ func (waitGroup) Handle(
 				}
 			}
 
-			if !sigOut.Send(ctx, emptyStruct()) {
+			if !resOut.Send(ctx, emptyStruct()) {
 				return
 			}
 		}

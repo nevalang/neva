@@ -3,7 +3,9 @@ import {
 }
 
 // ForEach applies a handler to each Data item in a stream to produce side-effects.
-// It forwards the original stream unchanged and preserves item order.
+// It preserves item order and forwards Open, successful Data items, and Close.
+// When the handler emits err for a Data item, only err is emitted for that item
+// and it is not forwarded to res.
 //
 // It uses backpressure to ensure the handler processes items sequentially:
 // the next Data item is not forwarded until the handler finishes the previous one.
@@ -13,36 +15,39 @@ import {
 //
 // @inport data Receives the stream whose Data messages invoke the handler.
 //
-// @outport res Forwards the original Open/Data/Close stream in handler order.
-// @outport err Sends an error emitted by a handler invocation.
+// @outport res Forwards Open, successful Data items, and Close in handler order.
+// @outport err Sends an error emitted by a handler invocation instead of forwarding that item to `res`.
 pub def ForEach<T>(data stream<T>) (res stream<T>, err error) {
 	turn sync.Turn<stream<T>>
-	hold Lock<stream<T>>
-	fan_in FanIn<any>
+	race Race<stream<T>>
+	emit_in FanIn<any>
+	done_in FanIn<any>
 	event_switch Switch<stream<T>>
 	handler IForEachHandler<T>
 	---
 	:data -> turn:data
 	turn -> [
-		hold:data,
+		race:data,
 		event_switch:data,
 		stream<T>::Open -> event_switch:case[0],
 		stream<T>::Data -> event_switch:case[1],
 		stream<T>::Close -> event_switch:case[2],
 	]
-	event_switch:case[0] -> fan_in:data[0]
+	event_switch:case[0] -> emit_in:data[0]
 	event_switch:case[1] -> handler
-	handler:res -> fan_in:data[1]
-	event_switch:case[2] -> fan_in:data[2]
-	handler:err -> [
-		fan_in:data[3],
-		:err,
-	]
-	fan_in -> hold:sig
-	hold -> [
-		turn:done,
+	handler:res -> emit_in:data[1]
+	event_switch:case[2] -> emit_in:data[2]
+	emit_in -> race:case[0]
+	race:case[0] -> [
+		done_in:data[0],
 		:res,
 	]
+	handler:err -> [
+		race:case[1],
+		:err,
+	]
+	race:case[1] -> done_in:data[1]
+	done_in -> turn:done
 }
 
 // IForEachHandler performs one side effect for ForEach.

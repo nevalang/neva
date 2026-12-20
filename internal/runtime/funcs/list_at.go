@@ -21,7 +21,7 @@ type listAt struct{}
 //
 //nolint:cyclop,gocognit,gocyclo,varnamelen,funlen,nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (listAt) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
-	dataIn, err := io.In.Single("data")
+	itemsIn, err := io.In.Single("items")
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return nil, err
@@ -47,12 +47,12 @@ func (listAt) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context), 
 
 	return func(ctx context.Context) {
 		for {
-			dataMsg, idxMsg, ok := receive2(ctx, dataIn, idxIn)
+			itemsMsg, idxMsg, ok := receive2(ctx, itemsIn, idxIn)
 			if !ok {
 				return
 			}
 
-			item, found := messages.ListAt(dataMsg.List(), idxMsg.Int())
+			item, found := messages.ListAt(itemsMsg.List(), idxMsg.Int())
 			if !found {
 				if !errOut.Send(ctx, errFromString("index out of bounds")) {
 					return
