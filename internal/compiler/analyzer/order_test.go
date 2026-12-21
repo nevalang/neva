@@ -97,13 +97,13 @@ func TestAnalyzeReportsErrorsInSourceOrder(t *testing.T) {
 			pkgs: map[string]map[string]string{
 				"main": {
 					"main": `
-def Sub(x any) (y any) {
+def Helper(x any) (y any) {
 	:x -> :y
 }
 
 def Main(start any) (stop any) {
-	zzz Sub
-	aaa Sub
+	zzz Helper
+	aaa Helper
 	---
 	:start -> :stop
 }

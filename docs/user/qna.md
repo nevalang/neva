@@ -162,7 +162,7 @@ with unfinished numeric-byte design (`byte/uint8` topic), for example:
 
 Until those semantics are settled, Neva keeps `bytes` literal-free and explicit.
 
-## Why `New` is implemented like an infinite loop?
+## Why `Const` is implemented like an infinite loop?
 
 Const nodes are implemented as infinite loops that constantly send messages. This covers all use cases but requires locks for controlled constant message sending. Alternative designs like "trigger" semantics or changing to single-send behavior have been considered, but they introduce other complexities or limitations.
 

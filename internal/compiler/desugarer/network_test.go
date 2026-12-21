@@ -417,7 +417,7 @@ func TestDesugarNetwork(t *testing.T) {
 				},
 				nodesToInsert: map[string]src.Node{
 					"__new__1": {
-						EntityRef: core.EntityRef{Pkg: "builtin", Name: "New"},
+						EntityRef: core.EntityRef{Pkg: "builtin", Name: "Const"},
 						TypeArgs: src.TypeArgs{
 							{
 								Inst: &ts.InstExpr{
@@ -509,7 +509,7 @@ func TestDesugarNetwork(t *testing.T) {
 				},
 				nodesToInsert: map[string]src.Node{
 					"__newv2__1": {
-						EntityRef: core.EntityRef{Pkg: "builtin", Name: "New"},
+						EntityRef: core.EntityRef{Pkg: "builtin", Name: "Const"},
 						TypeArgs: src.TypeArgs{
 							{
 								Inst: &ts.InstExpr{
@@ -593,7 +593,7 @@ func TestDesugarNetwork(t *testing.T) {
 				},
 				nodesToInsert: map[string]src.Node{
 					"__newv2__1": {
-						EntityRef: core.EntityRef{Pkg: "builtin", Name: "New"},
+						EntityRef: core.EntityRef{Pkg: "builtin", Name: "Const"},
 						TypeArgs: src.TypeArgs{
 							{
 								Inst: &ts.InstExpr{
@@ -667,7 +667,7 @@ func TestDesugarNetwork(t *testing.T) {
 					"__new__1": {
 						EntityRef: core.EntityRef{
 							Pkg:  "builtin",
-							Name: "New",
+							Name: "Const",
 						},
 						TypeArgs: src.TypeArgs{
 							{
@@ -752,7 +752,7 @@ func TestDesugarNetwork(t *testing.T) {
 					"__new__1": {
 						EntityRef: core.EntityRef{
 							Pkg:  "builtin",
-							Name: "New",
+							Name: "Const",
 						},
 						TypeArgs: src.TypeArgs{
 							{

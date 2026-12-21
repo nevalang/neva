@@ -1,13 +1,13 @@
-// New emits a message when triggered by a signal.
+// Const emits a message when triggered by a signal.
 // It is intended to be used with #bind directive.
-// You should prefer constant references and literals over New.
-// New requires a trigger signal to prevent buffer overflow.
+// You should prefer constant references and literals over Const.
+// Const requires a trigger signal to prevent buffer overflow.
 //
 // @inport sig Receives the trigger for one newly constructed message.
 //
 // @outport res Sends the configured message for that trigger.
 #extern(new)
-pub def New<T>(sig any) (res T)
+pub def Const<T>(sig any) (res T)
 
 // Del receives and discards the message.
 // You should avoid using it because compiler will insert it automatically

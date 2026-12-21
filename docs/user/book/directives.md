@@ -35,7 +35,7 @@ const greeting string = 'Hello, World!'
 
 def Main(start any) (stop any) {
 	#bind(greeting)
-	greeting New<string>
+	greeting Const<string>
 	println Println<string>
 	lock Lock<string>
 	---

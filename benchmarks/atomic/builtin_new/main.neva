@@ -1,5 +1,5 @@
 // Benchmarks const sender path in one-shot mode.
-// Compiler lowers const sender to virtual builtin New wiring.
+// Compiler lowers const sender to virtual builtin Const wiring.
 const value int = 42
 
 def Main(start any) (stop any) {
