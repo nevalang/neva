@@ -32,60 +32,59 @@ func (streamIntRange) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx con
 				return
 			}
 
-			from := fromMsg.Int()
-			toValue := toMsg.Int()
-
-			if !sendIntRange(ctx, resOut, from, toValue) {
+			if !sendIntRange(ctx, resOut, fromMsg, toMsg) {
 				return
 			}
 		}
 	}, nil
 }
 
+// sendIntRange sends one range stream; every frame is caused by both bounds.
 func sendIntRange(
 	ctx context.Context,
 	resOut runtime.SingleOutport,
-	from, toValue int64,
+	fromMsg, toMsg runtime.OrderedMsg,
 ) bool {
-	if !resOut.Send(ctx, messages.NewStreamOpenMsg()) {
+	from, toValue := fromMsg.Int(), toMsg.Int()
+	if !resOut.Send(ctx, messages.NewStreamOpenMsg(), fromMsg, toMsg) {
 		return false
 	}
 
 	if from < toValue {
-		return sendAscendingIntRange(ctx, resOut, from, toValue)
+		return sendAscendingIntRange(ctx, resOut, fromMsg, toMsg)
 	}
 
 	if from > toValue {
-		return sendDescendingIntRange(ctx, resOut, from, toValue)
+		return sendDescendingIntRange(ctx, resOut, fromMsg, toMsg)
 	}
 
-	return resOut.Send(ctx, messages.NewStreamCloseMsg())
+	return resOut.Send(ctx, messages.NewStreamCloseMsg(), fromMsg, toMsg)
 }
 
 func sendAscendingIntRange(
 	ctx context.Context,
 	resOut runtime.SingleOutport,
-	from, toValue int64,
+	fromMsg, toMsg runtime.OrderedMsg,
 ) bool {
-	for data := from; data < toValue; data++ {
-		if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewIntMsg(data))) {
+	for data, toValue := fromMsg.Int(), toMsg.Int(); data < toValue; data++ {
+		if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewIntMsg(data)), fromMsg, toMsg) {
 			return false
 		}
 	}
 
-	return resOut.Send(ctx, messages.NewStreamCloseMsg())
+	return resOut.Send(ctx, messages.NewStreamCloseMsg(), fromMsg, toMsg)
 }
 
 func sendDescendingIntRange(
 	ctx context.Context,
 	resOut runtime.SingleOutport,
-	from, toValue int64,
+	fromMsg, toMsg runtime.OrderedMsg,
 ) bool {
-	for data := from; data > toValue; data-- {
-		if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewIntMsg(data))) {
+	for data, toValue := fromMsg.Int(), toMsg.Int(); data > toValue; data-- {
+		if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewIntMsg(data)), fromMsg, toMsg) {
 			return false
 		}
 	}
 
-	return resOut.Send(ctx, messages.NewStreamCloseMsg())
+	return resOut.Send(ctx, messages.NewStreamCloseMsg(), fromMsg, toMsg)
 }

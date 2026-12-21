@@ -54,13 +54,13 @@ func (listAt) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context), 
 
 			item, found := messages.ListAt(dataMsg.List(), idxMsg.Int())
 			if !found {
-				if !errOut.Send(ctx, errFromString("index out of bounds")) {
+				if !errOut.Send(ctx, errFromString("index out of bounds"), dataMsg, idxMsg) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, item) {
+			if !resOut.Send(ctx, item, dataMsg, idxMsg) {
 				return
 			}
 		}

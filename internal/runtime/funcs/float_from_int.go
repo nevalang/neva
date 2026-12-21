@@ -33,7 +33,7 @@ func (floatFromInt) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.FloatFromInt(data.Msg)) {
+			if !resOut.Send(ctx, messages.FloatFromInt(data.Msg), data) {
 				return
 			}
 		}

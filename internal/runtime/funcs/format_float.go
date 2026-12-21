@@ -52,7 +52,7 @@ func (formatFloat) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StringFromFloat(data.Msg, fmtMsg.Msg, prec.Msg, bits.Msg)) {
+			if !resOut.Send(ctx, messages.StringFromFloat(data.Msg, fmtMsg.Msg, prec.Msg, bits.Msg), data, fmtMsg, prec, bits) {
 				return
 			}
 		}

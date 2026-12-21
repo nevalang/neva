@@ -35,7 +35,7 @@ func (dictToStream) Create(
 			}
 
 			dict := messages.DictToMessageMap(dataMsg.Dict())
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), dataMsg) {
 				return
 			}
 			for key, valueMsg := range dict {
@@ -44,11 +44,11 @@ func (dictToStream) Create(
 					messages.NewStructField("value", valueMsg),
 				})
 
-				if !resOut.Send(ctx, messages.NewStreamDataMsg(entryMsg)) {
+				if !resOut.Send(ctx, messages.NewStreamDataMsg(entryMsg), dataMsg) {
 					return
 				}
 			}
-			if !resOut.Send(ctx, messages.NewStreamCloseMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamCloseMsg(), dataMsg) {
 				return
 			}
 		}
