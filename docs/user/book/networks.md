@@ -192,14 +192,14 @@ In this example, when `:start` fires, it triggers sending the constant `$msg` to
 
 Const-ref and msg-literal senders are syntax sugar. In the desugared program, all senders and receivers are port-addresses. For constants, there are two components used depending on the context:
 
-1. For standalone constant senders, a `New` component is used:
+1. For standalone constant senders, a `Const` component is used:
 
 ```neva
 #extern(new)
-pub def New<T>() (msg T)
+pub def Const<T>(sig any) (res T)
 ```
 
-It's one of the few components without inports/outports (this is only possible inside stdlib). `New` instances require the `#bind` directive to associate a constant with the node, allowing the runtime to use it throughout the program's lifecycle.
+`Const` instances require the `#bind` directive to associate a constant with the node, allowing the runtime to use it throughout the program's lifecycle.
 
 2. For constants in chained connections, a `NewV2` component is used:
 

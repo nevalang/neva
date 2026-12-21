@@ -305,11 +305,7 @@ func TestAnalyzeNodeRejectsRecursiveReference(t *testing.T) {
 
 	require.NotNil(t, err)
 	require.Equal(t, "component `Printer` contains a node of itself", err.Message)
-	require.Equal(
-		t,
-		"A component can't be its own node, and a local component shadows a builtin one with the same name.",
-		err.Note,
-	)
-	require.Len(t, err.Help, 2)
+	require.Equal(t, "A component can't be its own node.", err.Note)
+	require.Equal(t, []string{"use another component for this node"}, err.Help)
 	require.Equal(t, &refMeta, err.Meta)
 }

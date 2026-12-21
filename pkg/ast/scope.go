@@ -73,6 +73,22 @@ func (s Scope) Entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 	return s.entity(entityRef)
 }
 
+// BuiltinEntity returns the entity with the given name from std/builtin, if present.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func (s Scope) BuiltinEntity(name string) (Entity, bool) {
+	stdMod, hasStd := s.build.Modules[core.ModuleRef{Path: "std", Version: pkg.Version}]
+	if !hasStd {
+		return Entity{}, false
+	}
+	builtinPkg, hasBuiltin := stdMod.Packages["builtin"]
+	if !hasBuiltin {
+		return Entity{}, false
+	}
+	entity, _, found := builtinPkg.Entity(name)
+	return entity, found
+}
+
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (s Scope) GetConst(entityRef core.EntityRef) (Const, core.Location, error) {
 	entity, loc, err := s.entity(entityRef)

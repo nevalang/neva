@@ -460,7 +460,7 @@ func (d *Desugarer) desugarChainedConnection(
 			nodesToInsert[triggerNodeName] = src.Node{
 				EntityRef: core.EntityRef{
 					Pkg:  "builtin",
-					Name: "New",
+					Name: "Const",
 					Meta: locOnlyMeta,
 				},
 				TypeArgs: []ts.Expr{constTypeExpr},
@@ -477,7 +477,7 @@ func (d *Desugarer) desugarChainedConnection(
 			nodesToInsert[triggerNodeName] = src.Node{
 				EntityRef: core.EntityRef{
 					Pkg:  "builtin",
-					Name: "New",
+					Name: "Const",
 					Meta: locOnlyMeta,
 				},
 				TypeArgs: []ts.Expr{chainHead.Const.TypeExpr},
@@ -714,7 +714,7 @@ func (d *Desugarer) getFirstOutportName(
 func newComponentRef() core.EntityRef {
 	return core.EntityRef{
 		Pkg:  "builtin",
-		Name: "New",
+		Name: "Const",
 	}
 }
 

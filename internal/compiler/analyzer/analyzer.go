@@ -206,11 +206,16 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		Kind:     entity.Kind,
 	}
 
-	if err := validateEntityComments(entityName, &entity); err != nil {
+	isStd := scope.Location().ModRef.Path == "std"
+	isBuiltin := isBuiltinLocation(scope.Location())
+
+	if err := validateBuiltinShadowing(entityName, &entity, &scope, isBuiltin); err != nil {
 		return src.Entity{}, err
 	}
 
-	isStd := scope.Location().ModRef.Path == "std"
+	if err := validateEntityComments(entityName, &entity); err != nil {
+		return src.Entity{}, err
+	}
 
 	switch entity.Kind {
 	case src.TypeEntity:
@@ -252,7 +257,6 @@ func (a Analyzer) analyzeEntity(entityName string, entity src.Entity, scope src.
 		}
 		resolvedEntity.Interface = resolvedInterface
 	case src.ComponentEntity:
-		isBuiltin := isStd && scope.Location().Package == "builtin"
 		analyzedVersions, err := a.analyzeComponentVersions(entityName, entity.Component, &scope, isBuiltin)
 		if err != nil {
 			return src.Entity{}, err
@@ -290,6 +294,41 @@ func (a Analyzer) analyzeComponentVersions(
 		analyzedVersions = append(analyzedVersions, analyzedComponent)
 	}
 	return analyzedVersions, nil
+}
+
+func isBuiltinLocation(loc *core.Location) bool {
+	return loc.ModRef.Path == "std" && loc.Package == "builtin"
+}
+
+// validateBuiltinShadowing rejects top-level declarations outside std/builtin
+// that have the same name as an exported entity in std/builtin.
+func validateBuiltinShadowing(
+	entityName string,
+	entity *src.Entity,
+	scope *src.Scope,
+	isBuiltin bool,
+) *compiler.Error {
+	if isBuiltin {
+		return nil
+	}
+
+	builtinEntity, ok := scope.BuiltinEntity(entityName)
+	if !ok || !builtinEntity.IsPublic {
+		return nil
+	}
+
+	kind := declarationNoun(entity.Kind)
+	return &compiler.Error{
+		Message: fmt.Sprintf(
+			"%s %#q shadows a builtin %s",
+			kind,
+			entityName,
+			declarationNoun(builtinEntity.Kind),
+		),
+		Note: "Names from the builtin package are available in every package and can't be shadowed.",
+		Help: []string{fmt.Sprintf("rename %s %#q", kind, entityName)},
+		Meta: entity.Meta(),
+	}
 }
 
 // validateComponentOverloading rejects overloaded components outside std/builtin.

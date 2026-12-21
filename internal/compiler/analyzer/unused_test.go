@@ -245,12 +245,12 @@ func TestValidateUnusedTypeParamShadowsEntity(t *testing.T) {
 	pkg := parseTestPackage(t, map[string]string{"main.neva": `type T int
 
 def Main(start any) (stop any) {
-	pass Pass<any>
+	forward Forward<any>
 	---
-	:start -> pass -> :stop
+	:start -> forward -> :stop
 }
 
-pub def Pass<T>(data T) (res T) {
+pub def Forward<T>(data T) (res T) {
 	:data -> :res
 }`})
 

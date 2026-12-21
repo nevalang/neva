@@ -111,10 +111,9 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 				"component %#q contains a node of itself",
 				parentComponentName,
 			),
-			Note: "A component can't be its own node, and a local component shadows a builtin one with the same name.",
+			Note: "A component can't be its own node.",
 			Help: []string{
 				"use another component for this node",
-				fmt.Sprintf("rename %#q if you meant the builtin component", parentComponentName),
 			},
 			Meta: &node.EntityRef.Meta,
 		}
