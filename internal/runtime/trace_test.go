@@ -326,7 +326,7 @@ func TestTraceHop_LoopChainIsCapped(t *testing.T) {
 // TestTraceHop_CapSharesDiamonds checks that cutting a graph where two causes
 // share an ancestor copies that ancestor once.
 func TestTraceHop_CapSharesDiamonds(t *testing.T) {
-	sender := &PortSlotAddr{PortAddr: PortAddr{Path: "n", Port: "out"}}
+	sender := &PortSlotAddr{Path: "n", Port: "out"}
 	// The chain is 2*TraceDepth-1 levels deep, so left and right stay under
 	// the cap and join is the first hop to exceed it.
 	chain := OrderedMsg{hop: newTraceHop(1, sender, nil)}
