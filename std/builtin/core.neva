@@ -75,10 +75,9 @@ pub def FanOut<T>(data T) ([data] T)
 pub def Struct<T struct {}>() (res T)
 
 // Field is used to access fields of structures.
-// You prefer dot notation `-> .<field> ->` instead.
-// Dot notation is a syntax sugar for Field.
-// Field is unsafe in terms of types because the type system is not sound enough
-// to express "each struct with at least these fields".
+// Prefer dot notation `-> .<field> ->` instead, which is syntax sugar for Field.
+// The compiler validates the `#bind` field path and checks that the selected
+// field's type is compatible with `T`.
 //
 // @inport data Receives the structure whose selected field is read.
 //
