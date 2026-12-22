@@ -46,9 +46,6 @@ func getIRMsgBySrcRef(
 			Bool: *constant.Message.Bool,
 		}, nil
 	case constant.Message.Int != nil:
-		if typeExpr.Inst != nil && typeExpr.Inst.Ref.Name == "float" {
-			return &ir.Message{Type: ir.MsgTypeFloat, Float: float64(*constant.Message.Int)}, nil
-		}
 		return &ir.Message{
 			Type: ir.MsgTypeInt,
 			Int:  int64(*constant.Message.Int),

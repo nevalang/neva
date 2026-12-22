@@ -175,25 +175,16 @@ type desugarEntityResult struct {
 	entity src.Entity
 }
 
+// desugarEntity lowers a component and returns the entities it inserts.
+// Other entities, constants included, have nothing to lower and pass through.
 func (d *Desugarer) desugarEntity(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	entity src.Entity,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
 ) (desugarEntityResult, error) {
-	if entity.Kind != src.ComponentEntity && entity.Kind != src.ConstEntity {
+	if entity.Kind != src.ComponentEntity {
 		return desugarEntityResult{entity: entity}, nil
-	}
-
-	if entity.Kind == src.ConstEntity {
-		desugaredConst := d.handleConst(entity.Const)
-		return desugarEntityResult{
-			entity: src.Entity{
-				IsPublic: entity.IsPublic,
-				Kind:     entity.Kind,
-				Const:    desugaredConst,
-			},
-		}, nil
 	}
 
 	desugaredVersions := make([]src.Component, 0, len(entity.Component))

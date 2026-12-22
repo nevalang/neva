@@ -56,6 +56,61 @@ func TestAnalyzeConstStringLiteralAllowed(t *testing.T) {
 	require.Nil(t, err)
 }
 
+// TestAnalyzeConstRejectsIntLiteralAsFloat checks that constants follow the
+// connection rule: an integer literal is an `int`, even inside a composite.
+func TestAnalyzeConstRejectsIntLiteralAsFloat(t *testing.T) {
+	const note = "A constant value of type `float` must be a float literal, written with a decimal point."
+
+	tests := []struct {
+		name    string
+		source  string
+		message string
+		note    string
+		help    string
+	}{
+		{
+			name:    "scalar",
+			source:  "const x float = 1\n",
+			message: "`1` can't be the value of a constant of type `float`",
+			note:    "A constant of type `float` must be a float literal, written with a decimal point.",
+			help:    "write `1.0`",
+		},
+		{
+			name:    "list element",
+			source:  "const xs list<float> = [1.5, -2]\n",
+			message: "`-2` can't be a constant value of type `float`",
+			note:    note,
+			help:    "write `-2.0`",
+		},
+		{
+			name:    "struct field",
+			source:  "type S struct {\n\tc float\n}\n\nconst s S = { c: 42 }\n",
+			message: "`42` can't be a constant value of type `float`",
+			note:    note,
+			help:    "write `42.0`",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			build := orderTestBuild(t, map[string]map[string]string{"main": {"main": tt.source}})
+			builtins := build.Modules[core.ModuleRef{Path: "std", Version: pkg.Version}].
+				Packages["builtin"]["types"].Entities
+			builtins["float"] = src.Entity{Kind: src.TypeEntity, Type: ts.Def{}}
+			builtins["list"] = src.Entity{Kind: src.TypeEntity, Type: ts.Def{Params: []ts.Param{{
+				Name: "T", Constr: ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "any"}}},
+			}}}}
+
+			_, wrapped := testAnalyzer(t).Analyze(build, "")
+			require.NotNil(t, wrapped)
+			err := wrapped.Unwrap()
+			require.Equal(t, tt.message, err.Message)
+			require.Equal(t, tt.note, err.Note)
+			require.Equal(t, []string{tt.help}, err.Help)
+		})
+	}
+}
+
 func testAnalyzer(t *testing.T) Analyzer {
 	t.Helper()
 
