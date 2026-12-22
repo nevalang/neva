@@ -124,6 +124,10 @@ func NewSingleInport(
 
 // Receive returns the next incoming transport envelope with its runtime ordering metadata.
 func (s SingleInport) Receive(ctx context.Context) (OrderedMsg, bool) {
+	if hooks, ok := s.interceptor.(portHooks); ok {
+		return s.receiveWithHooks(ctx, hooks)
+	}
+
 	var ordered OrderedMsg
 	select {
 	case <-ctx.Done():
@@ -136,6 +140,27 @@ func (s SingleInport) Receive(ctx context.Context) (OrderedMsg, bool) {
 		Path: s.addr.Path,
 		Port: s.addr.Port,
 	}
+	s.tracer.recordReceived(slotAddr, ordered)
+	ordered = s.interceptor.Received(ctx, slotAddr, ordered)
+	return ordered, true
+}
+
+func (s SingleInport) receiveWithHooks(ctx context.Context, hooks portHooks) (OrderedMsg, bool) {
+	slotAddr := PortSlotAddr{
+		Path: s.addr.Path,
+		Port: s.addr.Port,
+	}
+	token := hooks.BeforeReceive(ctx, slotAddr)
+	var ordered OrderedMsg
+	select {
+	case <-ctx.Done():
+		hooks.AfterReceive(ctx, token)
+		return OrderedMsg{}, false
+	case v := <-s.ch:
+		hooks.AfterReceive(ctx, token)
+		ordered = v
+	}
+
 	s.tracer.recordReceived(slotAddr, ordered)
 	ordered = s.interceptor.Received(ctx, slotAddr, ordered)
 	return ordered, true
@@ -183,6 +208,26 @@ func NewArrayInport(
 
 // Receive receives a message from a specific array slot together with its runtime ordering metadata.
 func (a *ArrayInport) Receive(ctx context.Context, idx int) (OrderedMsg, bool) {
+	if hooks, ok := a.interceptor.(portHooks); ok {
+		index := Uint8Index(idx)
+		slotAddr := PortSlotAddr{
+			Path:  a.addr.Path,
+			Port:  a.addr.Port,
+			Index: &index,
+		}
+		token := hooks.BeforeReceive(ctx, slotAddr)
+		select {
+		case <-ctx.Done():
+			hooks.AfterReceive(ctx, token)
+			return OrderedMsg{}, false
+		case v := <-a.chans[idx]:
+			hooks.AfterReceive(ctx, token)
+			a.tracer.recordReceived(slotAddr, v)
+			ordered := a.interceptor.Received(ctx, slotAddr, v)
+			return ordered, true
+		}
+	}
+
 	select {
 	case <-ctx.Done():
 		return OrderedMsg{}, false
@@ -213,22 +258,10 @@ func (a *ArrayInport) ReceiveAll(ctx context.Context, f func(idx int, ordered Or
 	var wg sync.WaitGroup
 	resultChan := make(chan bool, len(a.chans))
 
+	hooks, hasHooks := a.interceptor.(portHooks)
 	for idx := range a.chans {
 		wg.Go(func() {
-			select {
-			case <-ctx.Done():
-				resultChan <- false
-			case received := <-a.chans[idx]:
-				index := Uint8Index(idx)
-				slotAddr := PortSlotAddr{
-					Path:  a.addr.Path,
-					Port:  a.addr.Port,
-					Index: &index,
-				}
-				a.tracer.recordReceived(slotAddr, received)
-				ordered := a.interceptor.Received(ctx, slotAddr, received)
-				resultChan <- f(idx, ordered)
-			}
+			resultChan <- a.receiveAllSlot(ctx, idx, hooks, hasHooks, f)
 		})
 	}
 
@@ -245,6 +278,39 @@ func (a *ArrayInport) ReceiveAll(ctx context.Context, f func(idx int, ordered Or
 	}
 
 	return success
+}
+
+func (a *ArrayInport) receiveAllSlot(
+	ctx context.Context,
+	idx int,
+	hooks portHooks,
+	hasHooks bool,
+	handler func(idx int, ordered OrderedMsg) bool,
+) bool {
+	index := Uint8Index(idx)
+	slotAddr := PortSlotAddr{
+		Path:  a.addr.Path,
+		Port:  a.addr.Port,
+		Index: &index,
+	}
+	var token uint64
+	if hasHooks {
+		token = hooks.BeforeReceive(ctx, slotAddr)
+	}
+	select {
+	case <-ctx.Done():
+		if hasHooks {
+			hooks.AfterReceive(ctx, token)
+		}
+		return false
+	case received := <-a.chans[idx]:
+		if hasHooks {
+			hooks.AfterReceive(ctx, token)
+		}
+		a.tracer.recordReceived(slotAddr, received)
+		ordered := a.interceptor.Received(ctx, slotAddr, received)
+		return handler(idx, ordered)
+	}
 }
 
 // SelectedMsg is a message selected from available messages on all array inport slots.
@@ -296,6 +362,14 @@ func (a *ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
 // wait blocks until any slot delivers a message or ctx is done.
 // It returns false only when ctx is done, which is how the program shuts down.
 func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
+	if hooks, ok := a.interceptor.(portHooks); ok {
+		token := hooks.BeforeSelect(ctx, a.addr)
+		defer hooks.AfterSelect(ctx, token)
+	}
+	return a.waitSlots(ctx)
+}
+
+func (a *ArrayInport) waitSlots(ctx context.Context) (int, OrderedMsg, bool) {
 	// One and two slots cover most array inports; a native select is cheaper there.
 	switch len(a.chans) {
 	case 1:
@@ -445,6 +519,19 @@ func (s SingleOutport) Send(ctx context.Context, msg messages.Msg, causes ...Ord
 		Path: s.addr.Path,
 		Port: s.addr.Port,
 	}
+	if hooks, ok := s.interceptor.(portHooks); ok {
+		token := hooks.BeforeSend(ctx, slotAddr, ordered)
+		select {
+		case <-ctx.Done():
+			hooks.AfterSend(ctx, token, slotAddr, ordered, false)
+			return false
+		case s.ch <- ordered:
+			hooks.AfterSend(ctx, token, slotAddr, ordered, true)
+			hop := s.tracer.recordSent(slotAddr, ordered, causes)
+			s.interceptor.Sent(ctx, slotAddr, ordered, hop)
+			return true
+		}
+	}
 	select {
 	case <-ctx.Done():
 		return false
@@ -483,6 +570,19 @@ func (a *ArrayOutport) Send(ctx context.Context, idx uint8, msg messages.Msg, ca
 		Port:  a.addr.Port,
 		Index: &idx,
 	}
+	if hooks, ok := a.interceptor.(portHooks); ok {
+		token := hooks.BeforeSend(ctx, slotAddr, ordered)
+		select {
+		case <-ctx.Done():
+			hooks.AfterSend(ctx, token, slotAddr, ordered, false)
+			return false
+		case a.slots[idx] <- ordered:
+			hooks.AfterSend(ctx, token, slotAddr, ordered, true)
+			hop := a.tracer.recordSent(slotAddr, ordered, causes)
+			a.interceptor.Sent(ctx, slotAddr, ordered, hop)
+			return true
+		}
+	}
 	select {
 	case <-ctx.Done():
 		return false
@@ -499,6 +599,7 @@ func (a *ArrayOutport) SendAll(ctx context.Context, msg messages.Msg, causes ...
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	var wg sync.WaitGroup
 	var canceled atomic.Bool
+	hooks, hasHooks := a.interceptor.(portHooks)
 
 	for idx := range a.slots {
 		wg.Go(func() {
@@ -508,10 +609,20 @@ func (a *ArrayOutport) SendAll(ctx context.Context, msg messages.Msg, causes ...
 				PortAddr: a.addr,
 				Index:    &i,
 			}
+			var token uint64
+			if hasHooks {
+				token = hooks.BeforeSend(ctx, slotAddr, ordered)
+			}
 			select {
 			case <-ctx.Done():
+				if hasHooks {
+					hooks.AfterSend(ctx, token, slotAddr, ordered, false)
+				}
 				canceled.Store(true)
 			case a.slots[idx] <- ordered:
+				if hasHooks {
+					hooks.AfterSend(ctx, token, slotAddr, ordered, true)
+				}
 				hop := a.tracer.recordSent(slotAddr, ordered, causes)
 				a.interceptor.Sent(ctx, slotAddr, ordered, hop)
 			}

@@ -8,6 +8,11 @@ type templateData struct {
 	UsesConfigMessages bool
 	Trace              bool
 	DebugValidation    bool
+	HasRuntimeDebug    bool
+	DebugImmutability  bool
+	DebugProtocol      bool
+	DebugLeaks         bool
+	DebugDeadlock      bool
 }
 
 type templateFuncCall struct {
@@ -87,6 +92,16 @@ func main() {
     }()
 
     tracer := runtime.NewTracer()
+    {{- if .HasRuntimeDebug }}
+
+    debugMonitor := runtime.NewDebugMonitor(runtime.DebugConfig{
+        Immutability: {{.DebugImmutability}},
+        Protocol:     {{.DebugProtocol}},
+        Leaks:        {{.DebugLeaks}},
+        Deadlock:     {{.DebugDeadlock}},
+    })
+    interceptor = debugMonitor.WrapInterceptor(interceptor)
+    {{- end }}
 
     var (
         startPort = runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "in", Port: "start"},
@@ -130,7 +145,11 @@ func main() {
     runtime.DebugValidation(rprog)
     {{- end }}
 
+	{{- if .HasRuntimeDebug }}
+	exitCode, err := runtime.RunWithDebug(context.Background(), rprog, funcs.NewRegistry(), debugMonitor)
+	{{- else }}
 	exitCode, err := runtime.Run(context.Background(), rprog, funcs.NewRegistry())
+	{{- end }}
 	if err != nil {
 		panic(err)
 	}

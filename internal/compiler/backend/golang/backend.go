@@ -21,9 +21,25 @@ import (
 	pkgos "github.com/nevalang/neva/pkg/os"
 )
 
+// DebugOptions controls optional compiler-emitted runtime checks configured via
+// NEVADEBUG. The zero value disables every check and emits no debug code.
+type DebugOptions struct {
+	Validation   bool
+	Immutability bool
+	Protocol     bool
+	Leaks        bool
+	Deadlock     bool
+}
+
+// HasRuntimeChecks reports whether any runtime-level check (beyond static graph
+// validation) is enabled.
+func (d DebugOptions) HasRuntimeChecks() bool {
+	return d.Immutability || d.Protocol || d.Leaks || d.Deadlock
+}
+
 type Backend struct {
 	externalRuntimePath string
-	debugValidation     bool
+	debug               DebugOptions
 }
 
 var (
@@ -65,7 +81,12 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 		UsesConfigMessages: usesConfigMessages(funcCalls),
 		Trace:              trace,
 		TraceComment:       prog.Comment,
-		DebugValidation:    b.debugValidation,
+		DebugValidation:    b.debug.Validation,
+		HasRuntimeDebug:    b.debug.HasRuntimeChecks(),
+		DebugImmutability:  b.debug.Immutability,
+		DebugProtocol:      b.debug.Protocol,
+		DebugLeaks:         b.debug.Leaks,
+		DebugDeadlock:      b.debug.Deadlock,
 	}
 
 	var buf bytes.Buffer
@@ -81,7 +102,7 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 	if err := b.insertRuntimeFiles(files, nil); err != nil {
 		return err
 	}
-	if b.debugValidation {
+	if b.debug.Validation {
 		files["runtime/debug_validation.go"] = []byte(debugValidationGoTemplate)
 	}
 
@@ -715,9 +736,9 @@ func (b Backend) chanVarNameFromPortAddr(addr ir.PortAddr) string {
 	return handleSpecialChars(s)
 }
 
-func NewBackend(runtimeImportPath string, debugValidation bool) Backend {
+func NewBackend(runtimeImportPath string, debug DebugOptions) Backend {
 	return Backend{
 		externalRuntimePath: runtimeImportPath,
-		debugValidation:     debugValidation,
+		debug:               debug,
 	}
 }
