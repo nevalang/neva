@@ -34,6 +34,7 @@ var (
 func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error {
 	// graph must not contain intermediate connections to be supported by runtime
 	prog.Connections = ir.GraphReduction(prog.Connections)
+	ir.CollapseTrivialNodes(prog)
 
 	addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 	funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
@@ -110,6 +111,7 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 	for _, export := range exports {
 		prog := export.Program
 		prog.Connections = ir.GraphReduction(prog.Connections)
+		ir.CollapseTrivialNodes(prog)
 		addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 		funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
 		if err != nil {
