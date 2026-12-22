@@ -1,10 +1,11 @@
 package runtime
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"reflect"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -164,6 +165,7 @@ type ArrayInport struct {
 	// waitCases holds one receive case per slot plus a trailing ctx.Done() case.
 	// It is built lazily for waits on more than two slots.
 	waitCases []reflect.SelectCase
+	bufIdx    int // Next unread index in buf.
 }
 
 func NewArrayInport(
@@ -257,20 +259,27 @@ func (s SelectedMsg) String() string {
 	return fmt.Sprint(s.OrderedMsg)
 }
 
-// _select returns every message currently available on the slots, oldest first.
+// _select refills a.buf with every message currently available on the slots,
+// ordered oldest first, and resets a.bufIdx to 0.
 // It blocks until at least one message arrives or ctx is done.
-func (a *ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
-	buf := make([]SelectedMsg, 0, len(a.chans))
+func (a *ArrayInport) _select(ctx context.Context) bool {
+	buf := a.buf[:0]
+	if cap(buf) < len(a.chans) {
+		buf = make([]SelectedMsg, 0, len(a.chans))
+	}
 
 	for {
 		// Drain without blocking. Several passes give a sender that was racing with
 		// the previous pass a chance to be collected into the same ordered batch.
 		for range a.chans {
-			for slotIdx, ch := range a.chans {
+			for slotIdx, slotChan := range a.chans {
 				select {
 				case <-ctx.Done():
-					return nil, false
-				case orderedMsg := <-ch:
+					clear(buf)
+					a.buf = buf[:0]
+					a.bufIdx = 0
+					return false
+				case orderedMsg := <-slotChan:
 					buf = append(buf, a.selected(ctx, slotIdx, orderedMsg))
 				default:
 				}
@@ -278,18 +287,35 @@ func (a *ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
 		}
 
 		if len(buf) > 0 {
-			sort.Slice(buf, func(i, j int) bool {
-				return buf[i].OrderedMsg.index < buf[j].OrderedMsg.index
-			})
-			return buf, true
+			sortSelectedMsgs(buf)
+			a.buf = buf
+			a.bufIdx = 0
+			return true
 		}
 
 		// Nothing is available: park until a slot has a message instead of spinning.
 		slotIdx, orderedMsg, ok := a.wait(ctx)
 		if !ok {
-			return nil, false
+			a.buf = buf[:0]
+			a.bufIdx = 0
+			return false
 		}
 		buf = append(buf, a.selected(ctx, slotIdx, orderedMsg))
+	}
+}
+
+func sortSelectedMsgs(buf []SelectedMsg) {
+	switch len(buf) {
+	case 0, 1:
+		return
+	case 2:
+		if buf[1].OrderedMsg.index < buf[0].OrderedMsg.index {
+			buf[0], buf[1] = buf[1], buf[0]
+		}
+	default:
+		slices.SortFunc(buf, func(left, right SelectedMsg) int {
+			return cmp.Compare(left.OrderedMsg.index, right.OrderedMsg.index)
+		})
 	}
 }
 
@@ -353,18 +379,21 @@ func (a *ArrayInport) selected(ctx context.Context, slotIdx int, orderedMsg Orde
 
 // Select returns oldest available message across all available array inport slots.
 func (a *ArrayInport) Select(ctx context.Context) (SelectedMsg, bool) {
-	if len(a.buf) == 0 {
-		batch, ok := a._select(ctx)
-		if !ok {
+	if a.bufIdx >= len(a.buf) {
+		if !a._select(ctx) {
 			return SelectedMsg{}, false
 		}
-		a.buf = batch
 	}
 
-	v := a.buf[0]
-	a.buf = a.buf[1:]
+	selected := a.buf[a.bufIdx]
+	a.buf[a.bufIdx] = SelectedMsg{}
+	a.bufIdx++
+	if a.bufIdx == len(a.buf) {
+		a.buf = a.buf[:0]
+		a.bufIdx = 0
+	}
 
-	return v, true
+	return selected, true
 }
 
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
