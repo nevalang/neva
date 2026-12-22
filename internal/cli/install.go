@@ -13,6 +13,7 @@ import (
 	"github.com/nevalang/neva/internal/compiler"
 	backendgolang "github.com/nevalang/neva/internal/compiler/backend/golang"
 	"github.com/nevalang/neva/internal/compiler/desugarer"
+	"github.com/nevalang/neva/internal/compiler/irgen"
 	"github.com/nevalang/neva/pkg/golang"
 )
 
@@ -23,7 +24,7 @@ func newInstallCmd(
 	parser compiler.Parser,
 	desugarer *desugarer.Desugarer,
 	analyzer compiler.Analyzer,
-	irgen compiler.Irgen,
+	irgen irgen.Generator,
 ) *cli.Command {
 	return &cli.Command{
 		Name:      "install",
@@ -88,7 +89,7 @@ func newInstallCmd(
 				parser,
 				desugarer,
 				analyzer,
-				irgen,
+				irgen.WithOptions(irgenOptionsFromNevaDebug(debug)),
 				backendgolang.NewBackend("", debug),
 			)
 

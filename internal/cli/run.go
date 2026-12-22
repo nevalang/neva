@@ -17,6 +17,7 @@ import (
 	"github.com/nevalang/neva/internal/compiler/backend/golang/native"
 	ir_backend "github.com/nevalang/neva/internal/compiler/backend/ir"
 	"github.com/nevalang/neva/internal/compiler/desugarer"
+	"github.com/nevalang/neva/internal/compiler/irgen"
 )
 
 //nolint:cyclop,funlen,gocognit,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -26,7 +27,7 @@ func newRunCmd(
 	parser compiler.Parser,
 	desugarer *desugarer.Desugarer,
 	analyzer compiler.Analyzer,
-	irgen compiler.Irgen,
+	irgen irgen.Generator,
 ) *cli.Command {
 	return &cli.Command{
 		Name:  "run",
@@ -106,6 +107,8 @@ func newRunCmd(
 					return fmt.Errorf("create temporary execution directory: %w", err)
 				}
 				defer os.RemoveAll(tempExecDir)
+
+				irgen := irgen.WithOptions(irgenOptionsFromNevaDebug(debug))
 
 				if emitIR {
 					irCompiler := compiler.New(
