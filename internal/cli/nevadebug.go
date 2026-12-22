@@ -16,6 +16,9 @@ type nevaDebug struct {
 	// validation makes the Go backend emit runtime.DebugValidation, which checks
 	// that the generated program graph is fully connected before it runs.
 	validation bool
+	// types makes irgen and the Go backend emit runtime port type descriptors
+	// and validate every sent message against its port's declared Neva type.
+	types bool
 }
 
 // nevaDebugFromEnv reads and parses NEVADEBUG for a command that compiles.
@@ -53,8 +56,10 @@ func parseNevaDebug(value string) (nevaDebug, error) {
 		switch key {
 		case "validation":
 			settings.validation = enabled
+		case "types":
+			settings.types = enabled
 		default:
-			return nevaDebug{}, fmt.Errorf("%s: unknown setting %q (known settings: validation)", nevaDebugEnv, key)
+			return nevaDebug{}, fmt.Errorf("%s: unknown setting %q (known settings: validation, types)", nevaDebugEnv, key)
 		}
 	}
 

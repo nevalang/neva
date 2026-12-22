@@ -148,8 +148,9 @@ as a flag or a separate variable.
 | Setting | Effect |
 | --- | --- |
 | `validation=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It prints a `[DEBUG]` line to stdout for every channel that has a sender without a receiver or a receiver without a sender. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
+| `types=1` | IR generation lowers every non-`any` outport's declared Neva type into a `std/reflect.Type` descriptor and the Go backend calls `runtime.EnablePortTypeValidation` before the program starts. Every `Send` checks the dynamic `messages.Msg` value against its port's declared type and panics with the port address, expected type, and actual type on mismatch. Normal builds without `types=1` emit no port type descriptors and perform no type checks on `Send`. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
 
-For example: `NEVADEBUG=validation=1 neva run src`.
+For example: `NEVADEBUG=validation=1 neva run src` or `NEVADEBUG=validation=1,types=1 neva run src`.
 
 The CLI also reads these environment variables:
 
