@@ -166,3 +166,51 @@ func TestArrayInportSelectOrdersBatchAcrossThreeSlots(t *testing.T) {
 		}
 	}
 }
+
+// TestArrayInportSelectReusesAndClearsBuf verifies that repeated batches reuse
+// the scratch buffer backing array without retaining consumed OrderedMsg values.
+func TestArrayInportSelectReusesAndClearsBuf(t *testing.T) {
+	t.Parallel()
+
+	ch0 := make(chan OrderedMsg, 2)
+	ch1 := make(chan OrderedMsg, 2)
+	in := newTestArrayInport(ch0, ch1)
+	ctx := context.Background()
+
+	for round := range 5 {
+		base := uint64(round * 2)
+		ch0 <- OrderedMsg{Msg: messages.NewStringMsg(fmt.Sprintf("b%d", round)), index: base + 2}
+		ch1 <- OrderedMsg{Msg: messages.NewStringMsg(fmt.Sprintf("a%d", round)), index: base + 1}
+
+		assertSelectedStr(t, in, ctx, fmt.Sprintf("a%d", round))
+		if in.buf[0].OrderedMsg.Msg != nil {
+			t.Fatalf("round %d: consumed buf[0] retained reference", round)
+		}
+
+		assertSelectedStr(t, in, ctx, fmt.Sprintf("b%d", round))
+		assertBufDrainedAndCleared(t, in, round)
+	}
+}
+
+func assertSelectedStr(t *testing.T, in *ArrayInport, ctx context.Context, want string) {
+	t.Helper()
+	got, ok := in.Select(ctx)
+	if !ok || got.OrderedMsg.Str() != want {
+		t.Fatalf("Select: got (%v, %v), want %q", got, ok, want)
+	}
+}
+
+func assertBufDrainedAndCleared(t *testing.T, in *ArrayInport, round int) {
+	t.Helper()
+	if len(in.buf) != 0 || in.bufIdx != 0 {
+		t.Fatalf("round %d: expected empty buf after drain, got len=%d idx=%d", round, len(in.buf), in.bufIdx)
+	}
+	if cap(in.buf) < 2 {
+		t.Fatalf("round %d: expected buf capacity >= 2, got %d", round, cap(in.buf))
+	}
+	for idx, item := range in.buf[:cap(in.buf)] {
+		if item.OrderedMsg.Msg != nil {
+			t.Fatalf("round %d: backing[%d] retained reference after drain", round, idx)
+		}
+	}
+}
