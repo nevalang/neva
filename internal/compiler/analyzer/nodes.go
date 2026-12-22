@@ -727,8 +727,8 @@ func (a Analyzer) deriveNodeConstraintsFromNetwork( //nolint:cyclop,funlen,gocog
 				continue
 			}
 			port := a.resolvePortName(nodeName, nodes, scope, false, sender.PortAddr.Port)
-			// derive expected types from all receivers
-			recvPortAddrs := a.flattenReceiversPortAddrs(conn.Receivers)
+			// derive expected types from the direct receivers only
+			recvPortAddrs := directReceiverPortAddrs(conn.Receivers)
 			//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 			for _, rpa := range recvPortAddrs {
 				// parent out
@@ -754,42 +754,6 @@ func (a Analyzer) deriveNodeConstraintsFromNetwork( //nolint:cyclop,funlen,gocog
 					list := c.outgoing[port]
 					appendUniqueType(&list, t)
 					c.outgoing[port] = list
-				}
-			}
-
-			// also check chained connections for outgoing constraints
-			//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for _, receiver := range conn.Receivers {
-				//nolint:nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-				if receiver.ChainedConnection != nil {
-					// this is a chained connection, look at the receivers within the chain
-					chainedRecvPortAddrs := a.flattenReceiversPortAddrs(receiver.ChainedConnection.Receivers)
-					//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-					for _, rpa := range chainedRecvPortAddrs {
-						// parent out
-						if rpa.Node == "out" {
-							if p, ok := resolvedParentIface.IO.Out[rpa.Port]; ok {
-								if resolved, err := a.resolver.ResolveExprWithFrame(p.TypeExpr, parentFrame, scope); err == nil {
-									list := c.outgoing[port]
-									appendUniqueType(&list, resolved)
-									c.outgoing[port] = list
-								}
-							}
-							continue
-						}
-						// other node inport
-						recvNode, ok := nodes[rpa.Node]
-						if !ok {
-							continue
-						}
-						if t, ok := singleUnambiguousType(
-							a.getPossibleNodePortTypes(scope, parentFrame, recvNode, true, rpa.Port),
-						); ok {
-							list := c.outgoing[port]
-							appendUniqueType(&list, t)
-							c.outgoing[port] = list
-						}
-					}
 				}
 			}
 		}
@@ -835,9 +799,9 @@ func (a Analyzer) deriveNodeConstraintsFromNetwork( //nolint:cyclop,funlen,gocog
 							}
 						}
 
-						// collect outgoing constraints from the chained connection's receivers
+						// collect outgoing constraints from the chained connection's direct receivers
 						port := a.resolvePortName(nodeName, nodes, scope, false, sender.PortAddr.Port)
-						chainedRecvPortAddrs := a.flattenReceiversPortAddrs(receiver.ChainedConnection.Receivers)
+						chainedRecvPortAddrs := directReceiverPortAddrs(receiver.ChainedConnection.Receivers)
 						//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 						for _, rpa := range chainedRecvPortAddrs {
 							if rpa.Node == "out" {
@@ -904,34 +868,35 @@ func (a Analyzer) deriveNodeConstraintsFromNetwork( //nolint:cyclop,funlen,gocog
 	return c
 }
 
-// flattenReceiversPortAddrs extracts all receiver port addresses from nested receiver trees,
-// ignoring which sender feeds each receiver. It is useful for coarse "who can receive" scans.
+// directReceiverPortAddrs returns the port addresses that directly consume a sender's output.
+// For a chained connection like `a -> b -> c`, the message from `a` goes to `b`, so the chain
+// head sender (`b`) is a direct receiver; `c` only constrains `b`.
 //
 // Examples:
 //
 //	:a -> b -> :c
-//	  => returns [:c] (not paired with b)
+//	  => returns [b]
 //
 //	:x -> [y, z]
 //	  => returns [y, z]
-//
-// Note: use collectReceiverSenderPairs when sender/receiver pairing matters.
-func (a Analyzer) flattenReceiversPortAddrs(receivers []src.ConnectionReceiver) []src.PortAddr {
+func directReceiverPortAddrs(receivers []src.ConnectionReceiver) []src.PortAddr {
 	var res []src.PortAddr
-	var visit func(recs []src.ConnectionReceiver)
-	visit = func(recs []src.ConnectionReceiver) {
-		//nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		for _, r := range recs {
-			if r.PortAddr != nil {
-				res = append(res, *r.PortAddr)
-			}
-			if r.ChainedConnection != nil {
-				// only the head receiver is relevant as a consumer of our sender
-				visit(r.ChainedConnection.Receivers)
+	//nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+	for _, r := range receivers {
+		if r.PortAddr != nil {
+			res = append(res, *r.PortAddr)
+			continue
+		}
+		if r.ChainedConnection == nil {
+			continue
+		}
+		//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+		for _, chainHead := range r.ChainedConnection.Senders {
+			if chainHead.PortAddr != nil {
+				res = append(res, *chainHead.PortAddr)
 			}
 		}
 	}
-	visit(receivers)
 	return res
 }
 
