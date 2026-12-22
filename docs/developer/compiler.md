@@ -148,8 +148,14 @@ as a flag or a separate variable.
 | Setting | Effect |
 | --- | --- |
 | `validation=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It prints a `[DEBUG]` line to stdout for every channel that has a sender without a receiver or a receiver without a sender. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
+| `immutability=1` | Hashes composite messages (`list`, `dict`, `struct`, `union`, `bytes`) before `Send` and verifies the hash on `Receive`. Panics with a `[DEBUG]` diagnostic if any backing storage was mutated in transit. |
+| `protocol=1` | Validates the `stream<T>` frame protocol (`Open`, zero or more `Data` with payload, then `Close`) on native stream-producing outports and stream-consuming inports. Panics with a `[DEBUG]` diagnostic on out-of-order or malformed frames. |
+| `leaks=1` | After program cancellation, waits up to `runtime.DefaultLeakGracePeriod` for all node goroutines to exit and fails with a `[DEBUG]` report listing any leaked node paths and function refs. |
+| `deadlock=1` | Tracks active blocking `Receive`, `Send`, and `Select` port operations. When all active nodes stall on port operations with no port activity, or on `SIGQUIT` (Unix), prints a `[DEBUG]` port-state dump showing every waiting port; on deadlock it cancels the program and fails. |
 
-For example: `NEVADEBUG=validation=1 neva run src`.
+All `NEVADEBUG` checks are opt-in at compile time: when disabled (the default `NEVADEBUG=""`), the Go backend emits no debug monitor, wrapper, or checks, so normal builds incur zero runtime overhead.
+
+For example: `NEVADEBUG=validation=1,immutability=1,protocol=1,leaks=1,deadlock=1 neva run src`.
 
 The CLI also reads these environment variables:
 

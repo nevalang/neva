@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/nevalang/neva/internal/compiler/backend/golang"
 )
 
 // nevaDebugEnv holds developer switches for the compiler. Like GODEBUG, it is a
@@ -16,6 +18,28 @@ type nevaDebug struct {
 	// validation makes the Go backend emit runtime.DebugValidation, which checks
 	// that the generated program graph is fully connected before it runs.
 	validation bool
+	// immutability hashes composite messages on Send and verifies on Receive
+	// that no code mutated the payload in transit.
+	immutability bool
+	// protocol validates stream<T> Open/Data*/Close frame transitions on
+	// stream-producing and stream-consuming ports.
+	protocol bool
+	// leaks verifies that all node goroutines exit within a short grace period
+	// after program cancellation.
+	leaks bool
+	// deadlock tracks blocking port operations and dumps waiting ports when the
+	// program stalls or receives SIGQUIT.
+	deadlock bool
+}
+
+func (d nevaDebug) backendOptions() golang.DebugOptions {
+	return golang.DebugOptions{
+		Validation:   d.validation,
+		Immutability: d.immutability,
+		Protocol:     d.protocol,
+		Leaks:        d.leaks,
+		Deadlock:     d.deadlock,
+	}
 }
 
 // nevaDebugFromEnv reads and parses NEVADEBUG for a command that compiles.
@@ -50,13 +74,32 @@ func parseNevaDebug(value string) (nevaDebug, error) {
 			return nevaDebug{}, fmt.Errorf("%s: setting %q must be 0 or 1, got %q", nevaDebugEnv, key, rawValue)
 		}
 
-		switch key {
-		case "validation":
-			settings.validation = enabled
-		default:
-			return nevaDebug{}, fmt.Errorf("%s: unknown setting %q (known settings: validation)", nevaDebugEnv, key)
+		if err := applyNevaDebugSetting(&settings, key, enabled); err != nil {
+			return nevaDebug{}, err
 		}
 	}
 
 	return settings, nil
+}
+
+func applyNevaDebugSetting(settings *nevaDebug, key string, enabled bool) error {
+	switch key {
+	case "validation":
+		settings.validation = enabled
+	case "immutability":
+		settings.immutability = enabled
+	case "protocol":
+		settings.protocol = enabled
+	case "leaks":
+		settings.leaks = enabled
+	case "deadlock":
+		settings.deadlock = enabled
+	default:
+		return fmt.Errorf(
+			"%s: unknown setting %q (known settings: validation, immutability, protocol, leaks, deadlock)",
+			nevaDebugEnv,
+			key,
+		)
+	}
+	return nil
 }
