@@ -294,6 +294,78 @@ func BenchmarkListSlice(b *testing.B) {
 	}
 }
 
+// BenchmarkListSliceVariants measures direct slicing across all list storage
+// representations and both small and large list sizes.
+func BenchmarkListSliceVariants(b *testing.B) {
+	for _, size := range []int{16, 1024} {
+		from := int64(size / 8)
+		to := int64(size - size/8)
+		suffix := "_n=" + strconv.Itoa(size)
+
+		b.Run("int"+suffix, func(b *testing.B) { benchListSlice(b, makeBenchIntList(size), from, to) })
+		b.Run("float"+suffix, func(b *testing.B) { benchListSlice(b, makeBenchFloatList(size), from, to) })
+		b.Run("bool"+suffix, func(b *testing.B) { benchListSlice(b, makeBenchBoolList(size), from, to) })
+		b.Run("string"+suffix, func(b *testing.B) { benchListSlice(b, makeBenchStringList(size), from, to) })
+		b.Run("untyped"+suffix, func(b *testing.B) { benchListSlice(b, makeBenchUntypedList(size), from, to) })
+	}
+}
+
+func benchListSlice(b *testing.B, list ListMsg, from, to int64) {
+	b.Helper()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		msgSink = ListSlice(list, from, to)
+	}
+}
+
+//nolint:ireturn // Benchmark helper returns ListMsg directly.
+func makeBenchIntList(size int) ListMsg {
+	items := make([]int64, size)
+	for i := range items {
+		items[i] = int64(i)
+	}
+	return NewListIntMsg(items).List()
+}
+
+//nolint:ireturn // Benchmark helper returns ListMsg directly.
+func makeBenchFloatList(size int) ListMsg {
+	items := make([]float64, size)
+	for i := range items {
+		items[i] = float64(i) + 0.5
+	}
+	return NewListFloatMsg(items).List()
+}
+
+//nolint:ireturn // Benchmark helper returns ListMsg directly.
+func makeBenchBoolList(size int) ListMsg {
+	items := make([]bool, size)
+	for i := range items {
+		items[i] = i%2 == 0
+	}
+	return NewListBoolMsg(items).List()
+}
+
+//nolint:ireturn // Benchmark helper returns ListMsg directly.
+func makeBenchStringList(size int) ListMsg {
+	items := make([]string, size)
+	for i := range items {
+		items[i] = "v" + strconv.Itoa(i)
+	}
+	return NewListStringMsg(items).List()
+}
+
+//nolint:ireturn // Benchmark helper returns ListMsg directly.
+func makeBenchUntypedList(size int) ListMsg {
+	items := make([]Msg, size)
+	for i := range items {
+		items[i] = NewStructMsg([]StructField{
+			NewStructField("id", NewIntMsg(int64(i))),
+		})
+	}
+	return NewUntypedListMsg(items).List()
+}
+
 // BenchmarkListPrepend measures direct immutable prepend without transport cost.
 func BenchmarkListPrepend(b *testing.B) {
 	values := make([]int64, 512)
