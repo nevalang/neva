@@ -8,8 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Failed integer arithmetic terminates the program like runtime.Panic: a
-// "panic:" line naming the operation, the operands' dataflow traces, exit code 1.
+// Failed integer arithmetic, shifts, and float-to-int conversions terminate the
+// program like runtime.Panic: a "panic:" line naming the operation, the
+// operands' dataflow traces, exit code 1.
 func Test(t *testing.T) {
 	t.Parallel()
 
@@ -27,6 +28,16 @@ func Test(t *testing.T) {
 			pkg:       "division_by_zero",
 			wantPanic: "panic: integer division by zero: 10 / 0\n",
 			wantSinks: []string{"sink: div:left", "sink: div:right"},
+		},
+		{
+			pkg:       "negative_shift",
+			wantPanic: "panic: negative shift amount: 1 << -1\n",
+			wantSinks: []string{"sink: lsh:left", "sink: lsh:right"},
+		},
+		{
+			pkg:       "float_to_int",
+			wantPanic: "panic: float out of int range: NaN\n",
+			wantSinks: []string{"sink: int:data"},
 		},
 	}
 

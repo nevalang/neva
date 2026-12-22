@@ -19,28 +19,7 @@ import (
 // TestIntDivByZeroPanicsWithOperandTraces runs int_div on 10 / 0 and expects a
 // Neva panic with a trace for each operand and exit code 1.
 func TestIntDivByZeroPanicsWithOperandTraces(t *testing.T) {
-	tracer := runtime.NewTracer()
-	interceptor := runtime.NoEffectInterceptor{}
-	startToLeft := make(chan runtime.OrderedMsg, 1)
-	right := make(chan runtime.OrderedMsg, 1)
-	sendTracked(t, context.Background(), tracer, runtime.PortAddr{Path: "zero/out", Port: "res"}, messages.NewIntMsg(0), right)
-
-	prog := runtime.Program{
-		Start: runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "prog", Port: "start"}, interceptor, startToLeft),
-		Stop:  runtime.NewSingleInport(tracer, make(chan runtime.OrderedMsg), runtime.PortAddr{Path: "prog", Port: "stop"}, interceptor),
-		FuncCalls: []runtime.FuncCall{{
-			Ref: "int_div",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"left":  runtime.NewInport(nil, runtime.NewSingleInport(tracer, startToLeft, runtime.PortAddr{Path: "div/in", Port: "left"}, interceptor)),
-					"right": runtime.NewInport(nil, runtime.NewSingleInport(tracer, right, runtime.PortAddr{Path: "div/in", Port: "right"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "div/out", Port: "res"}, interceptor, make(chan runtime.OrderedMsg, 1)), nil),
-				}),
-			},
-		}},
-	}
+	prog := binaryFuncProgram(t, "int_div", "div", messages.NewIntMsg(0))
 
 	exitCode, stderr := callCapturingStderr(t, prog, messages.NewIntMsg(10))
 
@@ -52,32 +31,105 @@ func TestIntDivByZeroPanicsWithOperandTraces(t *testing.T) {
 	}
 }
 
+// TestIntShiftByNegativeAmountPanics runs both shifts with a negative amount,
+// which would otherwise crash the process with Go's "negative shift amount".
+func TestIntShiftByNegativeAmountPanics(t *testing.T) {
+	for _, test := range []struct{ ref, wantPanic string }{
+		{ref: "int_bitwise_lsh", wantPanic: "panic: negative shift amount: 1 << -1\n"},
+		{ref: "int_bitwise_rsh", wantPanic: "panic: negative shift amount: 1 >> -1\n"},
+	} {
+		t.Run(test.ref, func(t *testing.T) {
+			prog := binaryFuncProgram(t, test.ref, "shift", messages.NewIntMsg(-1))
+
+			exitCode, stderr := callCapturingStderr(t, prog, messages.NewIntMsg(1))
+
+			assertArithmeticPanic(t, exitCode, stderr, test.wantPanic, 2)
+		})
+	}
+}
+
 // TestIntNegOfMinIntPanics runs int_neg on the minimum int, whose negation has
 // no int64 representation.
 func TestIntNegOfMinIntPanics(t *testing.T) {
-	tracer := runtime.NewTracer()
-	interceptor := runtime.NoEffectInterceptor{}
-	startToData := make(chan runtime.OrderedMsg, 1)
-
-	prog := runtime.Program{
-		Start: runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "prog", Port: "start"}, interceptor, startToData),
-		Stop:  runtime.NewSingleInport(tracer, make(chan runtime.OrderedMsg), runtime.PortAddr{Path: "prog", Port: "stop"}, interceptor),
-		FuncCalls: []runtime.FuncCall{{
-			Ref: "int_neg",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, startToData, runtime.PortAddr{Path: "neg/in", Port: "data"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "neg/out", Port: "res"}, interceptor, make(chan runtime.OrderedMsg, 1)), nil),
-				}),
-			},
-		}},
-	}
+	prog := unaryFuncProgram("int_neg", "neg")
 
 	exitCode, stderr := callCapturingStderr(t, prog, messages.NewIntMsg(math.MinInt64))
 
 	assertArithmeticPanic(t, exitCode, stderr, "panic: integer overflow: -(-9223372036854775808)\n", 1)
+}
+
+// TestIntFromFloatOutOfRangePanics runs int_from_float on values without an
+// int64 result, whose Go conversion would differ between platforms.
+func TestIntFromFloatOutOfRangePanics(t *testing.T) {
+	for _, test := range []struct {
+		wantPanic string
+		value     float64
+	}{
+		{value: math.NaN(), wantPanic: "panic: float out of int range: NaN\n"},
+		{value: math.Inf(-1), wantPanic: "panic: float out of int range: -Inf\n"},
+		{value: 1e19, wantPanic: "panic: float out of int range: 1e+19\n"},
+	} {
+		t.Run(test.wantPanic, func(t *testing.T) {
+			prog := unaryFuncProgram("int_from_float", "int")
+
+			exitCode, stderr := callCapturingStderr(t, prog, messages.NewFloatMsg(test.value))
+
+			assertArithmeticPanic(t, exitCode, stderr, test.wantPanic, 1)
+		})
+	}
+}
+
+// binaryFuncProgram builds a program whose start message feeds the left port of
+// the runtime function ref, named node, while right is already waiting on its
+// right port with its own trace.
+func binaryFuncProgram(t *testing.T, ref, node string, right messages.Msg) runtime.Program {
+	t.Helper()
+	tracer := runtime.NewTracer()
+	interceptor := runtime.NoEffectInterceptor{}
+	startToLeft := make(chan runtime.OrderedMsg, 1)
+	rightCh := make(chan runtime.OrderedMsg, 1)
+	sendTracked(t, context.Background(), tracer, runtime.PortAddr{Path: "const/out", Port: "res"}, right, rightCh)
+
+	return runtime.Program{
+		Start: runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "prog", Port: "start"}, interceptor, startToLeft),
+		Stop:  runtime.NewSingleInport(tracer, make(chan runtime.OrderedMsg), runtime.PortAddr{Path: "prog", Port: "stop"}, interceptor),
+		FuncCalls: []runtime.FuncCall{{
+			Ref: ref,
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"left":  runtime.NewInport(nil, runtime.NewSingleInport(tracer, startToLeft, runtime.PortAddr{Path: node + "/in", Port: "left"}, interceptor)),
+					"right": runtime.NewInport(nil, runtime.NewSingleInport(tracer, rightCh, runtime.PortAddr{Path: node + "/in", Port: "right"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: node + "/out", Port: "res"}, interceptor, make(chan runtime.OrderedMsg, 1)), nil),
+				}),
+			},
+		}},
+	}
+}
+
+// unaryFuncProgram builds a program whose start message feeds the data port of
+// the runtime function ref, named node.
+func unaryFuncProgram(ref, node string) runtime.Program {
+	tracer := runtime.NewTracer()
+	interceptor := runtime.NoEffectInterceptor{}
+	startToData := make(chan runtime.OrderedMsg, 1)
+
+	return runtime.Program{
+		Start: runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "prog", Port: "start"}, interceptor, startToData),
+		Stop:  runtime.NewSingleInport(tracer, make(chan runtime.OrderedMsg), runtime.PortAddr{Path: "prog", Port: "stop"}, interceptor),
+		FuncCalls: []runtime.FuncCall{{
+			Ref: ref,
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, startToData, runtime.PortAddr{Path: node + "/in", Port: "data"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: node + "/out", Port: "res"}, interceptor, make(chan runtime.OrderedMsg, 1)), nil),
+				}),
+			},
+		}},
+	}
 }
 
 // callCapturingStderr runs prog with NewRegistry and returns its exit code and

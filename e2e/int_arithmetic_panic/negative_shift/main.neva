@@ -1,0 +1,19 @@
+import {
+	fmt
+	runtime
+}
+
+// Main shifts by a negative amount, which must panic instead of crashing the process.
+def Main(start any) (stop any) {
+	lsh BitLsh
+	println fmt.Println<int>
+	panic runtime.Panic
+	---
+	:start -> [
+		1 -> lsh:left,
+		-1 -> lsh:right,
+	]
+	lsh -> println
+	println:res -> :stop
+	println:err -> panic
+}

@@ -1,0 +1,21 @@
+import {
+	fmt
+	runtime
+}
+
+// Main converts NaN to int, which must panic instead of yielding a platform-dependent int.
+def Main(start any) (stop any) {
+	div Div
+	int Int
+	println fmt.Println<int>
+	panic runtime.Panic
+	---
+	:start -> [
+		0.0 -> div:left,
+		0.0 -> div:right,
+	]
+	div -> int
+	int -> println
+	println:res -> :stop
+	println:err -> panic
+}
