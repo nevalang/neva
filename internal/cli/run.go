@@ -129,7 +129,7 @@ func newRunCmd(
 					analyzer,
 					irgen,
 					native.NewBackend(
-						golang.NewBackend("", debug.graphWiring),
+						golang.NewBackend("", debug),
 						"",
 					),
 				)

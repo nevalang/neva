@@ -5,9 +5,9 @@ type templateData struct {
 	TraceComment       string
 	ChanVarNames       []string
 	FuncCalls          []templateFuncCall
+	NevaDebug          NevaDebug
 	UsesConfigMessages bool
 	Trace              bool
-	DebugValidation    bool
 }
 
 type templateFuncCall struct {
@@ -87,6 +87,14 @@ func main() {
     }()
 
     tracer := runtime.NewTracer()
+    {{- if .NevaDebug.HasRuntimeChecks }}
+
+    nevaDebug := runtime.NewNevaDebugMonitor(runtime.NevaDebugConfig{
+        MsgImmutability: {{.NevaDebug.MsgImmutability}},
+        GoroutineLeaks:  {{.NevaDebug.GoroutineLeaks}},
+    })
+    interceptor = nevaDebug.WrapInterceptor(interceptor)
+    {{- end }}
 
     var (
         startPort = runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "in", Port: "start"},
@@ -126,11 +134,15 @@ func main() {
         FuncCalls: funcCalls,
     }
     
-    {{- if .DebugValidation }}
+    {{- if .NevaDebug.GraphWiring }}
     runtime.DebugValidation(rprog)
     {{- end }}
 
+	{{- if .NevaDebug.HasRuntimeChecks }}
+	exitCode, err := runtime.RunWithNevaDebug(context.Background(), rprog, funcs.NewRegistry(), nevaDebug)
+	{{- else }}
 	exitCode, err := runtime.Run(context.Background(), rprog, funcs.NewRegistry())
+	{{- end }}
 	if err != nil {
 		panic(err)
 	}
