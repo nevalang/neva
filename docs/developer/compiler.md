@@ -136,6 +136,32 @@ serializes the same `ir.Program` as JSON, YAML, DOT, Mermaid, or ThreeJS. Use it
 to inspect graph lowering or support visualization tooling without conflating
 that representation with generated Go.
 
+## Environment Variables
+
+The CLI has no behavior flags for compiler developers. Developer switches go
+in `NEVADEBUG`, which works like Go's `GODEBUG`: a comma-separated list of
+`key=value` settings with values `0` or `1`, where a later setting overrides an
+earlier one. An unknown key or value fails the command, so a typo cannot leave
+a check disabled. Add a new switch as a key in `internal/cli/nevadebug.go`, not
+as a flag or a separate variable.
+
+| Setting | Effect |
+| --- | --- |
+| `validation=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It prints a `[DEBUG]` line to stdout for every channel that has a sender without a receiver or a receiver without a sender. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
+
+For example: `NEVADEBUG=validation=1 neva run src`.
+
+The CLI also reads these environment variables:
+
+| Variable | Read by | Use |
+| --- | --- | --- |
+| `GOOS`, `GOARCH` | `run`, `build`, `install` | Saved and restored around compilation. The CLI sets them to the host or to `--target-os`/`--target-arch`, and the native backend reads `GOOS` to name a Windows `.exe`. |
+| `GOBIN`, `GOPATH` | `install` | Install directory: `$GOBIN`, then `$GOPATH/bin`, then `~/go/bin`. |
+| `HOME` (`USERPROFILE` on Windows) | builder, `install` | Home directory for `~/neva` (standard library, dependencies, and lock file) and the `~/go/bin` fallback. |
+
+The Go toolchain that builds the generated module inherits the rest of the
+environment, so variables such as `GOFLAGS` apply to that build.
+
 ## Logical And Physical Graph
 
 The source graph is the program's meaning; the generated graph is only one way
