@@ -8,10 +8,6 @@ import (
 
 //nolint:funlen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func NewRegistry() map[string]runtime.FuncCreator {
-	// File-handle components share one runtime table per registry so handles
-	// remain valid across Open/Create/ReadAllFile/WriteAllFile/Close nodes.
-	fileHandles := runtime.NewFileHandles()
-
 	return map[string]runtime.FuncCreator{
 		"new":       newV2{},
 		"del":       del{},
@@ -165,11 +161,11 @@ func NewRegistry() map[string]runtime.FuncCreator {
 
 		"read_all":       fileReadAll{},
 		"write_all":      writeAll{},
-		"file_open":      fileOpen{handles: fileHandles},
-		"file_create":    fileCreate{handles: fileHandles},
-		"file_close":     fileClose{handles: fileHandles},
-		"file_read_all":  fileReadAllHandle{handles: fileHandles},
-		"file_write_all": fileWriteAllHandle{handles: fileHandles},
+		"file_open":      fileOpen{},
+		"file_create":    fileCreate{},
+		"file_close":     fileClose{},
+		"file_read_all":  fileReadAllHandle{},
+		"file_write_all": fileWriteAllHandle{},
 		"file_stdin":     fileStdin{},
 		"file_stdout":    fileStdout{},
 		"file_stderr":    fileStderr{},

@@ -27,21 +27,23 @@ pub def ReadAll(filename string) (res bytes, err error)
 pub def WriteAll(filename string, data bytes) (res any, err error)
 
 // Open opens a file for reading and returns a file handle.
-// Handles must be closed explicitly with Close.
+// Close the handle with Close when you are done with it. A handle that is
+// still open when the program ends is closed then.
 //
 // @inport filename Receives the path opened for reading.
 //
-// @outport res Sends the handle that remains open until Close receives it.
+// @outport res Sends the handle that remains open until Close receives it or the program ends.
 // @outport err Sends an open error instead of `res` when opening fails.
 #extern(file_open)
 pub def Open(filename string) (res File, err error)
 
 // Create creates (or truncates) a file for writing and returns a file handle.
-// Handles must be closed explicitly with Close.
+// Close the handle with Close when you are done with it. A handle that is
+// still open when the program ends is closed then.
 //
 // @inport filename Receives the path created or truncated for writing.
 //
-// @outport res Sends the handle that remains open until Close receives it.
+// @outport res Sends the handle that remains open until Close receives it or the program ends.
 // @outport err Sends a creation error instead of `res` when opening fails.
 #extern(file_create)
 pub def Create(filename string) (res File, err error)

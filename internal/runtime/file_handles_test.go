@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"errors"
 	"io"
 	"os"
 	"testing"
@@ -87,5 +88,33 @@ func TestFileHandlesHasStdioHandles(t *testing.T) {
 	}
 	if err := handles.Close(StderrFileHandleID); err == nil {
 		t.Fatal("Close(stderr) expected error")
+	}
+}
+
+// TestFileHandlesCloseRemainingKeepsStdio checks the end-of-run cleanup:
+// dynamic files are closed and removed, process stdio stays registered.
+func TestFileHandlesCloseRemainingKeepsStdio(t *testing.T) {
+	t.Parallel()
+
+	tmpFile, err := os.CreateTemp(t.TempDir(), "file-handles-*.txt")
+	if err != nil {
+		t.Fatalf("CreateTemp() error = %v", err)
+	}
+
+	handles := NewFileHandles()
+	handleID := handles.Add(tmpFile)
+
+	handles.closeRemaining()
+
+	if _, err := tmpFile.Stat(); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("Stat() after closeRemaining error = %v, want os.ErrClosed", err)
+	}
+	if _, err := handles.Get(handleID); err == nil {
+		t.Fatal("Get() expected error for a handle closed at run end")
+	}
+	for _, stdioID := range []int64{StdinFileHandleID, StdoutFileHandleID, StderrFileHandleID} {
+		if _, err := handles.Get(stdioID); err != nil {
+			t.Fatalf("Get(%d) after closeRemaining error = %v", stdioID, err)
+		}
 	}
 }

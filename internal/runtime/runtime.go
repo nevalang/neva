@@ -43,6 +43,9 @@ func call(
 ) (OrderedMsg, int, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	ctx = contextWithCancelFunc(ctx, cancel)
+	// Files opened by this run belong to it and are closed when it ends.
+	fileHandles := NewFileHandles()
+	ctx = contextWithFileHandles(ctx, fileHandles)
 
 	runFuncs, err := deferFuncCalls(prog.FuncCalls, registry)
 	if err != nil {
@@ -66,6 +69,8 @@ func call(
 	prog.Start.Send(ctx, input)
 
 	<-funcsFinished
+	// Every node has returned, so no node can still use a file closed here.
+	fileHandles.closeRemaining()
 	// The stop receiver runs outside the node handlers and can still be
 	// finishing the receive when the graph has no handlers.
 	out := <-stopResult

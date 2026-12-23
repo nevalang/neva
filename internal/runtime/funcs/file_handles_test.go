@@ -55,8 +55,9 @@ func TestFileOpenHandleOpensFile(t *testing.T) {
 	path := writeTempFile(t, "hello")
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileOpen{handles: store}.handleFileMessage(
+	ok := fileOpen{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewStringMsg(path)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "err"),
@@ -84,8 +85,9 @@ func TestFileOpenHandleReportsOpenError(t *testing.T) {
 	path := t.TempDir() + "/missing.txt"
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileOpen{handles: store}.handleFileMessage(
+	ok := fileOpen{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewStringMsg(path)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "err"),
@@ -105,8 +107,9 @@ func TestFileCreateHandleCreatesFile(t *testing.T) {
 	path := t.TempDir() + "/created.txt"
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileCreate{handles: store}.handleFileMessage(
+	ok := fileCreate{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewStringMsg(path)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "err"),
@@ -138,8 +141,9 @@ func TestFileCreateHandleReportsCreateError(t *testing.T) {
 	path := t.TempDir() + "/missing-parent/created.txt"
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileCreate{handles: store}.handleFileMessage(
+	ok := fileCreate{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewStringMsg(path)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "err"),
@@ -160,8 +164,9 @@ func TestFileCloseHandleClosesFile(t *testing.T) {
 	handleID := store.Add(file)
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileClose{handles: store}.handleFileMessage(
+	ok := fileClose{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "err"),
@@ -182,8 +187,9 @@ func TestFileCloseHandleReportsUnknownHandle(t *testing.T) {
 	store := runtime.NewFileHandles()
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileClose{handles: store}.handleFileMessage(
+	ok := fileClose{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(42)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "err"),
@@ -202,8 +208,9 @@ func TestFileCloseHandleReportsStdioHandle(t *testing.T) {
 	store := runtime.NewFileHandles()
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileClose{handles: store}.handleFileMessage(
+	ok := fileClose{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(runtime.StdoutFileHandleID)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "err"),
@@ -222,8 +229,9 @@ func TestFileCloseHandleReportsNonIntHandle(t *testing.T) {
 	store := runtime.NewFileHandles()
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileClose{handles: store}.handleFileMessage(
+	ok := fileClose{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewStringMsg("bad")},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "err"),
@@ -244,8 +252,9 @@ func TestFileReadAllHandleReturnsDataAndHandle(t *testing.T) {
 	handleID := store.Add(file)
 	_, _, outChans := newIO(nil, []string{"res", "handle", "err"})
 
-	ok := fileReadAllHandle{handles: store}.handleFileMessage(
+	ok := fileReadAllHandle{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "handle"),
@@ -266,8 +275,9 @@ func TestFileReadAllHandleReportsUnknownHandle(t *testing.T) {
 	store := runtime.NewFileHandles()
 	_, _, outChans := newIO(nil, []string{"res", "handle", "err"})
 
-	ok := fileReadAllHandle{handles: store}.handleFileMessage(
+	ok := fileReadAllHandle{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(42)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "handle"),
@@ -288,8 +298,9 @@ func TestFileReadAllHandleReportsNonIntHandle(t *testing.T) {
 	store := runtime.NewFileHandles()
 	_, _, outChans := newIO(nil, []string{"res", "handle", "err"})
 
-	ok := fileReadAllHandle{handles: store}.handleFileMessage(
+	ok := fileReadAllHandle{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewStringMsg("bad")},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "handle"),
@@ -312,8 +323,9 @@ func TestFileReadAllHandlePassesHandleOnReadError(t *testing.T) {
 	_, _, outChans := newIO(nil, []string{"res", "handle", "err"})
 
 	// A read error must still expose the handle so user code can close it.
-	ok := fileReadAllHandle{handles: store}.handleFileMessage(
+	ok := fileReadAllHandle{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)},
 		mustSingleOutport(t, outChans, "res"),
 		mustSingleOutport(t, outChans, "handle"),
@@ -333,8 +345,9 @@ func TestFileWriteAllHandleReportsUnknownHandle(t *testing.T) {
 	store := runtime.NewFileHandles()
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileWriteAllHandle{handles: store}.handleFileMessage(
+	ok := fileWriteAllHandle{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(42)},
 		runtime.OrderedMsg{Msg: messages.NewBytesMsg([]byte("data"))},
 		mustSingleOutport(t, outChans, "res"),
@@ -354,8 +367,9 @@ func TestFileWriteAllHandleReportsNonIntHandle(t *testing.T) {
 	store := runtime.NewFileHandles()
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileWriteAllHandle{handles: store}.handleFileMessage(
+	ok := fileWriteAllHandle{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewStringMsg("bad")},
 		runtime.OrderedMsg{Msg: messages.NewBytesMsg([]byte("data"))},
 		mustSingleOutport(t, outChans, "res"),
@@ -377,8 +391,9 @@ func TestFileWriteAllHandleWritesDataAndKeepsHandleOpen(t *testing.T) {
 	handleID := store.Add(file)
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
-	ok := fileWriteAllHandle{handles: store}.handleFileMessage(
+	ok := fileWriteAllHandle{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)},
 		runtime.OrderedMsg{Msg: messages.NewBytesMsg([]byte("payload"))},
 		mustSingleOutport(t, outChans, "res"),
@@ -411,8 +426,9 @@ func TestFileWriteAllHandlePassesHandleOnWriteError(t *testing.T) {
 	_, _, outChans := newIO(nil, []string{"res", "err"})
 
 	// A write error must still expose the handle so user code can close it.
-	ok := fileWriteAllHandle{handles: store}.handleFileMessage(
+	ok := fileWriteAllHandle{}.handleFileMessage(
 		context.Background(),
+		store,
 		runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)},
 		runtime.OrderedMsg{Msg: messages.NewBytesMsg([]byte("data"))},
 		mustSingleOutport(t, outChans, "res"),

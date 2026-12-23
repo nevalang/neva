@@ -44,7 +44,7 @@ deployment.
 | Result depends on event order | ❌ Independent messages can arrive in different orders. A graph can explicitly synchronize them. | ❌ Concurrent operations can run in different orders. | ❌ Ownership rules still allow behavior that depends on the order of events. |
 | Deadlock or stalled input | ❌ A wired input may never receive a message. A feedback cycle can deadlock while waiting for its first value. | ❌ Channel operations and locks can wait indefinitely. | ❌ Channel operations and locks can wait indefinitely. |
 | Non-termination | ❌ A graph may keep processing messages indefinitely. | ❌ A program can keep running indefinitely. | ❌ A program can keep running indefinitely. |
-| Resource leak | ❌ A handle from `io.Open` or `io.Create` stays open until the graph sends it to `io.Close`, and nothing checks that it does. `io.ReadAll` and `io.WriteAll` close their file themselves. | ❌ A program must manage resources such as open files and blocked goroutines. | ☑️ Destructors release resources when ownership ends. Safe code can still leak, for example through an [`Rc` reference cycle](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html) or [`mem::forget`](https://doc.rust-lang.org/std/mem/fn.forget.html). |
+| Resource leak | ❌ A handle from `io.Open` or `io.Create` stays open until the graph sends it to `io.Close` or the run ends, and nothing checks that the graph closes it. `io.ReadAll` and `io.WriteAll` close their file themselves. | ❌ A program must manage resources such as open files and blocked goroutines. | ☑️ Destructors release resources when ownership ends. Safe code can still leak, for example through an [`Rc` reference cycle](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html) or [`mem::forget`](https://doc.rust-lang.org/std/mem/fn.forget.html). |
 | Unbounded memory growth | ❌ Built-in connections apply backpressure. A node can still accumulate state as it processes more input. | ❌ Built-in channel buffers have a fixed capacity. Application queues and other state can grow. | ❌ The standard library offers both unbounded channels and bounded `sync_channel`. Program state can grow even with bounded queues. |
 | Integer overflow at run time | ❌ The compiler does not check it. Built-in integer addition wraps: adding 1 to the largest `int` gives the smallest `int`. | ❌ Run-time integer addition also wraps for a given integer width. Overflowing typed constant expressions are rejected. | ❌ The default `arithmetic_overflow` lint rejects only overflow it can compute at compile time. Cargo's default debug profile panics at run time, and its default release profile wraps. Explicit checked and wrapping operations are available. |
 
@@ -87,7 +87,8 @@ action wins, even when both messages are immutable. [Go channel operations.](htt
 stage that keeps every item while waiting for a stream to finish can still
 grow without bound. Incremental processing or an explicit bound limits that
 growth. APIs with scoped resource ownership can release a handle when its
-operation finishes. [Rust channel capacities.](https://doc.rust-lang.org/std/sync/mpsc/)
+operation finishes. The Neva runtime closes file handles that are still open
+when the program ends. [Rust channel capacities.](https://doc.rust-lang.org/std/sync/mpsc/)
 
 **Overflow.** For a signed 64-bit integer, wrapping addition sends
 `9223372036854775807 + 1` to `-9223372036854775808`. This is the behavior

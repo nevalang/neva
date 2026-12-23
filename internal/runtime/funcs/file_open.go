@@ -9,9 +9,7 @@ import (
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
 
-type fileOpen struct {
-	handles *runtime.FileHandles
-}
+type fileOpen struct{}
 
 func (c fileOpen) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
 	filenameIn, err := rio.In.Single("filename")
@@ -30,13 +28,14 @@ func (c fileOpen) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Conte
 	}
 
 	return func(ctx context.Context) {
+		handles := runtime.FileHandlesFromContext(ctx)
 		for {
 			nameMsg, received := filenameIn.Receive(ctx)
 			if !received {
 				return
 			}
 
-			if !c.handleFileMessage(ctx, nameMsg, resOut, errOut) {
+			if !c.handleFileMessage(ctx, handles, nameMsg, resOut, errOut) {
 				return
 			}
 		}
@@ -45,6 +44,7 @@ func (c fileOpen) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Conte
 
 func (c fileOpen) handleFileMessage(
 	ctx context.Context,
+	handles *runtime.FileHandles,
 	nameMsg runtime.OrderedMsg,
 	resOut runtime.SingleOutport,
 	errOut runtime.SingleOutport,
@@ -54,5 +54,5 @@ func (c fileOpen) handleFileMessage(
 		return errOut.Send(ctx, errFromErr(err))
 	}
 
-	return storeAndSendFileHandle(ctx, c.handles, file, resOut, errOut)
+	return storeAndSendFileHandle(ctx, handles, file, resOut, errOut)
 }
