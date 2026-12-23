@@ -120,7 +120,7 @@ func (a Analyzer) analyzeSender(
 			return nil, nil, &compiler.Error{
 				Message: fmt.Sprintf(
 					"outport %#q is connected, but its node uses `?`",
-					portAddrText(sender.PortAddr),
+					sender.PortAddr.String(),
 				),
 				Note: "The `?` operator already passes the error of the node to the parent's `:err`.",
 				Help: []string{
@@ -204,9 +204,9 @@ func nonArrayPortIndexError(addr *src.PortAddr) *compiler.Error {
 	withoutIdx := *addr
 	withoutIdx.Idx = nil
 	return &compiler.Error{
-		Message: fmt.Sprintf("port %#q is not an array port and can't be indexed", portAddrText(&withoutIdx)),
+		Message: fmt.Sprintf("port %#q is not an array port and can't be indexed", withoutIdx.String()),
 		Note:    "Only array ports have slots, so only they can be written with an index like `[0]`.",
-		Help:    []string{fmt.Sprintf("remove the index: %#q", portAddrText(&withoutIdx))},
+		Help:    []string{fmt.Sprintf("remove the index: %#q", withoutIdx.String())},
 		Meta:    &addr.Meta,
 	}
 }
@@ -219,7 +219,7 @@ func missingSlotIndexError(addr *src.PortAddr, asSender bool) *compiler.Error {
 	return &compiler.Error{
 		Message: "array " + describePort(addr, asSender) + " is used without a slot",
 		Note:    "An array port has several slots, so every use of it must name one, like `[0]`.",
-		Help:    []string{fmt.Sprintf("write the slot: %#q", portAddrText(&withSlot))},
+		Help:    []string{fmt.Sprintf("write the slot: %#q", withSlot.String())},
 		Meta:    &addr.Meta,
 	}
 }

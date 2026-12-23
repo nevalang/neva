@@ -49,7 +49,7 @@ func (a Analyzer) analyzeConst(
 	typeName, known := getConstBaseTypeName(&resolvedType)
 	if !known {
 		return src.Const{}, compiler.NewInternalError(
-			"type %#q of a constant resolved to an empty type expression", typeText(&constant.TypeExpr),
+			"type %#q of a constant resolved to an empty type expression", constant.TypeExpr.String(),
 		)
 	}
 	kind, supported := constKinds[typeName]
@@ -144,7 +144,7 @@ func constantTypeMeta(constant *src.Const) *core.Meta {
 // unsupportedConstType reports a constant whose type has no literal syntax.
 func unsupportedConstType(constant *src.Const, typeName string) *compiler.Error {
 	result := &compiler.Error{
-		Message: fmt.Sprintf("type %#q can't be the type of a constant", typeText(&constant.TypeExpr)),
+		Message: fmt.Sprintf("type %#q can't be the type of a constant", constant.TypeExpr.String()),
 		Note: "A constant must have one of the types `bool`, `int`, `float`, `string`, " +
 			"`list`, `dict`, a struct type, or a union type.",
 		Meta: constantTypeMeta(constant),
@@ -170,11 +170,11 @@ func constValueMismatch(constant *src.Const, typeName string, kind constKind) *c
 	return &compiler.Error{
 		Message: fmt.Sprintf(
 			"%#q can't be the value of a constant of type %#q",
-			valueText, typeText(&constant.TypeExpr),
+			valueText, constant.TypeExpr.String(),
 		),
 		Note: fmt.Sprintf(
 			"A constant of type %#q must be %s.",
-			typeText(&constant.TypeExpr), kind.requirement,
+			constant.TypeExpr.String(), kind.requirement,
 		),
 		Help: floatLiteralHelp(constant.Value.Message, typeName),
 		Meta: &meta,

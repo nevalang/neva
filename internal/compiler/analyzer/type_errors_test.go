@@ -229,11 +229,11 @@ func TestTypeTextUsesSourceSyntax(t *testing.T) {
 		Ref:  core.EntityRef{Name: "list"},
 		Args: []ts.Expr{structType(map[string]ts.Expr{"b": typeInst("int"), "a": typeInst("string")})},
 	}}
-	require.Equal(t, "list<struct { a string, b int }>", typeText(&list))
+	require.Equal(t, "list<struct { a string, b int }>", list.String())
 	union := unionType(map[string]*ts.Expr{
 		"A": nil, "B": new(typeInst("int")),
 	})
-	require.Equal(t, "union { A, B int }", typeText(&union))
+	require.Equal(t, "union { A, B int }", union.String())
 }
 
 func TestDescribePathNamesTypeArguments(t *testing.T) {

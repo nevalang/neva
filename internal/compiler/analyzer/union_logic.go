@@ -40,7 +40,7 @@ func (a Analyzer) inferUnionLiteralSenderType(
 			return ts.Expr{}, &compiler.Error{
 				Message: fmt.Sprintf(
 					"tag %#q of union type %#q carries no value, but %#q was given",
-					unionLiteral.Tag, unionLiteral.EntityRef.String(), constValueText(unionLiteral.Data),
+					unionLiteral.Tag, unionLiteral.EntityRef.String(), unionLiteral.Data.String(),
 				),
 				Note: "A tag declared without a type can't be given a value.",
 				Help: []string{fmt.Sprintf("remove the value: `%s::%s`", unionLiteral.EntityRef.String(), unionLiteral.Tag)},
@@ -56,7 +56,7 @@ func (a Analyzer) inferUnionLiteralSenderType(
 		if err := a.resolver.IsSubtypeOf(payloadType, *tagTypeExpr, scope); err != nil {
 			return ts.Expr{}, typeMismatchError(err, &mismatchContext{
 				meta:     constValueMeta(unionLiteral.Data, &unionLiteral.Meta),
-				from:     constValueText(unionLiteral.Data),
+				from:     unionLiteral.Data.String(),
 				to:       unionLiteral.Tag,
 				fromType: payloadType,
 				toType:   *tagTypeExpr,
@@ -99,7 +99,7 @@ func (a Analyzer) validateUnionTagPatternSender(
 		return false, &compiler.Error{
 			Message: fmt.Sprintf(
 				"union tag `%s::%s` can't be matched against type %#q",
-				unionLiteral.EntityRef.String(), unionLiteral.Tag, typeText(receiverType),
+				unionLiteral.EntityRef.String(), unionLiteral.Tag, receiverType.String(),
 			),
 			Note: "A tag without a value selects a tag of a union, so its receiver must have a union type.",
 			Meta: &sender.Meta,
@@ -180,7 +180,7 @@ func (a Analyzer) messageLiteralType(
 		return a.inferUnionLiteralSenderType(value.Message.Union, typeFrame, scope)
 	default:
 		return ts.Expr{}, &compiler.Error{
-			Message: fmt.Sprintf("%#q can't be the value of a union tag", constValueText(value)),
+			Message: fmt.Sprintf("%#q can't be the value of a union tag", value.String()),
 			Note:    "A union tag value must be a boolean, integer, float, string, or another union value.",
 			Meta:    &value.Message.Meta,
 		}
@@ -294,16 +294,16 @@ func (a Analyzer) validateUnionDataReceiverPort(
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for i, senderType := range resolvedSenderTypes {
 		if err := a.resolver.IsSubtypeOf(*senderType, tagInfo.tagTypeExpr, scope); err != nil {
-			dataPort := portAddrText(&portAddr)
+			dataPort := portAddr.String()
 			return typeMismatchError(err, &mismatchContext{
 				meta:     firstMeta(senders[i].Meta, portAddr.Meta),
-				from:     senderText(&senders[i]),
+				from:     senders[i].String(),
 				to:       dataPort,
 				fromType: *senderType,
 				toType:   tagInfo.tagTypeExpr,
 				contextNote: fmt.Sprintf(
 					"Tag %#q is selected through `%s:tag`, so %#q accepts only %#q.",
-					tagInfo.tag, portAddr.Node, dataPort, typeText(&tagInfo.tagTypeExpr),
+					tagInfo.tag, portAddr.Node, dataPort, tagInfo.tagTypeExpr.String(),
 				),
 			})
 		}
@@ -411,7 +411,7 @@ func (a Analyzer) resolveUnionConstSender(
 // notUnionTagSenderError reports a sender of `Union:tag` that is not a union tag constant.
 func notUnionTagSenderError(sender *src.ConnectionSender) *compiler.Error {
 	return &compiler.Error{
-		Message: fmt.Sprintf("%#q can't be sent to a `Union` tag inport", senderText(sender)),
+		Message: fmt.Sprintf("%#q can't be sent to a `Union` tag inport", sender.String()),
 		Note:    "The tag inport of `Union` accepts only union tag constants such as `Type::Tag`.",
 		Meta:    &sender.Meta,
 	}
@@ -424,7 +424,7 @@ func unionTypeArgError(node *src.Node, resolvedArg *ts.Expr) *compiler.Error {
 		meta = firstMeta(node.TypeArgs[0].Meta, node.Meta)
 	}
 	return &compiler.Error{
-		Message: fmt.Sprintf("type argument %#q of component `Union` is not a union type", typeText(resolvedArg)),
+		Message: fmt.Sprintf("type argument %#q of component `Union` is not a union type", resolvedArg.String()),
 		Note:    "`Union<T>` wraps a value in one of the tags of the union type `T`, so `T` must be a union type.",
 		Meta:    &meta,
 	}
@@ -465,7 +465,7 @@ func (a Analyzer) resolveUnionTypeFromLiteral(
 // resolved type is shown.
 func noSuchTagError(typeName string, union *ts.Expr, tag string, meta *core.Meta) *compiler.Error {
 	if typeName == "" {
-		typeName = typeText(union)
+		typeName = union.String()
 	}
 	result := &compiler.Error{
 		Message: fmt.Sprintf("type %#q has no tag %#q", typeName, tag),
