@@ -473,6 +473,9 @@ func checkNodesPortsUsage(
 		if err := checkNodePortsUsage(iface, nodeName, &node, &nodeIface, nodeUsage); err != nil {
 			return err
 		}
+		if err := checkCondNodeBranches(nodeName, &node, &nodeIface, nodeUsage); err != nil {
+			return err
+		}
 	}
 
 	return nil

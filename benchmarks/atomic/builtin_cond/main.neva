@@ -1,10 +1,12 @@
 // Benchmarks builtin component `Cond` in one-shot mode.
 def Main(start any) (stop any) {
 	cond Cond<int>
+	del Del
 	---
 	:start -> [
 		42 -> cond:data,
 		true -> cond:if,
 	]
 	cond:then -> :stop
+	cond:else -> del
 }
