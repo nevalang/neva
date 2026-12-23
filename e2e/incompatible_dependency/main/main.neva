@@ -1,0 +1,16 @@
+interface Transform(int) (int)
+def Apply(data int) (res int) {
+	transform Transform
+	---
+	:data -> transform -> :res
+}
+def Wrong(data string) (res string) {
+	:data -> :res
+}
+def Main(start any) (stop any) {
+	apply Apply{
+		Wrong
+	}
+	---
+	:start -> 7 -> apply -> :stop
+}

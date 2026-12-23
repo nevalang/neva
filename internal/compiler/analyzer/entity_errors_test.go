@@ -301,7 +301,7 @@ func TestAnalyzeNodeRejectsRecursiveReference(t *testing.T) {
 		Meta:      core.Meta{Start: core.Position{Line: 9, Column: 1}},
 	}
 
-	_, _, err := (Analyzer{}).analyzeNode("printer", node, "Printer", src.Scope{}, src.Interface{}, nil, nil)
+	_, _, err := (Analyzer{}).analyzeNode("printer", node, "Printer", src.Scope{}, src.Interface{}, nil, nil, nil)
 
 	require.NotNil(t, err)
 	require.Equal(t, "component `Printer` contains a node of itself", err.Message)

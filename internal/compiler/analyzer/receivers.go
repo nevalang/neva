@@ -200,13 +200,15 @@ func (a Analyzer) analyzePortAddrReceiver(
 }
 
 // isUnionTagPatternPort reports whether portAddr receives a union tag rather than a union value.
-func (a Analyzer) isUnionTagPatternPort(portAddr *src.PortAddr, nodes map[string]src.Node) bool {
-	if portAddr.Port == "case" && isSwitchCasePort(*portAddr, nodes) {
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func (a Analyzer) isUnionTagPatternPort(portAddr *src.PortAddr, nodes map[string]src.Node, scope src.Scope) bool {
+	if isSwitchCasePort(*portAddr, nodes, scope) {
 		return true
 	}
 
 	node, ok := nodes[portAddr.Node]
-	return ok && portAddr.Port == "tag" && a.isUnionNode(node)
+	return ok && portAddr.Port == "tag" && a.isUnionNode(node, scope)
 }
 
 // isUnionTagPatternReceiverSender validates a tag-only union literal at a pattern port.
@@ -218,7 +220,7 @@ func (a Analyzer) isUnionTagPatternReceiverSender(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
 ) (bool, *compiler.Error) {
-	if !a.isUnionTagPatternPort(portAddr, nodes) {
+	if !a.isUnionTagPatternPort(portAddr, nodes, scope) {
 		return false, nil
 	}
 

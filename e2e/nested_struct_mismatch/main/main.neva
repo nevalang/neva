@@ -1,0 +1,20 @@
+type A struct {
+	items list<
+		struct {
+			id int
+		},
+	>
+}
+type B struct {
+	items list<
+		struct {
+			id string
+		},
+	>
+}
+const value A = { items:[ { id: 1 }] }
+def Main(start any) (stop any) {
+	receive Pass<B>
+	---
+	:start -> $value -> receive -> :stop
+}

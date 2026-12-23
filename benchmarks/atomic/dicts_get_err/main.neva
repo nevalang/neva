@@ -1,8 +1,12 @@
-// Benchmarks builtin component `Get` error-path in one-shot mode.
+import {
+	dicts
+}
+
+// Benchmarks component `dicts.Get` error-path in one-shot mode.
 const value dict<string> = { answer: '42' }
 
 def Main(start any) (stop any) {
-	dict_key Get<string>
+	dict_key dicts.Get<string>
 	del Del
 	---
 	:start -> [

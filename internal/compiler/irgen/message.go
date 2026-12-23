@@ -32,7 +32,11 @@ func getIRMsgBySrcRef(
 		if err != nil {
 			return nil, fmt.Errorf("get entity: %w", err)
 		}
-		return getIRMsgBySrcRef(entity.Const.Value, scope.Relocate(location), typeExpr)
+		return getIRMsgBySrcRef(entity.Const.Value, scope.Relocate(location), entity.Const.TypeExpr)
+	}
+
+	if err := expandRecursiveConstantType(&typeExpr, constant.Message, &scope); err != nil {
+		return nil, err
 	}
 
 	switch {
@@ -65,15 +69,9 @@ func getIRMsgBySrcRef(
 			},
 		}
 		if constant.Message.Union.Data != nil {
-			if typeExpr.Lit == nil || typeExpr.Lit.Union == nil {
-				return nil, errors.New("union message requires resolved union type")
-			}
-			payloadType, found := typeExpr.Lit.Union[constant.Message.Union.Tag]
-			if !found || payloadType == nil {
-				return nil, fmt.Errorf(
-					"union payload type not found for tag %q",
-					constant.Message.Union.Tag,
-				)
+			payloadType, err := constantUnionPayloadType(constant.Message.Union, &typeExpr, &scope)
+			if err != nil {
+				return nil, err
 			}
 			dataMsg, err := getIRMsgBySrcRef(*constant.Message.Union.Data, scope, *payloadType)
 			if err != nil {
@@ -136,4 +134,59 @@ func getIRMsgBySrcRef(
 	}
 
 	return nil, errors.New("unknown msg type")
+}
+
+// expandRecursiveConstantType opens one named recursive type as a composite
+// literal reaches it. The literal is finite, so lowering needs only its levels.
+func expandRecursiveConstantType(expr *ts.Expr, literal *src.MsgLiteral, scope *src.Scope) error {
+	if expr.Inst == nil || len(expr.Inst.Args) != 0 {
+		return nil
+	}
+	if literal.List == nil && literal.DictOrStruct == nil && literal.Union == nil {
+		return nil
+	}
+	if def, _, lookupErr := scope.GetType(expr.Inst.Ref); lookupErr == nil && def.BodyExpr != nil {
+		resolved, err := resolveConstantType(expr, scope)
+		if err != nil {
+			return err
+		}
+		*expr = resolved
+	}
+	return nil
+}
+
+// resolveConstantType resolves a named type when lowering needs its structure
+// to encode a concrete literal or the payload of a union tag.
+func resolveConstantType(expr *ts.Expr, scope *src.Scope) (ts.Expr, error) {
+	terminator := ts.Terminator{}
+	resolver := ts.MustNewResolver(ts.Validator{}, ts.MustNewSubtypeChecker(terminator), terminator)
+	resolved, err := resolver.ResolveExpr(*expr, *scope)
+	if err != nil {
+		return ts.Expr{}, fmt.Errorf("resolve constant value type: %w", err)
+	}
+	return resolved, nil
+}
+
+// constantUnionPayloadType finds the concrete layout for a union tag's payload.
+// A constructor can carry fields that are absent from the destination type.
+func constantUnionPayloadType(literal *src.UnionLiteral, expected *ts.Expr, scope *src.Scope) (*ts.Expr, error) {
+	// Prefer the constructor's type so a wider struct payload keeps the
+	// types of all its fields even when the destination ignores some of them.
+	if literal.EntityRef.Name != "" {
+		declared, err := resolveConstantType(&ts.Expr{Inst: &ts.InstExpr{
+			Ref: literal.EntityRef, Args: literal.TypeArgs,
+		}}, scope)
+		if err == nil && declared.Lit != nil && declared.Lit.Union[literal.Tag] != nil {
+			return declared.Lit.Union[literal.Tag], nil
+		}
+	}
+	// An inline union inside a generic component can already have a
+	// concrete destination type even though its source spelling uses T.
+	if expected.Lit == nil || expected.Lit.Union == nil {
+		return nil, errors.New("union message requires resolved union type")
+	}
+	if payload := expected.Lit.Union[literal.Tag]; payload != nil {
+		return payload, nil
+	}
+	return nil, fmt.Errorf("union payload type not found for tag %q", literal.Tag)
 }

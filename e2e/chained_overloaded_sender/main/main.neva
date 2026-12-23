@@ -1,0 +1,22 @@
+import {
+	fmt
+	runtime
+	strconv
+	strings
+}
+
+def Main(start any) (stop any) {
+	add Add
+	itoa strconv.Itoa
+	upper strings.ToUpper
+	println fmt.Println<string>
+	panic runtime.Panic
+	---
+	:start -> [
+		1 -> add:left,
+		2 -> add:right,
+	]
+	add -> itoa -> upper -> println:data
+	println:res -> :stop
+	println:err -> panic
+}

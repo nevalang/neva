@@ -287,7 +287,7 @@ func (a Analyzer) patchSwitchSenders(
 		if sender.PortAddr == nil {
 			continue
 		}
-		if !isSwitchCasePort(*sender.PortAddr, nodes) {
+		if !isSwitchCasePort(*sender.PortAddr, nodes, scope) {
 			continue
 		}
 		// We found a Switch:case[i] output usage; infer its concrete type.
@@ -1015,6 +1015,8 @@ func (a Analyzer) getNodeOutportType(
 	return resolvedPort, resolvedType, isArray, nil
 }
 
+// getResolvedConstTypeByRef resolves a constant's declared type where it was defined.
+// Imports in a referenced declaration belong to its package, even through an alias.
 func (a Analyzer) getResolvedConstTypeByRef(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	ref core.EntityRef,
@@ -1024,16 +1026,6 @@ func (a Analyzer) getResolvedConstTypeByRef(
 	constant, loc, err := scope.GetConst(ref)
 	if err != nil {
 		return ts.Expr{}, entityLookupError(err, &ref, "constant", src.ConstEntity)
-	}
-
-	if constant.Value.Ref != nil {
-		expr, err := a.getResolvedConstTypeByRef(*constant.Value.Ref, scope)
-		if err != nil {
-			return ts.Expr{}, compiler.Error{
-				Meta: &constant.Meta,
-			}.Wrap(err)
-		}
-		return expr, nil
 	}
 
 	scope = scope.Relocate(loc)

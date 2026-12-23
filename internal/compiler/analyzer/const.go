@@ -9,6 +9,8 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
+// analyzeConst validates a declaration and keeps its resolved type on the AST.
+// References must fit that declaration just like literals do.
 func (a Analyzer) analyzeConst(
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	constant src.Const,
@@ -23,12 +25,20 @@ func (a Analyzer) analyzeConst(
 		}
 	}
 
-	if constant.Value.Message == nil { // is ref
-		found, _, err := scope.GetConst(*constant.Value.Ref)
+	if constant.Value.Ref != nil {
+		found, err := a.getResolvedConstTypeByRef(*constant.Value.Ref, scope)
 		if err != nil {
-			return src.Const{}, entityLookupError(err, constant.Value.Ref, "constant", src.ConstEntity)
+			return src.Const{}, err
 		}
-		return a.analyzeConst(found, scope)
+		resolvedType, err := a.analyzeTypeExpr(constant.TypeExpr, scope)
+		if err != nil {
+			return src.Const{}, err
+		}
+		if err := a.checkConstReference(&constant.Value, &found, &resolvedType, &scope); err != nil {
+			return src.Const{}, err
+		}
+		constant.TypeExpr = resolvedType
+		return constant, nil
 	}
 
 	resolvedType, err := a.analyzeTypeExpr(constant.TypeExpr, scope)
@@ -48,14 +58,14 @@ func (a Analyzer) analyzeConst(
 	}
 
 	if !kind.present(constant.Value.Message) {
-		return src.Const{}, constValueMismatch(&constant, kind)
+		return src.Const{}, constValueMismatch(&constant, typeName, kind)
 	}
 
-	return src.Const{
-		TypeExpr: resolvedType,
-		Value:    constant.Value,
-		Meta:     constant.Meta,
-	}, nil
+	if err := a.checkConstValue(&constant.Value, &resolvedType, &scope); err != nil {
+		return src.Const{}, err
+	}
+	constant.TypeExpr = resolvedType
+	return constant, nil
 }
 
 // getConstBaseTypeName names the base type of a resolved constant type: a
@@ -95,10 +105,10 @@ var constKinds = map[string]constKind{
 		requirement: "an integer literal",
 		present:     func(m *src.MsgLiteral) bool { return m.Int != nil },
 	},
-	// A float constant may hold an integer literal: the desugarer turns it into a float.
+	// An integer literal is an `int`, so a float needs a decimal point, as in connections.
 	"float": {
-		requirement: "a float or an integer literal",
-		present:     func(m *src.MsgLiteral) bool { return m.Float != nil || m.Int != nil },
+		requirement: "a float literal, written with a decimal point",
+		present:     func(m *src.MsgLiteral) bool { return m.Float != nil },
 	},
 	"string": {
 		requirement: "a string literal",
@@ -147,7 +157,7 @@ func unsupportedConstType(constant *src.Const, typeName string) *compiler.Error 
 }
 
 // constValueMismatch reports a literal that doesn't match the constant's declared type.
-func constValueMismatch(constant *src.Const, kind constKind) *compiler.Error {
+func constValueMismatch(constant *src.Const, typeName string, kind constKind) *compiler.Error {
 	meta := constant.Meta
 	valueText := constant.Value.Message.String()
 	if hasMeta(&constant.Value.Message.Meta) {
@@ -166,8 +176,18 @@ func constValueMismatch(constant *src.Const, kind constKind) *compiler.Error {
 			"A constant of type %#q must be %s.",
 			constant.TypeExpr.String(), kind.requirement,
 		),
+		Help: floatLiteralHelp(constant.Value.Message, typeName),
 		Meta: &meta,
 	}
+}
+
+// floatLiteralHelp suggests the float spelling of an integer literal written
+// where a float is expected, since that is the only fix for this mismatch.
+func floatLiteralHelp(msg *src.MsgLiteral, typeName string) []string {
+	if typeName != "float" || msg.Int == nil {
+		return nil
+	}
+	return []string{fmt.Sprintf("write `%d.0`", *msg.Int)}
 }
 
 // constValueMeta locates a constant value, as precisely as the AST allows.

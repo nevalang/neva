@@ -38,10 +38,6 @@ func newRunCmd(
 				Usage: "Write real-time trace to a file",
 			},
 			&cli.BoolFlag{
-				Name:  "debug-runtime-validation",
-				Usage: "Enable compiler runtime port validation (language developers only)",
-			},
-			&cli.BoolFlag{
 				Name:  "emit-ir",
 				Usage: "Emit intermediate representation before running",
 			},
@@ -74,6 +70,11 @@ func newRunCmd(
 			case ir_backend.FormatYAML, ir_backend.FormatJSON, ir_backend.FormatDOT, ir_backend.FormatMermaid, ir_backend.FormatThreeJS:
 			default:
 				return fmt.Errorf("unknown emit-ir-format: %s", emitIRFormat)
+			}
+
+			debug, err := nevaDebugFromEnv()
+			if err != nil {
+				return err
 			}
 
 			// we need to always set GOOS for compiler backend
@@ -128,7 +129,7 @@ func newRunCmd(
 					analyzer,
 					irgen,
 					native.NewBackend(
-						golang.NewBackend("", cliCtx.Bool("debug-runtime-validation")),
+						golang.NewBackend("", debug.validation),
 					),
 				)
 

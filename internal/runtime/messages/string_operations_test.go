@@ -28,6 +28,32 @@ func TestStringSliceUsesRuneIndicesAndNormalizedBounds(t *testing.T) {
 	}
 }
 
+func TestStringLenCountsCodePoints(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		value Msg
+		name  string
+		want  int
+	}{
+		{name: "empty", value: NewStringMsg(""), want: 0},
+		{name: "ascii", value: NewStringMsg("hello"), want: 5},
+		{name: "multibyte", value: NewStringMsg("AЖ中😀Z"), want: 5},
+		{name: "combining mark", value: NewStringMsg("e\u0301"), want: 2},
+		{name: "invalid byte counts once", value: NewStringMsg("a\xffb"), want: 3},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := StringLen(tt.value); got != tt.want {
+				t.Fatalf("StringLen(%q) = %d, want %d", tt.value.Str(), got, tt.want)
+			}
+		})
+	}
+}
+
 func TestStringSplitUsesTypedStorage(t *testing.T) {
 	t.Parallel()
 

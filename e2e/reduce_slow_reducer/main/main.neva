@@ -1,0 +1,45 @@
+// Reduce must wait for the reducer's update of the last element, however long
+// the reducer takes, before it sends the result.
+
+import {
+	fmt
+	runtime
+	streams
+	time
+}
+
+const lst list<int> = [1, 2, 3]
+
+const pause time.Duration = 5000000
+
+def Main(start any) (stop any) {
+	from_list streams.FromList<int>
+	reduce streams.Reduce<int, int>{
+		SlowAdd
+	}
+	println fmt.Println<int>
+	panic runtime.Panic
+	---
+	:start -> [
+		$lst -> from_list -> reduce:data,
+		0 -> reduce:init,
+	]
+	reduce -> println:data
+	println:res -> :stop
+	println:err -> panic
+}
+
+// SlowAdd adds its inputs and holds the sum for 5 ms, longer than any quiet
+// period Reduce could wait after the stream closes.
+def SlowAdd(left int, right int) (res int) {
+	add Add
+	delay time.Delay<int>
+	---
+	:left -> add:left
+	:right -> add:right
+	add -> [
+		delay:data,
+		$pause -> delay:dur,
+	]
+	delay -> :res
+}

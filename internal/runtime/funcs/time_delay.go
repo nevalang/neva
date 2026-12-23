@@ -37,7 +37,9 @@ func (timeDelay) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context
 				return
 			}
 
-			time.Sleep(time.Duration(durMsg.Int()))
+			if !sleep(ctx, time.Duration(durMsg.Int())) {
+				return
+			}
 
 			if !resOut.Send(ctx, dataMsg) {
 				return
