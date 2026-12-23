@@ -62,6 +62,13 @@ directives such as `#extern`, `#bind`, and `#autoports` require analysis that
 cannot be expressed solely in Neva source. Keep that knowledge explicit and
 narrowly scoped; do not disguise it as a component-specific language exception.
 
+Builtin `Switch` is one such contract. An unconnected node outport is
+normally legal, and the desugarer discards it with `Del`. For `Switch` that
+would silently drop unmatched messages, so `analyzer/switch_else.go` requires
+`:else` to be connected unless the type argument resolves to a union and every
+tag has a case slot fed by exactly one tag-only constant. Constant references
+count; a case with a payload, fan-in, or a non-constant sender doesn't.
+
 The analyzer also rejects unused imports and unused private entities
 (`analyzer/unused.go`). It runs per package after every entity has been
 analyzed, walks the source AST rather than resolved types, and mirrors the

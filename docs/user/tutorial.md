@@ -839,5 +839,7 @@ and the false route on `:else`. For several independent conditions, use a
 `Switch<bool>` with `true` on `:data` and one condition per numbered case
 input. The first matching slot gives those conditions their priority.
 
-A `Switch` can leave `:else` unwired. In that case unmatched messages are
-discarded. Wire it whenever the program needs a fallback.
+A `Switch` must wire `:else`, because a message that matches no case would
+otherwise be lost. The only exception is a `Switch` over a union whose cases
+cover every tag. To drop unmatched messages on purpose, send them to a `Del`
+node: `switch:else -> del`.
