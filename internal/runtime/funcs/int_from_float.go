@@ -9,33 +9,8 @@ import (
 
 type intFromFloat struct{}
 
-func (intFromFloat) Create(
-	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	io runtime.IO,
-	_ messages.Msg,
-) (func(ctx context.Context), error) {
-	dataIn, err := io.In.Single("data")
-	if err != nil {
-		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		return nil, err
-	}
-
-	resOut, err := io.Out.Single("res")
-	if err != nil {
-		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		return nil, err
-	}
-
-	return func(ctx context.Context) {
-		for {
-			data, ok := dataIn.Receive(ctx)
-			if !ok {
-				return
-			}
-
-			if !resOut.Send(ctx, messages.IntFromFloat(data.Msg)) {
-				return
-			}
-		}
-	}, nil
+// Create truncates data to an int; NaN, an infinity, or a float outside the int
+// range is a program panic instead of a platform-dependent result.
+func (intFromFloat) Create(io runtime.IO, _ messages.Msg) (func(context.Context), error) {
+	return createCheckedUnaryFunc(io, messages.IntFromFloat)
 }

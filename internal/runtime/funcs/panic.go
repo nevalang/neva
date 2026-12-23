@@ -27,12 +27,22 @@ func (p panicker) Create(
 			return
 		}
 
-		if _, err := fmt.Fprintln(os.Stderr, "panic:", panicMsg); err != nil {
-			panic(err)
-		}
-
-		writeTerminationTrace("panic cause dataflow trace", runtimeIO, panicMsg)
-
-		runtime.Terminate(ctx, 1)
+		panicProgram(ctx, runtimeIO, fmt.Sprint(panicMsg), panicMsg)
 	}, nil
+}
+
+// panicProgram is the single implementation of a Neva panic, shared by Panic and
+// runtime functions that fail at run time (e.g. integer overflow): it prints
+// "panic: <message>" and the dataflow trace of each cause to stderr, then
+// terminates the program with exit code 1.
+func panicProgram(ctx context.Context, runtimeIO runtime.IO, message string, causes ...runtime.OrderedMsg) {
+	if _, err := fmt.Fprintln(os.Stderr, "panic:", message); err != nil {
+		panic(err)
+	}
+
+	for _, cause := range causes {
+		writeTerminationTrace("panic cause dataflow trace", runtimeIO, cause)
+	}
+
+	runtime.Terminate(ctx, 1)
 }
