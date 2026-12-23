@@ -79,11 +79,11 @@ func TestArrayInportSelectContextCancel(t *testing.T) {
 }
 
 // TestArrayInportSelectBlocksUntilLateMessage covers the parked wait path for the
-// native two-slot select and the reflect-based select used for more slots.
+// native select fast paths (1..8 slots) and the reflect-based select used for more slots.
 func TestArrayInportSelectBlocksUntilLateMessage(t *testing.T) {
 	t.Parallel()
 
-	for _, slots := range []int{1, 2, 3, 5} {
+	for _, slots := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9} {
 		t.Run(fmt.Sprintf("slots=%d", slots), func(t *testing.T) {
 			t.Parallel()
 
@@ -120,7 +120,7 @@ func TestArrayInportSelectBlocksUntilLateMessage(t *testing.T) {
 func TestArrayInportSelectCancelWhileWaiting(t *testing.T) {
 	t.Parallel()
 
-	for _, slots := range []int{2, 3} {
+	for _, slots := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9} {
 		t.Run(fmt.Sprintf("slots=%d", slots), func(t *testing.T) {
 			t.Parallel()
 
@@ -163,6 +163,49 @@ func TestArrayInportSelectOrdersBatchAcrossThreeSlots(t *testing.T) {
 		}
 		if selected.OrderedMsg.Int() != want {
 			t.Fatalf("unexpected payload: got %d, want %d", selected.OrderedMsg.Int(), want)
+		}
+	}
+}
+
+// TestArrayInportWaitEverySlot verifies that wait returns the exact slot index
+// and message for every slot across all native select fast paths (1..8) and
+// the reflect.Select fallback (9).
+func TestArrayInportWaitEverySlot(t *testing.T) {
+	t.Parallel()
+
+	for _, slots := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9} {
+		t.Run(fmt.Sprintf("slots=%d", slots), func(t *testing.T) {
+			t.Parallel()
+			assertWaitEverySlot(t, slots)
+		})
+	}
+}
+
+func assertWaitEverySlot(t *testing.T, slots int) {
+	t.Helper()
+
+	chans := make([]chan OrderedMsg, slots)
+	recvChans := make([]<-chan OrderedMsg, slots)
+	for i := range chans {
+		chans[i] = make(chan OrderedMsg, 1)
+		recvChans[i] = chans[i]
+	}
+	in := newTestArrayInport(recvChans...)
+	ctx := context.Background()
+
+	for wantIdx := range slots {
+		wantVal := int64(slots*100 + wantIdx)
+		chans[wantIdx] <- OrderedMsg{Msg: messages.NewIntMsg(wantVal), index: uint64(wantIdx + 1)}
+
+		gotIdx, gotMsg, ok := in.wait(ctx)
+		if !ok {
+			t.Fatalf("slot %d: unexpected canceled wait", wantIdx)
+		}
+		if gotIdx != wantIdx {
+			t.Fatalf("slot %d: got index %d", wantIdx, gotIdx)
+		}
+		if gotMsg.Int() != wantVal {
+			t.Fatalf("slot %d: got payload %d, want %d", wantIdx, gotMsg.Int(), wantVal)
 		}
 	}
 }
