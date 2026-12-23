@@ -13,24 +13,21 @@ import (
 // `Cond` that would silently drop every message taking the unwired branch, and
 // a graph waiting for it could hang.
 
-// checkCondBranches reports the first builtin `Cond` node that leaves `:then`
-// or `:else` unconnected.
-func checkCondBranches(
-	nodes map[string]src.Node,
-	nodesIfaces map[string]foundInterface,
-	nodesUsage map[string]netNodeUsage,
+// checkCondNodeBranches reports an unconnected `:then` or `:else` outport on a
+// builtin `Cond` node.
+func checkCondNodeBranches(
+	nodeName string,
+	node *src.Node,
+	nodeIface *foundInterface,
+	nodeUsage netNodeUsage,
 ) *compiler.Error {
-	for _, nodeName := range keysBySourceOrder(nodes, metaOfNode) {
-		node := nodes[nodeName]
-		nodeIface := nodesIfaces[nodeName]
-		if !isBuiltinCondNode(&node, &nodeIface.location) {
-			continue
-		}
+	if !isBuiltinCondNode(node, &nodeIface.location) {
+		return nil
+	}
 
-		for _, branch := range [...]string{"then", "else"} {
-			if _, ok := nodesUsage[nodeName].Out[branch]; !ok {
-				return condBranchNotConnectedError(nodeName, &node, branch)
-			}
+	for _, branch := range [...]string{"then", "else"} {
+		if _, ok := nodeUsage.Out[branch]; !ok {
+			return condBranchNotConnectedError(nodeName, node, branch)
 		}
 	}
 	return nil
