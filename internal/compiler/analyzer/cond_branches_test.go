@@ -204,3 +204,56 @@ def Cond<T>(data T, if bool) (then T, else T) {
 }`
 	require.Nil(t, analyzeCondTestSource(t, source))
 }
+
+func TestCondBranchesSourceOrder(t *testing.T) {
+	t.Run("cond missing else before unhandled err", func(t *testing.T) {
+		source := `def Main(start any) (stop any) {
+	cond Cond<int>
+	fallible Fallible
+	---
+	:start -> [
+		1 -> cond:data,
+		true -> cond:if,
+	]
+	cond:then -> fallible
+	fallible:res -> :stop
+}
+
+def Fallible(data int) (res int, err int) {
+	:data -> [:res, :err]
+}`
+		err := analyzeCondTestSource(t, source)
+		requireError(t, err,
+			"outport `cond:else` is not connected",
+			"`Cond` routes each message to either `:then` or `:else`, so unlike other outports both branches must be connected.",
+			"connect it: `cond:else -> ...`",
+			"drop messages on this branch explicitly: `cond:else -> del` with a `del Del` node",
+		)
+		require.Equal(t, 2, err.Meta.Start.Line)
+	})
+
+	t.Run("unhandled err before cond missing else", func(t *testing.T) {
+		source := `def Main(start any) (stop any) {
+	fallible Fallible
+	cond Cond<int>
+	---
+	:start -> [
+		1 -> cond:data,
+		true -> cond:if,
+	]
+	cond:then -> fallible
+	fallible:res -> :stop
+}
+
+def Fallible(data int) (res int, err int) {
+	:data -> [:res, :err]
+}`
+		err := analyzeCondTestSource(t, source)
+		requireError(t, err,
+			"outport `fallible:err` is not connected",
+			"Neva doesn't allow dropping errors: every `:err` outport must be handled.",
+			"connect it: `fallible:err -> ...`",
+		)
+		require.Equal(t, 2, err.Meta.Start.Line)
+	})
+}
