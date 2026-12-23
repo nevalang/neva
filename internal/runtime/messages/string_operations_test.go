@@ -32,8 +32,8 @@ func TestStringLenCountsCodePoints(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name  string
 		value Msg
+		name  string
 		want  int
 	}{
 		{name: "empty", value: NewStringMsg(""), want: 0},
