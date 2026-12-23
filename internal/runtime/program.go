@@ -162,7 +162,7 @@ type ArrayInport struct {
 	chans       []<-chan OrderedMsg
 	buf         []SelectedMsg // Select functionality needs buffer to guarantee correct order.
 	// waitCases holds one receive case per slot plus a trailing ctx.Done() case.
-	// It is built lazily for waits on more than two slots.
+	// It is built lazily for waits on more than eight slots.
 	waitCases []reflect.SelectCase
 }
 
@@ -296,26 +296,31 @@ func (a *ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
 // wait blocks until any slot delivers a message or ctx is done.
 // It returns false only when ctx is done, which is how the program shuts down.
 func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
-	// One and two slots cover most array inports; a native select is cheaper there.
+	// Up to eight slots cover almost all array inports; a native select avoids
+	// reflect.Select allocations and overhead.
 	switch len(a.chans) {
 	case 1:
-		select {
-		case <-ctx.Done():
-			return 0, OrderedMsg{}, false
-		case orderedMsg := <-a.chans[0]:
-			return 0, orderedMsg, true
-		}
+		return wait1(ctx, a.chans)
 	case 2:
-		select {
-		case <-ctx.Done():
-			return 0, OrderedMsg{}, false
-		case orderedMsg := <-a.chans[0]:
-			return 0, orderedMsg, true
-		case orderedMsg := <-a.chans[1]:
-			return 1, orderedMsg, true
-		}
+		return wait2(ctx, a.chans)
+	case 3:
+		return wait3(ctx, a.chans)
+	case 4:
+		return wait4(ctx, a.chans)
+	case 5:
+		return wait5(ctx, a.chans)
+	case 6:
+		return wait6(ctx, a.chans)
+	case 7:
+		return wait7(ctx, a.chans)
+	case 8:
+		return wait8(ctx, a.chans)
+	default:
+		return a.waitReflect(ctx)
 	}
+}
 
+func (a *ArrayInport) waitReflect(ctx context.Context) (int, OrderedMsg, bool) {
 	// Case i receives from slot i; the trailing case is ctx.Done().
 	doneCaseIdx := len(a.chans)
 	if a.waitCases == nil {
@@ -337,6 +342,134 @@ func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
 		panic(fmt.Sprintf("runtime: array inport %s:%s received %T", a.addr.Path, a.addr.Port, value.Interface()))
 	}
 	return chosen, orderedMsg, true
+}
+
+func wait1(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	}
+}
+
+func wait2(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	}
+}
+
+func wait3(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	}
+}
+
+func wait4(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	}
+}
+
+func wait5(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	case orderedMsg := <-chans[4]:
+		return 4, orderedMsg, true
+	}
+}
+
+func wait6(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	case orderedMsg := <-chans[4]:
+		return 4, orderedMsg, true
+	case orderedMsg := <-chans[5]:
+		return 5, orderedMsg, true
+	}
+}
+
+func wait7(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	case orderedMsg := <-chans[4]:
+		return 4, orderedMsg, true
+	case orderedMsg := <-chans[5]:
+		return 5, orderedMsg, true
+	case orderedMsg := <-chans[6]:
+		return 6, orderedMsg, true
+	}
+}
+
+func wait8(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	case orderedMsg := <-chans[4]:
+		return 4, orderedMsg, true
+	case orderedMsg := <-chans[5]:
+		return 5, orderedMsg, true
+	case orderedMsg := <-chans[6]:
+		return 6, orderedMsg, true
+	case orderedMsg := <-chans[7]:
+		return 7, orderedMsg, true
+	}
 }
 
 // selected records the receipt of a slot message and wraps it with its slot index.
