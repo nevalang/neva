@@ -141,7 +141,7 @@ func newInstallCmd(
 			// This avoids silent drift in artifact reproducibility/size behavior over time.
 			// #nosec G204 -- command args are constructed internally from known values
 			//nolint:noctx // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			cmd := exec.Command("go", golang.ReleaseBuildArgs(targetPath, ".")...)
+			cmd := exec.Command("go", golang.ReleaseBuildArgs(targetPath, ".", golang.BuildOptions{})...)
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 

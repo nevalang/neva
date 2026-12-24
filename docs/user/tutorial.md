@@ -151,6 +151,17 @@ Once again you should see `Hello, World!`.
 
 > Execute `neva build --help` to learn more - how to compile to Go, WASM or how to do cross-compilation e.g. compile linux binaries in windows.
 
+For `native` and `wasm` targets, you can pass a Go CPU profile to enable
+profile-guided optimization (PGO):
+
+```shell
+neva build --pgo=cpu.pprof my_awesome_project/src
+```
+
+`--pgo` accepts a path to a `.pprof` / `.pgo` CPU profile file, `auto`, or
+`off`. For `--target=go`, pass `-pgo` directly when running `go build` on the
+generated Go module.
+
 ### Command-Line Help
 
 Run `neva --help` to see the available commands, and append `--help` to a
