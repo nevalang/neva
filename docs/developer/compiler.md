@@ -136,6 +136,33 @@ serializes the same `ir.Program` as JSON, YAML, DOT, Mermaid, or ThreeJS. Use it
 to inspect graph lowering or support visualization tooling without conflating
 that representation with generated Go.
 
+## Compiler Philosophy and Verification Tiers
+
+The compiler does not expose flags to weaken static checks or select
+optimization levels (no `-O0`/`-O2`, no strictness profiles). Every build
+applies full static analysis and full safe optimizations by default.
+
+Checks are split into three tiers by who can violate an invariant and what
+checking it costs:
+
+1. **Always-on production safety.** Static compiler rules plus cheap, exact
+   runtime checks that protect user code from undefined behavior or silent
+   corruption: checked integer arithmetic, division by zero, out-of-range
+   float-to-int conversions, bounds checks, panic traces, and run-owned file
+   cleanup. These checks cannot be disabled.
+2. **User-facing runtime sanitizers.** Heavier or heuristic runtime detectors
+   for mistakes user Neva code can make, such as port deadlocks or hand-crafted
+   stream protocol violations. They are off by default in production builds to
+   preserve performance, and are intended to be opt-in via a single user-facing
+   sanitizer switch (and potentially enabled by default in dev runs).
+3. **Tooling checks (`NEVADEBUG`).** Compiler and runtime developer checks for
+   invariants that valid user Neva code cannot violate on its own: generated
+   graph wiring, native function port types, message immutability, node
+   goroutine leaks, and cross-stage desugar/IR verifiers. They incur zero
+   overhead when disabled and run in compiler and e2e test suites. See
+   [Environment Variables](#environment-variables) for active `NEVADEBUG`
+   settings.
+
 ## Environment Variables
 
 The CLI has no behavior flags for compiler developers. Developer switches go
