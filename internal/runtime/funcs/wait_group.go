@@ -45,8 +45,7 @@ func (waitGroup) Handle(
 				return
 			}
 
-			//nolint:intrange // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for i := int64(0); i < n.Int(); i++ {
+			for range n.Int() {
 				if _, ok := sigIn.Receive(ctx); !ok {
 					return
 				}

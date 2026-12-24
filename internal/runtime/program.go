@@ -206,7 +206,7 @@ func (a *ArrayInport) Receive(ctx context.Context, idx int) (OrderedMsg, bool) {
 // The function should return false if it wants to stop receiving messages.
 // Functions receive full transport envelopes and are called in order of incoming messages, not in order of slots.
 //
-//nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (a *ArrayInport) ReceiveAll(ctx context.Context, f func(idx int, ordered OrderedMsg) bool) bool {
 	// IDEA return channel instead of taking function
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -336,7 +336,7 @@ func (a *ArrayInport) waitReflect(ctx context.Context) (int, OrderedMsg, bool) {
 	if chosen == doneCaseIdx {
 		return 0, OrderedMsg{}, false
 	}
-	orderedMsg, ok := value.Interface().(OrderedMsg)
+	orderedMsg, ok := reflect.TypeAssert[OrderedMsg](value)
 	if !ok {
 		// Slots are typed <-chan OrderedMsg, so this is a runtime invariant violation.
 		panic(fmt.Sprintf("runtime: array inport %s:%s received %T", a.addr.Path, a.addr.Port, value.Interface()))
@@ -500,8 +500,7 @@ func (a *ArrayInport) Select(ctx context.Context) (SelectedMsg, bool) {
 	return v, true
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a ArrayInport) Len() int {
+func (a *ArrayInport) Len() int {
 	return len(a.chans)
 }
 
