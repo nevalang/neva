@@ -13,6 +13,7 @@ import (
 	"github.com/nevalang/neva/internal/compiler"
 	backendgolang "github.com/nevalang/neva/internal/compiler/backend/golang"
 	"github.com/nevalang/neva/internal/compiler/desugarer"
+	irgenpkg "github.com/nevalang/neva/internal/compiler/irgen"
 	"github.com/nevalang/neva/pkg/golang"
 )
 
@@ -82,14 +83,19 @@ func newInstallCmd(
 			}
 			defer os.RemoveAll(tempDir)
 
+			irgenToUse := irgen
+			if debug.types {
+				irgenToUse = irgenpkg.New().WithPortTypes()
+			}
+
 			// Use golang backend to generate Go source (not native, which builds)
 			compilerToGo := compiler.New(
 				bldr,
 				parser,
 				desugarer,
 				analyzer,
-				irgen,
-				backendgolang.NewBackend("", debug.validation),
+				irgenToUse,
+				backendgolang.NewBackend("", debug.validation, debug.types),
 			)
 
 			if _, err := compilerToGo.Compile(cliCtx.Context, compiler.CompilerInput{

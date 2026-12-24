@@ -17,6 +17,7 @@ import (
 	"github.com/nevalang/neva/internal/compiler/backend/golang/native"
 	ir_backend "github.com/nevalang/neva/internal/compiler/backend/ir"
 	"github.com/nevalang/neva/internal/compiler/desugarer"
+	irgenpkg "github.com/nevalang/neva/internal/compiler/irgen"
 )
 
 //nolint:cyclop,funlen,gocognit,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -122,14 +123,19 @@ func newRunCmd(
 					}
 				}
 
+				irgenToUse := irgen
+				if debug.types {
+					irgenToUse = irgenpkg.New().WithPortTypes()
+				}
+
 				compilerToNative := compiler.New(
 					bldr,
 					parser,
 					desugarer,
 					analyzer,
-					irgen,
+					irgenToUse,
 					native.NewBackend(
-						golang.NewBackend("", debug.validation),
+						golang.NewBackend("", debug.validation, debug.types),
 					),
 				)
 

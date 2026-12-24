@@ -10,8 +10,12 @@ import (
 
 type Program struct {
 	Connections map[PortAddr]PortAddr `json:"-" yaml:"-"`
-	Comment     string                `json:"comment,omitempty" yaml:"comment,omitempty"`
-	Funcs       []FuncCall            `json:"funcs,omitempty" yaml:"funcs,omitempty"`
+	// PortTypes maps each non-any outport (and root start port) to its
+	// compiler-resolved std/reflect.Type wire message. Nil unless IR generation
+	// is configured to emit port types (NEVADEBUG=types=1).
+	PortTypes map[PortAddr]*Message `json:"-" yaml:"-"`
+	Comment   string                `json:"comment,omitempty" yaml:"comment,omitempty"`
+	Funcs     []FuncCall            `json:"funcs,omitempty" yaml:"funcs,omitempty"`
 }
 
 // MarshalJSON implements custom JSON marshaling for Program

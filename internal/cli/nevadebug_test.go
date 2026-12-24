@@ -19,10 +19,12 @@ func TestParseNevaDebug(t *testing.T) {
 	}{
 		{name: "unset", value: "", want: nevaDebug{}},
 		{name: "enabled", value: "validation=1", want: nevaDebug{validation: true}},
-		{name: "disabled", value: "validation=0", want: nevaDebug{}},
-		{name: "later setting wins", value: "validation=1,validation=0", want: nevaDebug{}},
-		{name: "empty entries and spaces", value: " , validation=1 ,", want: nevaDebug{validation: true}},
-		{name: "unknown key", value: "unknown=1", wantErr: `NEVADEBUG: unknown setting "unknown" (known settings: validation)`},
+		{name: "types enabled", value: "types=1", want: nevaDebug{types: true}},
+		{name: "both enabled", value: "validation=1,types=1", want: nevaDebug{validation: true, types: true}},
+		{name: "disabled", value: "validation=0,types=0", want: nevaDebug{}},
+		{name: "later setting wins", value: "validation=1,validation=0,types=1,types=0", want: nevaDebug{}},
+		{name: "empty entries and spaces", value: " , validation=1 , types=1 ,", want: nevaDebug{validation: true, types: true}},
+		{name: "unknown key", value: "unknown=1", wantErr: `NEVADEBUG: unknown setting "unknown" (known settings: validation, types)`},
 		{name: "missing value", value: "validation", wantErr: `NEVADEBUG: setting "validation" must have the form key=value`},
 		{name: "non-binary value", value: "validation=true", wantErr: `NEVADEBUG: setting "validation" must be 0 or 1, got "true"`},
 	}

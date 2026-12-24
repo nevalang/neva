@@ -5,9 +5,23 @@ type templateData struct {
 	TraceComment       string
 	ChanVarNames       []string
 	FuncCalls          []templateFuncCall
+	PortTypeDefs       []templatePortTypeDef
+	PortTypeEntries    []templatePortTypeEntry
 	UsesConfigMessages bool
 	Trace              bool
 	DebugValidation    bool
+	DebugTypes         bool
+}
+
+type templatePortTypeDef struct {
+	VarName string
+	Expr    string
+}
+
+type templatePortTypeEntry struct {
+	Path    string
+	Port    string
+	VarName string
 }
 
 type templateFuncCall struct {
@@ -29,15 +43,18 @@ type libraryTemplateData struct {
 }
 
 type exportTemplateData struct {
-	Name          string
-	TraceComment  string
-	StartPortChan string
-	StopPortChan  string
-	InFields      []fieldTemplateData
-	OutFields     []fieldTemplateData
-	ChanVarNames  []string
-	FuncCalls     []templateFuncCall
-	Trace         bool
+	Name            string
+	TraceComment    string
+	StartPortChan   string
+	StopPortChan    string
+	InFields        []fieldTemplateData
+	OutFields       []fieldTemplateData
+	ChanVarNames    []string
+	FuncCalls       []templateFuncCall
+	PortTypeDefs    []templatePortTypeDef
+	PortTypeEntries []templatePortTypeEntry
+	Trace           bool
+	DebugTypes      bool
 }
 
 type fieldTemplateData struct {
@@ -128,6 +145,20 @@ func main() {
     
     {{- if .DebugValidation }}
     runtime.DebugValidation(rprog)
+    {{- end }}
+    {{- if .DebugTypes }}
+    {{- if .PortTypeEntries }}
+    {{- range .PortTypeDefs }}
+    {{.VarName}} := runtime.MustDecodeReflectType({{.Expr}})
+    {{- end }}
+    runtime.EnablePortTypeValidation(rprog, map[runtime.PortAddr]messages.ReflectType{
+        {{- range .PortTypeEntries }}
+        {Path: {{printf "%q" .Path}}, Port: {{printf "%q" .Port}}}: {{.VarName}},
+        {{- end }}
+    })
+    {{- else }}
+    runtime.EnablePortTypeValidation(rprog, nil)
+    {{- end }}
     {{- end }}
 
 	exitCode, err := runtime.Run(context.Background(), rprog, funcs.NewRegistry())
@@ -348,6 +379,20 @@ func {{.Name}}(ctx context.Context, in {{.Name}}Input) ({{.Name}}Output, error) 
 		Stop: stopPort,
 		FuncCalls: funcCalls,
 	}
+	{{- if .DebugTypes }}
+	{{- if .PortTypeEntries }}
+	{{- range .PortTypeDefs }}
+	{{.VarName}} := runtime.MustDecodeReflectType({{.Expr}})
+	{{- end }}
+	runtime.EnablePortTypeValidation(rprog, map[runtime.PortAddr]messages.ReflectType{
+		{{- range .PortTypeEntries }}
+		{Path: {{printf "%q" .Path}}, Port: {{printf "%q" .Port}}}: {{.VarName}},
+		{{- end }}
+	})
+	{{- else }}
+	runtime.EnablePortTypeValidation(rprog, nil)
+	{{- end }}
+	{{- end }}
 
 	{{- if eq (len .InFields) 1}}
 	{{- $field := index .InFields 0}}

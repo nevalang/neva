@@ -43,30 +43,41 @@ func (structBuilder) Handle(
 ) func(ctx context.Context) {
 	return func(ctx context.Context) {
 		for {
-			fields := make([]messages.StructField, 0, len(inports))
-			causes := make([]runtime.OrderedMsg, 0, len(inports))
-			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			var mu sync.Mutex
-			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			var wg sync.WaitGroup
-			for inportName, inportChan := range inports {
-				wg.Go(func() {
-					ordered, ok := inportChan.Receive(ctx)
-					if !ok {
-						return
-					}
-					mu.Lock()
-					fields = append(fields, messages.NewStructField(inportName, ordered.Msg))
-					causes = append(causes, ordered)
-					mu.Unlock()
-				})
+			fields, causes, ok := receiveStructFields(ctx, inports)
+			if !ok {
+				return
 			}
-
-			wg.Wait()
 
 			if !outport.Send(ctx, messages.NewStructMsg(fields), causes...) {
 				return
 			}
 		}
 	}
+}
+
+func receiveStructFields(
+	ctx context.Context,
+	inports map[string]runtime.SingleInport,
+) ([]messages.StructField, []runtime.OrderedMsg, bool) {
+	fields := make([]messages.StructField, 0, len(inports))
+	causes := make([]runtime.OrderedMsg, 0, len(inports))
+	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+	var mu sync.Mutex
+	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+	var wg sync.WaitGroup
+	for inportName, inportChan := range inports {
+		wg.Go(func() {
+			ordered, ok := inportChan.Receive(ctx)
+			if !ok {
+				return
+			}
+			mu.Lock()
+			fields = append(fields, messages.NewStructField(inportName, ordered.Msg))
+			causes = append(causes, ordered)
+			mu.Unlock()
+		})
+	}
+
+	wg.Wait()
+	return fields, causes, len(fields) == len(inports)
 }

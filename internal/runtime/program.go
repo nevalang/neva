@@ -552,10 +552,11 @@ func NewOutport(
 }
 
 type SingleOutport struct {
-	tracer      *Tracer
-	interceptor Interceptor
-	ch          chan<- OrderedMsg
-	addr        PortAddr // TODO Meta{PortAddr, IntermediateConnections}
+	tracer       *Tracer
+	interceptor  Interceptor
+	expectedType *messages.ReflectType
+	ch           chan<- OrderedMsg
+	addr         PortAddr // TODO Meta{PortAddr, IntermediateConnections}
 }
 
 func NewSingleOutport(
@@ -578,6 +579,9 @@ func (s SingleOutport) Send(ctx context.Context, msg messages.Msg, causes ...Ord
 		Path: s.addr.Path,
 		Port: s.addr.Port,
 	}
+	if s.expectedType != nil {
+		validateOutportMsg(slotAddr, ordered.Msg, *s.expectedType)
+	}
 	select {
 	case <-ctx.Done():
 		return false
@@ -599,10 +603,11 @@ type PortSlotAddr struct {
 }
 
 type ArrayOutport struct {
-	tracer      *Tracer
-	interceptor Interceptor
-	addr        PortAddr
-	slots       []chan<- OrderedMsg
+	tracer       *Tracer
+	interceptor  Interceptor
+	expectedType *messages.ReflectType
+	addr         PortAddr
+	slots        []chan<- OrderedMsg
 }
 
 func NewArrayOutport(tracer *Tracer, addr PortAddr, interceptor Interceptor, slots []chan<- OrderedMsg) *ArrayOutport {
@@ -615,6 +620,9 @@ func (a *ArrayOutport) Send(ctx context.Context, idx uint8, msg messages.Msg, ca
 		Path:  a.addr.Path,
 		Port:  a.addr.Port,
 		Index: &idx,
+	}
+	if a.expectedType != nil {
+		validateOutportMsg(slotAddr, ordered.Msg, *a.expectedType)
 	}
 	select {
 	case <-ctx.Done():
@@ -629,6 +637,13 @@ func (a *ArrayOutport) Send(ctx context.Context, idx uint8, msg messages.Msg, ca
 // SendAll sends the same message to each slot independently. It waits for all
 // workers and returns false if cancellation prevented any slot from sending.
 func (a *ArrayOutport) SendAll(ctx context.Context, msg messages.Msg, causes ...OrderedMsg) bool {
+	if a.expectedType != nil {
+		rawMsg := msg
+		if ordered, ok := msg.(OrderedMsg); ok {
+			rawMsg = ordered.Msg
+		}
+		validateOutportMsg(PortSlotAddr{PortAddr: a.addr}, rawMsg, *a.expectedType)
+	}
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	var wg sync.WaitGroup
 	var canceled atomic.Bool
