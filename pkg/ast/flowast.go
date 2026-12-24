@@ -41,9 +41,10 @@ func (mod Module) Entity(entityRef core.EntityRef) (entity Entity, filename stri
 	entity, filename, ok = pkg.Entity(entityRef.Name)
 	if !ok {
 		return Entity{}, "", &LookupError{
-			Kind:       LookupUnknownEntity,
-			Name:       entityRef.Name,
-			Candidates: sortCandidates(pkg.candidates(true)),
+			Kind:          LookupUnknownEntity,
+			Name:          entityRef.Name,
+			pkg:           pkg,
+			pkgOnlyPublic: true,
 		}
 	}
 
