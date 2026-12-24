@@ -13,6 +13,7 @@ import (
 )
 
 type Backend struct {
+	pgo    string
 	golang backendgolang.Backend
 }
 
@@ -22,7 +23,7 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return fmt.Errorf("emit temporary Go project: %w", err)
 	}
-	if err := buildWASM(tmpGoProj, dst); err != nil {
+	if err := buildWASM(tmpGoProj, dst, b.pgo); err != nil {
 		return fmt.Errorf("build wasm binary: %w", err)
 	}
 	//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -38,7 +39,7 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 	return fmt.Errorf("library mode not implemented for wasm backend")
 }
 
-func buildWASM(src, dst string) error {
+func buildWASM(src, dst, pgo string) error {
 	outputPath := filepath.Join(dst, "output")
 	if err := os.Chdir(src); err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -48,7 +49,7 @@ func buildWASM(src, dst string) error {
 	//nolint:noctx // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	cmd := exec.Command(
 		"go",
-		golang.ReleaseBuildArgs(outputPath+".wasm", src)...,
+		golang.ReleaseBuildArgs(outputPath+".wasm", src, golang.BuildOptions{PGO: pgo})...,
 	)
 	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")
 	cmd.Stdout = os.Stdout
@@ -61,8 +62,9 @@ func buildWASM(src, dst string) error {
 	return nil
 }
 
-func NewBackend(golangBackend backendgolang.Backend) Backend {
+func NewBackend(golangBackend backendgolang.Backend, pgo string) Backend {
 	return Backend{
 		golang: golangBackend,
+		pgo:    pgo,
 	}
 }

@@ -70,6 +70,10 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				Name:  "target-go-runtime-path",
 				Usage: "Go runtime import path (only for go target)",
 			},
+			&cli.StringFlag{
+				Name:  "pgo",
+				Usage: "Path to CPU profile for profile-guided optimization, or 'auto'/'off' (native and wasm targets)",
+			},
 		},
 		ArgsUsage: "Provide path to main package",
 		Action: func(cliCtx *cli.Context) error {
@@ -119,6 +123,15 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 			case ir.FormatYAML, ir.FormatJSON, ir.FormatDOT, ir.FormatMermaid, ir.FormatThreeJS:
 			default:
 				return fmt.Errorf("unknown target-ir-format: %s", irTargetFormat)
+			}
+
+			var pgoProfile string
+			if cliCtx.IsSet("pgo") {
+				var err error
+				pgoProfile, err = resolvePGOFlag(cliCtx.String("pgo"), target, workdir)
+				if err != nil {
+					return err
+				}
 			}
 
 			mainPkgPath, err := mainPkgPathFromArgs(cliCtx, workdir)
@@ -197,7 +210,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 					desugarer,
 					analyzer,
 					irgen,
-					wasm.NewBackend(golangBackend),
+					wasm.NewBackend(golangBackend, pgoProfile),
 				)
 			case "ir":
 				compilerMode = compiler.ModeExecutable
@@ -217,7 +230,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 					desugarer,
 					analyzer,
 					irgen,
-					native.NewBackend(golangBackend),
+					native.NewBackend(golangBackend, pgoProfile),
 				)
 			}
 
@@ -260,4 +273,41 @@ func mainPkgPathFromArgs(cliCtx *cli.Context, workdir string) (string, error) {
 	}
 
 	return abs, nil
+}
+
+func resolvePGOFlag(raw, target, workdir string) (string, error) {
+	if target != "native" && target != "wasm" {
+		if target == "go" {
+			return "", errors.New("pgo is only supported when target is native or wasm (for target=go, pass -pgo directly to go build)")
+		}
+		return "", fmt.Errorf("pgo is only supported when target is native or wasm, got %q", target)
+	}
+
+	if raw == "" {
+		return "", errors.New("pgo value cannot be empty (use a profile path, 'auto', or 'off')")
+	}
+
+	if raw == "auto" || raw == "off" {
+		return raw, nil
+	}
+
+	path := raw
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(workdir, path)
+	}
+
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("resolve pgo profile path %q: %w", raw, err)
+	}
+
+	info, err := os.Stat(absPath)
+	if err != nil {
+		return "", fmt.Errorf("pgo profile %q: %w", absPath, err)
+	}
+	if info.IsDir() {
+		return "", fmt.Errorf("pgo profile %q is a directory, expected a profile file", absPath)
+	}
+
+	return absPath, nil
 }
