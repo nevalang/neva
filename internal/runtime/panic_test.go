@@ -29,19 +29,14 @@ func TestCall_ReturnsExitCodeOnProgramPanic(t *testing.T) {
 
 	startToPanic := make(chan OrderedMsg, 1)
 	stopChan := make(chan OrderedMsg)
-	tracer := NewTracer()
 	noEffectInterceptor := NoEffectInterceptor{}
 
 	prog := Program{
-		Start: NewSingleOutport(
-			tracer,
-			PortAddr{Path: "prog", Port: "start"},
+		Start: NewSingleOutport(PortAddr{Path: "prog", Port: "start"},
 			noEffectInterceptor,
 			startToPanic,
 		),
-		Stop: NewSingleInport(
-			tracer,
-			stopChan,
+		Stop: NewSingleInport(stopChan,
 			PortAddr{Path: "prog", Port: "stop"},
 			noEffectInterceptor,
 		),
@@ -52,9 +47,7 @@ func TestCall_ReturnsExitCodeOnProgramPanic(t *testing.T) {
 					In: NewInports(map[string]Inport{
 						"data": NewInport(
 							nil,
-							NewSingleInport(
-								tracer,
-								startToPanic,
+							NewSingleInport(startToPanic,
 								PortAddr{Path: "panic/in", Port: "data"},
 								noEffectInterceptor,
 							),

@@ -146,8 +146,8 @@ func tryToUnboxIfUnion(msg messages.Msg) messages.Msg {
 
 // formatTerminationDataflowTrace renders termination-oriented dataflow ancestry
 // for the current message. Missing trace data is treated as invariant violation.
-func formatTerminationDataflowTrace(title string, tracer *runtime.Tracer, msg runtime.OrderedMsg) string {
-	tree, ok := traceFromOrderedMsg(tracer, msg)
+func formatTerminationDataflowTrace(title string, msg runtime.OrderedMsg) string {
+	tree, ok := traceFromOrderedMsg(msg)
 	if !ok {
 		panic("runtime invariant: missing dataflow trace for termination message")
 	}
@@ -174,19 +174,27 @@ func formatTerminationDataflowTrace(title string, tracer *runtime.Tracer, msg ru
 	return strings.TrimRight(builder.String(), "\n")
 }
 
-func writeTerminationTrace(title string, io runtime.IO, msg runtime.OrderedMsg) {
-	tracer := runtime.TracerFromIO(io)
-	trace := formatTerminationDataflowTrace(title, tracer, msg)
+func writeTerminationTrace(title string, msg runtime.OrderedMsg) {
+	trace := formatTerminationDataflowTrace(title, msg)
 	if _, err := fmt.Fprintln(os.Stderr, trace); err != nil {
 		panic(err)
 	}
 }
 
-// traceTree is a derived, read-only projection rebuilt from traceStore hop links.
+// traceTree is a derived, read-only projection of the hops a message carries.
 // It is intentionally denormalized for traversal/formatting APIs.
 type traceTree struct {
+	Hop     traceHop
 	Parents []traceTree
-	Hop     runtime.TraceHop
+	// Omitted marks a hop whose older causes are beyond runtime.TraceDepth.
+	Omitted bool
+}
+
+// traceHop is the sender and receiver of one hop as the printer shows them;
+// nil means unknown.
+type traceHop struct {
+	Sender   *runtime.PortSlotAddr
+	Receiver *runtime.PortSlotAddr
 }
 
 type traceRenderStats struct {
@@ -243,9 +251,15 @@ func formatTraceTree(
 	for i := range tree.Parents {
 		formatTraceTree(builder, &tree.Parents[i], nextPrefix, i == len(tree.Parents)-1, stats)
 	}
+	if tree.Omitted {
+		builder.WriteString(nextPrefix + "└─ " + omittedTraceHops + "\n")
+	}
 }
 
-func formatTraceHopFlow(hop runtime.TraceHop, stats traceRenderStats, forceReceiverPort bool) string {
+// omittedTraceHops replaces the causes cut at runtime.TraceDepth.
+const omittedTraceHops = "... older hops omitted"
+
+func formatTraceHopFlow(hop traceHop, stats traceRenderStats, forceReceiverPort bool) string {
 	recv := "<?>"
 	send := "<?>"
 	if hop.Receiver != nil {
@@ -330,37 +344,33 @@ func shouldIncludePort(path, port string, isSender bool, stats traceRenderStats)
 	return len(ports) > 1
 }
 
-func traceFromOrderedMsg(tracer *runtime.Tracer, ordered runtime.OrderedMsg) (traceTree, bool) {
-	rootHop, ok := tracer.HopByOrderedMsg(ordered)
-	if !ok {
+// traceFromOrderedMsg builds the printable tree of the hops ordered carries,
+// at most runtime.TraceDepth levels deep.
+func traceFromOrderedMsg(ordered runtime.OrderedMsg) (traceTree, bool) {
+	hop := ordered.TraceHop()
+	if hop == nil {
 		return traceTree{}, false
 	}
-	return traceTreeFromHop(tracer, rootHop, map[uint64]struct{}{})
+	return traceTreeFromHop(hop, 1), true
 }
 
-// traceTreeFromHop is just a recursive helper for traceFromOrderedMsg.
-func traceTreeFromHop(tracer *runtime.Tracer, hop runtime.TraceHop, visited map[uint64]struct{}) (traceTree, bool) {
-	if hop.Index == 0 {
-		return traceTree{}, false
-	}
-	if _, seen := visited[hop.Index]; seen {
-		return traceTree{}, false
-	}
-	visited[hop.Index] = struct{}{}
-
-	// Rebuild tree view from normalized hop links; no second persisted source of truth.
-	tree := traceTree{
-		Hop:     hop,
-		Parents: make([]traceTree, 0, len(hop.CauseIndexes)),
-	}
-	for _, parentHop := range tracer.HopsByCauseIndexes(hop.CauseIndexes) {
-		parentTree, ok := traceTreeFromHop(tracer, parentHop, visited)
-		if !ok {
-			continue
-		}
-		tree.Parents = append(tree.Parents, parentTree)
+// traceTreeFromHop is just a recursive helper for traceFromOrderedMsg;
+// level counts hops from the traced message, starting at 1.
+func traceTreeFromHop(hop *runtime.TraceHop, level int) traceTree {
+	sender := hop.Sender()
+	tree := traceTree{Hop: traceHop{Sender: &sender}}
+	if receiver, ok := hop.Receiver(); ok {
+		tree.Hop.Receiver = &receiver
 	}
 
-	delete(visited, hop.Index)
-	return tree, true
+	causes := hop.Causes()
+	if level >= runtime.TraceDepth {
+		tree.Omitted = hop.Truncated() || len(causes) > 0
+		return tree
+	}
+	tree.Parents = make([]traceTree, 0, len(causes))
+	for _, cause := range causes {
+		tree.Parents = append(tree.Parents, traceTreeFromHop(cause, level+1))
+	}
+	return tree
 }

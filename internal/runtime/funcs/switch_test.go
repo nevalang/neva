@@ -15,7 +15,6 @@ import (
 func TestSwitchMatchedCaseSendsTwoCauses(t *testing.T) {
 	t.Parallel()
 
-	tracer := runtime.NewTracer()
 	interceptor := runtime.NoEffectInterceptor{}
 	dataIn := make(chan runtime.OrderedMsg, 1)
 	caseInputs := []chan runtime.OrderedMsg{make(chan runtime.OrderedMsg, 1), make(chan runtime.OrderedMsg, 1)}
@@ -27,12 +26,12 @@ func TestSwitchMatchedCaseSendsTwoCauses(t *testing.T) {
 
 	io := runtime.IO{
 		In: runtime.NewInports(map[string]runtime.Inport{
-			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, dataIn, runtime.PortAddr{Path: "test/in", Port: "data"}, interceptor)),
-			"case": runtime.NewInport(runtime.NewArrayInport(tracer, caseRead, runtime.PortAddr{Path: "test/in", Port: "case"}, interceptor), nil),
+			"data": runtime.NewInport(nil, runtime.NewSingleInport(dataIn, runtime.PortAddr{Path: "test/in", Port: "data"}, interceptor)),
+			"case": runtime.NewInport(runtime.NewArrayInport(caseRead, runtime.PortAddr{Path: "test/in", Port: "case"}, interceptor), nil),
 		}),
 		Out: runtime.NewOutports(map[string]runtime.Outport{
-			"case": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "test/out", Port: "case"}, interceptor, caseOutWrite)),
-			"else": runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "test/out", Port: "else"}, interceptor, elseOut), nil),
+			"case": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "test/out", Port: "case"}, interceptor, caseOutWrite)),
+			"else": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "test/out", Port: "else"}, interceptor, elseOut), nil),
 		}),
 	}
 
@@ -43,16 +42,16 @@ func TestSwitchMatchedCaseSendsTwoCauses(t *testing.T) {
 
 	cancel, done := runHandler(handler)
 	ctx := context.Background()
-	dataCause := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "data"}, messages.NewStringMsg("match"), dataIn)
-	_ = sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "case0"}, messages.NewStringMsg("nope"), caseInputs[0])
-	caseCause := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "case1"}, messages.NewStringMsg("match"), caseInputs[1])
+	dataCause := sendTracked(t, ctx, runtime.PortAddr{Path: "src/out", Port: "data"}, messages.NewStringMsg("match"), dataIn)
+	_ = sendTracked(t, ctx, runtime.PortAddr{Path: "src/out", Port: "case0"}, messages.NewStringMsg("nope"), caseInputs[0])
+	caseCause := sendTracked(t, ctx, runtime.PortAddr{Path: "src/out", Port: "case1"}, messages.NewStringMsg("match"), caseInputs[1])
 
 	select {
 	case out := <-caseOut1:
 		if !messages.Equal(out.Msg, messages.NewStringMsg("match")) {
 			t.Fatalf("payload = %v, want %v", out, messages.NewStringMsg("match"))
 		}
-		assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{dataCause, caseCause})
+		assertHopCauseIndexes(t, out, []runtime.OrderedMsg{dataCause, caseCause})
 	case <-time.After(time.Second):
 		t.Fatal("timeout waiting case[1] result")
 	}

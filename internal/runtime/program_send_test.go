@@ -13,7 +13,7 @@ func TestSendAllCancelsEverySlot(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	out := NewArrayOutport(NewTracer(), PortAddr{Path: "fan_out", Port: "data"},
+	out := NewArrayOutport(PortAddr{Path: "fan_out", Port: "data"},
 		NoEffectInterceptor{}, []chan<- OrderedMsg{make(chan OrderedMsg), make(chan OrderedMsg)})
 	if out.SendAll(ctx, messages.NewIntMsg(1)) {
 		t.Error("broadcast succeeded despite cancellation and no receivers")

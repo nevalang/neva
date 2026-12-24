@@ -10,7 +10,6 @@ import (
 
 // New must preserve the trigger signal as a cause of emitted constant.
 func TestNewV2_TracksSignalCause(t *testing.T) {
-	tracer := runtime.NewTracer()
 	interceptor := runtime.NoEffectInterceptor{}
 
 	sigCh := make(chan runtime.OrderedMsg, 1)
@@ -20,12 +19,12 @@ func TestNewV2_TracksSignalCause(t *testing.T) {
 		In: runtime.NewInports(map[string]runtime.Inport{
 			"sig": runtime.NewInport(
 				nil,
-				runtime.NewSingleInport(tracer, sigCh, runtime.PortAddr{Path: "__newv2__1/in", Port: "sig"}, interceptor),
+				runtime.NewSingleInport(sigCh, runtime.PortAddr{Path: "__newv2__1/in", Port: "sig"}, interceptor),
 			),
 		}),
 		Out: runtime.NewOutports(map[string]runtime.Outport{
 			"res": runtime.NewOutport(
-				runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "__newv2__1/out", Port: "res"}, interceptor, resCh),
+				runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__1/out", Port: "res"}, interceptor, resCh),
 				nil,
 			),
 		}),
@@ -43,9 +42,7 @@ func TestNewV2_TracksSignalCause(t *testing.T) {
 		close(done)
 	}()
 
-	startOut := runtime.NewSingleOutport(
-		tracer,
-		runtime.PortAddr{Path: "main/in", Port: "start"},
+	startOut := runtime.NewSingleOutport(runtime.PortAddr{Path: "main/in", Port: "start"},
 		interceptor,
 		sigCh,
 	)
@@ -60,22 +57,15 @@ func TestNewV2_TracksSignalCause(t *testing.T) {
 		t.Fatal("timeout waiting newV2 output")
 	}
 
-	outHop, ok := tracer.HopByOrderedMsg(out)
-	if !ok {
+	outHop := out.TraceHop()
+	if outHop == nil {
 		t.Fatal("missing output hop")
 	}
-	if len(outHop.CauseIndexes) != 1 {
-		t.Fatalf("expected exactly one cause, got %v", outHop.CauseIndexes)
-	}
-
-	parents := tracer.HopsByCauseIndexes(outHop.CauseIndexes)
+	parents := outHop.Causes()
 	if len(parents) != 1 {
 		t.Fatalf("expected exactly one parent hop, got %d", len(parents))
 	}
-	if parents[0].Sender == nil {
-		t.Fatal("parent sender is nil")
-	}
-	if parents[0].Sender.Port != "start" {
-		t.Fatalf("expected parent sender port start, got %q", parents[0].Sender.Port)
+	if parents[0].Sender().Port != "start" {
+		t.Fatalf("expected parent sender port start, got %q", parents[0].Sender().Port)
 	}
 }
