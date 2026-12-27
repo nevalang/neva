@@ -90,7 +90,7 @@ func (collector *wiringCollector) collectProgramBoundary(prog Program) {
 	if prog.Start == nil {
 		collector.violations = append(collector.violations, "nil prog.Start outport")
 	} else {
-		addr := prog.Start.addr
+		addr := singlePortAddr(prog.Start.addr)
 		if addr == (PortAddr{}) {
 			addr = PortAddr{Path: "prog", Port: "Start"}
 		}
@@ -103,7 +103,7 @@ func (collector *wiringCollector) collectProgramBoundary(prog Program) {
 	if prog.Stop == nil {
 		collector.violations = append(collector.violations, "nil prog.Stop inport")
 	} else {
-		addr := prog.Stop.addr
+		addr := singlePortAddr(prog.Stop.addr)
 		if addr == (PortAddr{}) {
 			addr = PortAddr{Path: "prog", Port: "Stop"}
 		}
@@ -128,9 +128,9 @@ func (collector *wiringCollector) collectInport(funcRef, portName string, inport
 	case inport.single != nil && inport.array != nil:
 		collector.recordMalformedPort("inport", funcRef, portName, "has both single and array ports set")
 	case inport.single != nil:
-		collector.recordReceiver(inport.single.ch, singleEndpoint(funcRef, inport.single.addr))
+		collector.recordReceiver(inport.single.ch, singleEndpoint(funcRef, singlePortAddr(inport.single.addr)))
 	case inport.array != nil:
-		recordArrayChans(inport.array.chans, inport.array.addr, funcRef, collector.recordReceiver)
+		recordArrayChans(inport.array.chans, inport.array.slotAddrs, funcRef, collector.recordReceiver)
 	default:
 		collector.recordMalformedPort("inport", funcRef, portName, "is empty")
 	}
@@ -141,9 +141,9 @@ func (collector *wiringCollector) collectOutport(funcRef, portName string, outpo
 	case outport.single != nil && outport.array != nil:
 		collector.recordMalformedPort("outport", funcRef, portName, "has both single and array ports set")
 	case outport.single != nil:
-		collector.recordSender(outport.single.ch, singleEndpoint(funcRef, outport.single.addr))
+		collector.recordSender(outport.single.ch, singleEndpoint(funcRef, singlePortAddr(outport.single.addr)))
 	case outport.array != nil:
-		recordArrayChans(outport.array.slots, outport.array.addr, funcRef, collector.recordSender)
+		recordArrayChans(outport.array.chans, outport.array.slotAddrs, funcRef, collector.recordSender)
 	default:
 		collector.recordMalformedPort("outport", funcRef, portName, "is empty")
 	}
@@ -156,6 +156,13 @@ func (collector *wiringCollector) recordMalformedPort(kind, funcRef, portName, r
 	)
 }
 
+func singlePortAddr(slot *PortSlotAddr) PortAddr {
+	if slot == nil {
+		return PortAddr{}
+	}
+	return slot.PortAddr
+}
+
 func singleEndpoint(funcRef string, addr PortAddr) wiringEndpoint {
 	return wiringEndpoint{
 		funcRef: funcRef,
@@ -163,16 +170,29 @@ func singleEndpoint(funcRef string, addr PortAddr) wiringEndpoint {
 	}
 }
 
-func recordArrayChans[T any](chans []T, addr PortAddr, funcRef string, record func(T, wiringEndpoint)) {
+func recordArrayChans[T any](chans []T, slotAddrs []PortSlotAddr, funcRef string, record func(T, wiringEndpoint)) {
 	for idx, channel := range chans {
-		record(channel, wiringEndpoint{
-			funcRef: funcRef,
-			addr: wiringPortKey{
-				path:    addr.Path,
-				port:    addr.Port,
+		var key wiringPortKey
+		if idx < len(slotAddrs) {
+			slot := slotAddrs[idx]
+			key = wiringPortKey{
+				path:    slot.Path,
+				port:    slot.Port,
 				index:   Uint8Index(idx),
 				indexed: true,
-			},
+			}
+			if slot.Index != nil {
+				key.index = *slot.Index
+			}
+		} else {
+			key = wiringPortKey{
+				index:   Uint8Index(idx),
+				indexed: true,
+			}
+		}
+		record(channel, wiringEndpoint{
+			funcRef: funcRef,
+			addr:    key,
 		})
 	}
 }

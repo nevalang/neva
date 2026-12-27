@@ -51,6 +51,8 @@ func newTraceHop(index uint64, sender *PortSlotAddr, causes []OrderedMsg) *Trace
 	if len(hop.causes) > 1 {
 		slices.SortFunc(hop.causes, func(a, b *TraceHop) int { return cmp.Compare(a.index, b.index) })
 	}
+	// Allow the chain to grow to 2*TraceDepth before trimming back to TraceDepth.
+	// This makes loop sends amortized O(1) instead of copying TraceDepth hops on every send.
 	if hop.depth > 2*TraceDepth {
 		hop.capDepth()
 	}
