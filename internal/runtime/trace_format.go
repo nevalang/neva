@@ -1,7 +1,7 @@
 package runtime
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -130,7 +130,7 @@ func formatTraceHopFlow(hop *TraceHop, stats traceRenderStats, forceReceiverPort
 	if hop.sender != nil {
 		send = formatTraceEndpoint(*hop.sender, true, stats, false)
 	}
-	return fmt.Sprintf("%s <- %s", recv, send)
+	return recv + " <- " + send
 }
 
 func traceComponentName(receiver *PortSlotAddr) string {
@@ -150,9 +150,9 @@ func traceComponentName(receiver *PortSlotAddr) string {
 
 func formatTracePortSlotAddr(slot PortSlotAddr) string {
 	slot.Path = normalizeTracePortPath(slot.Path)
-	s := fmt.Sprintf("%s:%s", slot.Path, slot.Port)
+	s := slot.Path + ":" + slot.Port
 	if slot.Index != nil {
-		s = fmt.Sprintf("%s[%d]", s, *slot.Index)
+		s += "[" + strconv.Itoa(int(*slot.Index)) + "]"
 	}
 	return s
 }
@@ -185,10 +185,10 @@ func formatTraceEndpoint(
 	includePort := forcePort || slot.Index != nil || shouldIncludePort(path, slot.Port, isSender, stats)
 	formatted := path
 	if includePort {
-		formatted = fmt.Sprintf("%s:%s", path, slot.Port)
+		formatted = path + ":" + slot.Port
 	}
 	if slot.Index != nil {
-		formatted = fmt.Sprintf("%s[%d]", formatted, *slot.Index)
+		formatted += "[" + strconv.Itoa(int(*slot.Index)) + "]"
 	}
 	return formatted
 }

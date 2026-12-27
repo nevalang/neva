@@ -28,10 +28,8 @@ func TestRuntimeFuncsInvariants(t *testing.T) {
 		{file: "funcs/file_read_all_handle.go", rule: ruleNoResAndErrSamePath}:  "tracked in PR #1313 (fix/std-audit-bugs)",
 		{file: "funcs/file_write_all_handle.go", rule: ruleNoResAndErrSamePath}: "tracked in PR #1313 (fix/std-audit-bugs)",
 		{file: "funcs/image_new.go", rule: ruleNoResAndErrSamePath}:             "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "funcs/utils.go", rule: ruleNoFmtSprintHotPath}:                  "panic/termination trace formatting helpers only",
 		{file: "messages/string.go", rule: ruleNoFmtSprintHotPath}:              "pre-existing StringRegexpSubmatch conversion",
 		{file: "runtime/program.go", rule: ruleResliceWithoutClear}:             "Select zeroes elements individually before reslicing; _select runs on empty buf",
-		{file: "runtime/trace.go", rule: ruleNoFmtSprintHotPath}:                "tracked in PR #1324 (fix/tracer-memory)",
 	}
 
 	seenKnown := make(map[knownViolationKey]bool, len(known))

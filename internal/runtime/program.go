@@ -129,7 +129,9 @@ type ArrayInport struct {
 	interceptor Interceptor
 	chans       []<-chan OrderedMsg
 	// slotAddrs holds one address per slot, built once for trace hops to share.
-	// Kept parallel to chans so wait1..wait8 and _select scan packed channel values.
+	// Kept as a parallel slice to chans instead of []PortSlot so wait1..wait8 take
+	// []<-chan OrderedMsg directly and _select scans packed 8-byte channel values
+	// with zero allocations per run.
 	slotAddrs []PortSlotAddr
 	buf       []SelectedMsg // Select functionality needs buffer to guarantee correct order.
 	// waitCases holds one receive case per slot plus a trailing ctx.Done() case.
@@ -585,6 +587,9 @@ type ArrayOutport struct {
 	interceptor Interceptor
 	chans       []chan<- OrderedMsg
 	// slotAddrs holds one address per slot, built once for trace hops to share.
+	// Kept as a parallel slice to chans instead of []PortSlot, matching
+	// ArrayInport where chans is passed directly to wait1..wait8 and scanned as
+	// packed 8-byte channel values in _select with zero allocations per run.
 	slotAddrs []PortSlotAddr
 }
 
