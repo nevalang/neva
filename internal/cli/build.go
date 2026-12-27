@@ -181,7 +181,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				externalRuntimePath = filepath.Join(workdir, externalRuntimePath)
 			}
 
-			golangBackend := golang.NewBackend(externalRuntimePath, debug.graphWiring)
+			golangBackend := golang.NewBackend(externalRuntimePath, debug)
 
 			switch target {
 			case "go":
