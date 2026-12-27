@@ -211,6 +211,7 @@ func (m Middleend) ProcessLibrary(feResult FrontendResult) ([]LibraryExport, *Er
 			Name:      export.Name,
 			Component: export.Component,
 			Program:   prog,
+			Scope:     ast.NewScope(desugaredBuild, export.Component.Meta.Location),
 		})
 	}
 

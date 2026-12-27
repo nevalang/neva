@@ -52,4 +52,5 @@ type LibraryExport struct {
 	Program   *ir.Program
 	Name      string
 	Component src.Component
+	Scope     src.Scope // Lexical scope of the exported component's port types.
 }

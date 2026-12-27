@@ -148,6 +148,9 @@ neva build --pgo=cpu.pprof my_awesome_project/src
 `off`. For `--target=go`, pass `-pgo` directly when running `go build` on the
 generated Go module.
 
+Library exports carry their declaration scope so the Go backend can resolve
+named port types before choosing wrapper field types and message conversions.
+
 The IR backend is an inspection backend, not a separate lowering path: it
 serializes the same `ir.Program` as JSON, YAML, DOT, Mermaid, or ThreeJS. Use it
 to inspect graph lowering or support visualization tooling without conflating
