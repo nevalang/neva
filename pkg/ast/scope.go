@@ -150,14 +150,10 @@ func (s Scope) entity(entityRef core.EntityRef) (Entity, core.Location, error) {
 
 	pkgImport, ok := curFile.Imports[entityRef.Pkg]
 	if !ok {
-		aliases := make([]Candidate, 0, len(curFile.Imports))
-		for alias := range curFile.Imports {
-			aliases = append(aliases, Candidate{Name: alias})
-		}
 		return Entity{}, core.Location{}, &LookupError{
-			Kind:       LookupUnknownImport,
-			Name:       entityRef.Pkg,
-			Candidates: sortCandidates(aliases),
+			Kind:    LookupUnknownImport,
+			Name:    entityRef.Pkg,
+			imports: curFile.Imports,
 		}
 	}
 
@@ -229,7 +225,7 @@ func builtinEntity(modules map[core.ModuleRef]Module, name string, curPkg Packag
 		// A local name is looked up in the current package and then in builtin,
 		// so suggestions come from both.
 		if lookupErr, ok := errors.AsType[*LookupError](err); ok && lookupErr.Kind == LookupUnknownEntity {
-			lookupErr.Candidates = sortCandidates(append(curPkg.candidates(false), lookupErr.Candidates...))
+			lookupErr.curPkg = curPkg
 		}
 		return Entity{}, core.Location{}, err
 	}
