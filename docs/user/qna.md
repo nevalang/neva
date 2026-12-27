@@ -295,6 +295,22 @@ In short, we pay a price for being cool.
 
 For consistency with other type syntax and to avoid confusion with different syntaxes in other languages.
 
+## Why doesn't Neva have mutable collections or global state?
+
+Neva guarantees explicit dataflow and message immutability so concurrent nodes
+never race on shared memory. Every value moves along visible edges as an
+immutable message rather than being mutated behind another node's back.
+
+Local state inside a component is modeled explicitly with feedback loops. Adding
+global mutable stores or in-place mutable collections to `std` would break those
+guarantees for the whole language and make concurrent graphs harder to reason
+about.
+
+For the small fraction of workloads that genuinely need in-place mutation or
+stateful external libraries, Neva delegates to Go interop as an explicit
+`unsafe` boundary—similar to NIFs in Erlang and Elixir—so the rest of the
+program keeps its guarantees intact.
+
 ## Why is there inconsistent naming in stdlib?
 
 Historically, stdlib mixed multiple naming styles while the language and APIs were evolving. The current direction is to standardize on clear port roles: `res` for primary output, `err` for failures, and `data` only as a generic input placeholder.
