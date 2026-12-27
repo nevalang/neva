@@ -89,7 +89,7 @@ func newInstallCmd(
 				desugarer,
 				analyzer,
 				irgen,
-				backendgolang.NewBackend("", debug.graphWiring),
+				backendgolang.NewBackend("", debug),
 			)
 
 			if _, err := compilerToGo.Compile(cliCtx.Context, compiler.CompilerInput{
