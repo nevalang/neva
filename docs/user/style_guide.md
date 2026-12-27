@@ -96,6 +96,7 @@ Names should inherit context from parent scope. Good naming eliminates need for 
 - Use `data` as an inport name only when the input is truly generic.
 - Prefer domain names for inports when they add clarity (e.g. `url`, `filename`, `left`, `right`).
 - Outport `err` must be of type `error`.
+- On failure, send only `err`. Do not also send `res` for the same input.
 - Ports `data` and `res` of type `any` are interpreted as signals.
 - Use name `sig` if you have _extra_ trigger-inport.
 - Use names `then` and `else` if you implement boolean branching.

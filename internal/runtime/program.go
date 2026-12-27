@@ -1,10 +1,11 @@
 package runtime
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"reflect"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -162,8 +163,9 @@ type ArrayInport struct {
 	chans       []<-chan OrderedMsg
 	buf         []SelectedMsg // Select functionality needs buffer to guarantee correct order.
 	// waitCases holds one receive case per slot plus a trailing ctx.Done() case.
-	// It is built lazily for waits on more than two slots.
+	// It is built lazily for waits on more than eight slots.
 	waitCases []reflect.SelectCase
+	bufIdx    int // Next unread index in buf.
 }
 
 func NewArrayInport(
@@ -206,7 +208,7 @@ func (a *ArrayInport) Receive(ctx context.Context, idx int) (OrderedMsg, bool) {
 // The function should return false if it wants to stop receiving messages.
 // Functions receive full transport envelopes and are called in order of incoming messages, not in order of slots.
 //
-//nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (a *ArrayInport) ReceiveAll(ctx context.Context, f func(idx int, ordered OrderedMsg) bool) bool {
 	// IDEA return channel instead of taking function
 	//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -257,20 +259,27 @@ func (s SelectedMsg) String() string {
 	return fmt.Sprint(s.OrderedMsg)
 }
 
-// _select returns every message currently available on the slots, oldest first.
+// _select refills a.buf with every message currently available on the slots,
+// ordered oldest first, and resets a.bufIdx to 0.
 // It blocks until at least one message arrives or ctx is done.
-func (a *ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
-	buf := make([]SelectedMsg, 0, len(a.chans))
+func (a *ArrayInport) _select(ctx context.Context) bool {
+	buf := a.buf[:0]
+	if cap(buf) < len(a.chans) {
+		buf = make([]SelectedMsg, 0, len(a.chans))
+	}
 
 	for {
 		// Drain without blocking. Several passes give a sender that was racing with
 		// the previous pass a chance to be collected into the same ordered batch.
 		for range a.chans {
-			for slotIdx, ch := range a.chans {
+			for slotIdx, slotChan := range a.chans {
 				select {
 				case <-ctx.Done():
-					return nil, false
-				case orderedMsg := <-ch:
+					clear(buf)
+					a.buf = buf[:0]
+					a.bufIdx = 0
+					return false
+				case orderedMsg := <-slotChan:
 					buf = append(buf, a.selected(ctx, slotIdx, orderedMsg))
 				default:
 				}
@@ -278,44 +287,66 @@ func (a *ArrayInport) _select(ctx context.Context) ([]SelectedMsg, bool) {
 		}
 
 		if len(buf) > 0 {
-			sort.Slice(buf, func(i, j int) bool {
-				return buf[i].OrderedMsg.index < buf[j].OrderedMsg.index
-			})
-			return buf, true
+			sortSelectedMsgs(buf)
+			a.buf = buf
+			a.bufIdx = 0
+			return true
 		}
 
 		// Nothing is available: park until a slot has a message instead of spinning.
 		slotIdx, orderedMsg, ok := a.wait(ctx)
 		if !ok {
-			return nil, false
+			a.buf = buf[:0]
+			a.bufIdx = 0
+			return false
 		}
 		buf = append(buf, a.selected(ctx, slotIdx, orderedMsg))
+	}
+}
+
+func sortSelectedMsgs(buf []SelectedMsg) {
+	switch len(buf) {
+	case 0, 1:
+		return
+	case 2:
+		if buf[1].OrderedMsg.index < buf[0].OrderedMsg.index {
+			buf[0], buf[1] = buf[1], buf[0]
+		}
+	default:
+		slices.SortFunc(buf, func(left, right SelectedMsg) int {
+			return cmp.Compare(left.OrderedMsg.index, right.OrderedMsg.index)
+		})
 	}
 }
 
 // wait blocks until any slot delivers a message or ctx is done.
 // It returns false only when ctx is done, which is how the program shuts down.
 func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
-	// One and two slots cover most array inports; a native select is cheaper there.
+	// Up to eight slots cover almost all array inports; a native select avoids
+	// reflect.Select allocations and overhead.
 	switch len(a.chans) {
 	case 1:
-		select {
-		case <-ctx.Done():
-			return 0, OrderedMsg{}, false
-		case orderedMsg := <-a.chans[0]:
-			return 0, orderedMsg, true
-		}
+		return wait1(ctx, a.chans)
 	case 2:
-		select {
-		case <-ctx.Done():
-			return 0, OrderedMsg{}, false
-		case orderedMsg := <-a.chans[0]:
-			return 0, orderedMsg, true
-		case orderedMsg := <-a.chans[1]:
-			return 1, orderedMsg, true
-		}
+		return wait2(ctx, a.chans)
+	case 3:
+		return wait3(ctx, a.chans)
+	case 4:
+		return wait4(ctx, a.chans)
+	case 5:
+		return wait5(ctx, a.chans)
+	case 6:
+		return wait6(ctx, a.chans)
+	case 7:
+		return wait7(ctx, a.chans)
+	case 8:
+		return wait8(ctx, a.chans)
+	default:
+		return a.waitReflect(ctx)
 	}
+}
 
+func (a *ArrayInport) waitReflect(ctx context.Context) (int, OrderedMsg, bool) {
 	// Case i receives from slot i; the trailing case is ctx.Done().
 	doneCaseIdx := len(a.chans)
 	if a.waitCases == nil {
@@ -331,12 +362,140 @@ func (a *ArrayInport) wait(ctx context.Context) (int, OrderedMsg, bool) {
 	if chosen == doneCaseIdx {
 		return 0, OrderedMsg{}, false
 	}
-	orderedMsg, ok := value.Interface().(OrderedMsg)
+	orderedMsg, ok := reflect.TypeAssert[OrderedMsg](value)
 	if !ok {
 		// Slots are typed <-chan OrderedMsg, so this is a runtime invariant violation.
 		panic(fmt.Sprintf("runtime: array inport %s:%s received %T", a.addr.Path, a.addr.Port, value.Interface()))
 	}
 	return chosen, orderedMsg, true
+}
+
+func wait1(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	}
+}
+
+func wait2(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	}
+}
+
+func wait3(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	}
+}
+
+func wait4(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	}
+}
+
+func wait5(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	case orderedMsg := <-chans[4]:
+		return 4, orderedMsg, true
+	}
+}
+
+func wait6(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	case orderedMsg := <-chans[4]:
+		return 4, orderedMsg, true
+	case orderedMsg := <-chans[5]:
+		return 5, orderedMsg, true
+	}
+}
+
+func wait7(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	case orderedMsg := <-chans[4]:
+		return 4, orderedMsg, true
+	case orderedMsg := <-chans[5]:
+		return 5, orderedMsg, true
+	case orderedMsg := <-chans[6]:
+		return 6, orderedMsg, true
+	}
+}
+
+func wait8(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, bool) {
+	select {
+	case <-ctx.Done():
+		return 0, OrderedMsg{}, false
+	case orderedMsg := <-chans[0]:
+		return 0, orderedMsg, true
+	case orderedMsg := <-chans[1]:
+		return 1, orderedMsg, true
+	case orderedMsg := <-chans[2]:
+		return 2, orderedMsg, true
+	case orderedMsg := <-chans[3]:
+		return 3, orderedMsg, true
+	case orderedMsg := <-chans[4]:
+		return 4, orderedMsg, true
+	case orderedMsg := <-chans[5]:
+		return 5, orderedMsg, true
+	case orderedMsg := <-chans[6]:
+		return 6, orderedMsg, true
+	case orderedMsg := <-chans[7]:
+		return 7, orderedMsg, true
+	}
 }
 
 // selected records the receipt of a slot message and wraps it with its slot index.
@@ -353,22 +512,24 @@ func (a *ArrayInport) selected(ctx context.Context, slotIdx int, orderedMsg Orde
 
 // Select returns oldest available message across all available array inport slots.
 func (a *ArrayInport) Select(ctx context.Context) (SelectedMsg, bool) {
-	if len(a.buf) == 0 {
-		batch, ok := a._select(ctx)
-		if !ok {
+	if a.bufIdx >= len(a.buf) {
+		if !a._select(ctx) {
 			return SelectedMsg{}, false
 		}
-		a.buf = batch
 	}
 
-	v := a.buf[0]
-	a.buf = a.buf[1:]
+	selected := a.buf[a.bufIdx]
+	a.buf[a.bufIdx] = SelectedMsg{}
+	a.bufIdx++
+	if a.bufIdx == len(a.buf) {
+		a.buf = a.buf[:0]
+		a.bufIdx = 0
+	}
 
-	return v, true
+	return selected, true
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a ArrayInport) Len() int {
+func (a *ArrayInport) Len() int {
 	return len(a.chans)
 }
 

@@ -10,11 +10,15 @@ import (
 	src "github.com/nevalang/neva/pkg/ast"
 )
 
+// dependencyContract holds the resolved interfaces one binding must satisfy.
+// A forwarded dependency can serve several children with different requirements.
 type dependencyContract struct {
 	name  string
 	ports []src.IO
 }
 
+// dependencyOwner describes the component requesting a binding. Its selected
+// overload and type arguments determine the required interface in its own scope.
 type dependencyOwner struct {
 	node     *src.Node
 	entity   *src.Entity
@@ -23,6 +27,8 @@ type dependencyOwner struct {
 	args     []ts.Expr
 }
 
+// nodeAnalysisContext carries the caller’s graph and scope. Injected components
+// are written by the caller and must be resolved in that environment.
 type nodeAnalysisContext struct {
 	parentName string
 	scope      *src.Scope
@@ -31,6 +37,8 @@ type nodeAnalysisContext struct {
 	net        []src.Connection
 }
 
+// analyzeDependencyArgs binds the supplied components to the selected owner’s
+// dependencies, then analyzes each binding against its instantiated contract.
 func (a Analyzer) analyzeDependencyArgs(
 	owner *dependencyOwner, context *nodeAnalysisContext,
 ) (map[string]src.Node, *compiler.Error) {
@@ -65,6 +73,8 @@ func (a Analyzer) analyzeDependencyArgs(
 	return bindings, nil
 }
 
+// bindDependencyArgs pairs supplied components with declared dependency names.
+// It accepts an unnamed argument only when there is exactly one dependency.
 func bindDependencyArgs(node *src.Node, declarations map[string][]src.Node) (map[string]src.Node, *compiler.Error) {
 	bindings := make(map[string]src.Node, len(node.DIArgs))
 	for _, key := range keysBySourceOrder(node.DIArgs, metaOfNode) {
@@ -98,6 +108,8 @@ func bindDependencyArgs(node *src.Node, declarations map[string][]src.Node) (map
 	return bindings, nil
 }
 
+// dependencyDeclarations collects local interface nodes and interfaces forwarded
+// to child components. One name can gather requirements from several children.
 func dependencyDeclarations(component *src.Component, scope *src.Scope) map[string][]src.Node {
 	declarations := make(map[string][]src.Node)
 	for _, name := range keysBySourceOrder(component.Nodes, metaOfNode) {
@@ -116,6 +128,8 @@ func dependencyDeclarations(component *src.Component, scope *src.Scope) map[stri
 	return declarations
 }
 
+// resolveDependency applies the owner’s type arguments to every declaration
+// using the binding. The candidate must satisfy the resulting contract as a whole.
 func (a Analyzer) resolveDependency(
 	name string, declarations []src.Node, component *src.Interface, owner *dependencyOwner,
 ) (*dependencyContract, *compiler.Error) {
@@ -131,6 +145,8 @@ func (a Analyzer) resolveDependency(
 	return contract, nil
 }
 
+// resolveDependencyIO resolves interface arguments in the owner’s scope, then
+// resolves the interface ports where the interface was declared.
 func (a Analyzer) resolveDependencyIO(
 	declaration *src.Node, frame map[string]ts.Def, ownerScope *src.Scope,
 ) (src.IO, *compiler.Error) {
@@ -159,6 +175,8 @@ func (a Analyzer) resolveDependencyIO(
 	return src.IO{In: inports, Out: outports}, nil
 }
 
+// typeArgsFrame maps each parameter to its concrete argument for type resolution.
+// The caller ensures the parameter and argument counts agree.
 func typeArgsFrame(params []ts.Param, args []ts.Expr) map[string]ts.Def {
 	frame := make(map[string]ts.Def, len(params))
 	for i := range params {
@@ -167,6 +185,8 @@ func typeArgsFrame(params []ts.Param, args []ts.Expr) map[string]ts.Def {
 	return frame
 }
 
+// resolveDependencyPorts substitutes concrete arguments into each port’s type.
+// Port names and array shapes are kept for the compatibility check.
 func (a Analyzer) resolveDependencyPorts(
 	ports map[string]src.Port, params []ts.Param, args []ts.Expr, scope *src.Scope,
 ) (map[string]src.Port, *compiler.Error) {
@@ -183,6 +203,8 @@ func (a Analyzer) resolveDependencyPorts(
 	return resolved, nil
 }
 
+// checkDependencyInterface checks a concrete candidate against every use of the
+// binding. Ordinary components and overload candidates use the same check.
 func (a Analyzer) checkDependencyInterface(
 	required *dependencyContract, candidate *src.Interface, args []ts.Expr, scope *src.Scope,
 ) error {
@@ -202,6 +224,8 @@ func (a Analyzer) checkDependencyInterface(
 	return nil
 }
 
+// checkDependencyPorts compares names and array shapes, then checks type flow.
+// Inputs must accept every promised value, and outputs must fit the promised types.
 func (a Analyzer) checkDependencyPorts(
 	required, candidate map[string]src.Port, frame map[string]ts.Def, scope *src.Scope, input bool,
 ) error {
@@ -235,6 +259,8 @@ func (a Analyzer) checkDependencyPorts(
 	return nil
 }
 
+// matchDependencyPort matches by name, or by position for the sole unnamed port.
+// This lets an interface omit a name while the implementation still names it.
 func matchDependencyPort(candidate map[string]src.Port, name string) (src.Port, bool) {
 	if name == "" && len(candidate) == 1 {
 		for port := range maps.Values(candidate) {

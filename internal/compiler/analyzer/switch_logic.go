@@ -235,15 +235,31 @@ func (Analyzer) isSwitchCaseReceiver(receiver src.ConnectionReceiver, nodeName s
 		*receiver.PortAddr.Idx == *idx
 }
 
-// isSwitchCasePort checks if a port address refers to a Switch component's case port.
+// isSwitchCasePort checks if a port address refers to the case port of a
+// builtin Switch node. The analyzer infers case output types only for builtin
+// Switch, so a local component named Switch must not match.
 //
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func isSwitchCasePort(portAddr src.PortAddr, nodes map[string]src.Node) bool {
+func isSwitchCasePort(portAddr src.PortAddr, nodes map[string]src.Node, scope src.Scope) bool {
 	node, ok := nodes[portAddr.Node]
 	if !ok {
 		return false
 	}
-	return node.EntityRef.Name == "Switch" && portAddr.Port == "case"
+	return portAddr.Port == "case" && isBuiltinComponentNode(node, "Switch", scope)
+}
+
+// isBuiltinComponentNode reports whether node instantiates the builtin
+// component with the given name. A component in the current package shadows a
+// builtin one with the same name, so the reference is resolved through scope
+// instead of being compared by name.
+//
+//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+func isBuiltinComponentNode(node src.Node, name string, scope src.Scope) bool {
+	if node.EntityRef.Name != name {
+		return false
+	}
+	_, location, err := scope.Entity(node.EntityRef)
+	return err == nil && location.ModRef.Path == "std" && location.Package == "builtin"
 }
 
 // switchCaseFanInError reports several senders in a connection to the case of a switch over a union.

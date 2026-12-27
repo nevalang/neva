@@ -1,0 +1,55 @@
+// Local components named Union and Switch are ordinary components. Only the
+// builtin ones get the analyzer's union tag and switch case rules.
+import {
+	fmt
+	runtime
+}
+
+type Flag union {
+	On
+	Off
+}
+
+// Union adds tag to data.
+def Union(data int, tag int) (res int) {
+	add Add
+	---
+	:data -> add:left
+	:tag -> add:right
+	add -> :res
+}
+
+// Switch forwards data to case[0] and else, and ignores the case input.
+def Switch(data Flag, [case] Flag) ([case] Flag, else Flag) {
+	del Del
+	---
+	:data -> [
+		:case[0],
+		:else,
+	]
+	:case[0] -> del
+}
+
+def Main(start any) (stop any) {
+	sum Union
+	route Switch
+	println_sum fmt.Println<int>
+	println_flag fmt.Println<Flag>
+	panic runtime.Panic
+	---
+	:start -> [
+		1 -> sum:data,
+		2 -> sum:tag,
+	]
+	sum -> println_sum:data
+	println_sum:res -> [
+		Flag::Off -> route:data,
+		Flag::On -> route:case[0],
+	]
+	route:case[0] -> println_flag:data
+	println_flag:res -> :stop
+	[
+		println_sum:err,
+		println_flag:err,
+	] -> panic
+}

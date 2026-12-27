@@ -517,10 +517,12 @@ func ListAt(list ListMsg, index int64) (Msg, bool) {
 	}
 }
 
-// ListSlice returns an immutable copy of the normalized range of list.
+// ListSlice returns an immutable view over the normalized range of list.
 // Negative bounds count from the end, bounds are clamped, and reversed ranges
-// return an empty list. It retains typed scalar storage and materializes a
-// homogeneous scalar result from an untyped source.
+// return an empty list. Non-empty slices share the source backing array with
+// capacity clamped to length (items[start:end:end]), leveraging runtime
+// message immutability so no copy is allocated. It retains typed scalar
+// storage and materializes a homogeneous scalar result from an untyped source.
 //
 //nolint:ireturn,varnamelen // Msg is the value-layer contract; from/to match the public slice component.
 func ListSlice(list ListMsg, from, to int64) Msg {
@@ -653,7 +655,10 @@ func listAt[T any](items []T, index int64) (T, bool) {
 
 func listSlice[T any](items []T, from, to int64) []T {
 	start, end := listSliceBounds(from, to, int64(len(items)))
-	return append([]T(nil), items[start:end]...)
+	if start == end {
+		return nil
+	}
+	return items[start:end:end]
 }
 
 func listAppend[T any](items []T, value T) []T {

@@ -33,7 +33,7 @@ func (itoa) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StringFromInt(data.Msg)) {
+			if !resOut.Send(ctx, messages.StringFromInt(data.Msg), data) {
 				return
 			}
 		}

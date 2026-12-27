@@ -361,8 +361,8 @@ func sanitize(s string) string {
 
 func formatPortLabel(s string) string {
 	// Simplify port label: "in:sig" -> "sig"
-	if idx := strings.LastIndex(s, ":"); idx != -1 {
-		return s[idx+1:]
+	if _, after, ok := strings.CutLast(s, ":"); ok {
+		return after
 	}
 	return s
 }

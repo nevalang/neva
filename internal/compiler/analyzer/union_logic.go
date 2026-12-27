@@ -204,7 +204,7 @@ func (a Analyzer) buildUnionActiveTagBindings(
 	for _, nodeName := range keysBySourceOrder(nodes, metaOfNode) {
 		node := nodes[nodeName]
 		// Only Union<T> nodes participate in tag/data validation.
-		if !a.isUnionNode(node) {
+		if !a.isUnionNode(node, scope) {
 			continue
 		}
 
@@ -381,8 +381,8 @@ func (a Analyzer) collectPortSendersInReceivers(
 // isUnionNode identifies the builtin Union<T> node used for wrapping tags/payloads.
 //
 //nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a Analyzer) isUnionNode(node src.Node) bool {
-	return node.EntityRef.Name == "Union" && (node.EntityRef.Pkg == "" || node.EntityRef.Pkg == "builtin")
+func (a Analyzer) isUnionNode(node src.Node, scope src.Scope) bool {
+	return isBuiltinComponentNode(node, "Union", scope)
 }
 
 // resolveUnionConstSender extracts a union literal from a sender.

@@ -15,7 +15,7 @@ pub type Pixel struct {
 
 // Image is an RGBA represented as bytes with one byte per color flow.
 //
-// Pixels are arranged in order such that (x, y) starts at pixels[y*width + x*4].
+// Pixels are arranged in order such that (x, y) starts at pixels[y*width*4 + x*4].
 pub type Image struct {
 	pixels bytes
 	width int

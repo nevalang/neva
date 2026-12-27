@@ -26,12 +26,22 @@ func TestDebugRuntimeValidation(t *testing.T) {
 
 	e2e.Run(t, []string{"new", "."})
 
-	// Ensure the debug validation flag doesn't interfere with running the program.
-	out, _ := e2e.Run(t, []string{"run", "--debug-runtime-validation", "src"})
+	// An unknown setting in NEVADEBUG must fail the build instead of silently skipping validation.
+	t.Setenv("NEVADEBUG", "unknown=1")
+	_, stderr := e2e.Run(t, []string{"run", "src"}, e2e.WithCode(1))
+	require.Contains(t, stderr, `NEVADEBUG: unknown setting "unknown"`)
+
+	// The CLI no longer accepts the old flag; the environment variable replaces it.
+	e2e.Run(t, []string{"run", "--debug-runtime-validation", "src"}, e2e.WithCode(1))
+
+	t.Setenv("NEVADEBUG", "validation=1")
+
+	// Ensure debug validation doesn't interfere with running the program.
+	out, _ := e2e.Run(t, []string{"run", "src"})
 	require.Equal(t, "Hello, World!\n", out)
 
 	// Build Go output with debug validation enabled so runtime sources are emitted.
-	e2e.Run(t, []string{"build", "--target=go", "--debug-runtime-validation", "--output=gen", "src"})
+	e2e.Run(t, []string{"build", "--target=go", "--output=gen", "src"})
 
 	// Verify the generated runtime includes the debug validation helper.
 	debugPath := filepath.Join("gen", "runtime", "debug_validation.go")

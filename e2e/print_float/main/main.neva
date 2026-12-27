@@ -3,7 +3,7 @@ import {
 	runtime
 }
 
-const x float = 42
+const x float = 42.0
 
 def Main(start any) (stop any) {
 	println fmt.Println<float>

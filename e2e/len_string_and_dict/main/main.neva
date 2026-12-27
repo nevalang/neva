@@ -1,0 +1,17 @@
+import {
+	fmt
+	runtime
+}
+
+def Main(start any) (stop any) {
+	println fmt.Println<int>
+	len Len
+	panic runtime.Panic
+	---
+	:start -> [
+		'héllo' -> len:data,
+	]
+	len:res -> println:data
+	println:res -> :stop
+	println:err -> panic
+}

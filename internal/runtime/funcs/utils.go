@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/nevalang/neva/internal/runtime"
 	"github.com/nevalang/neva/internal/runtime/messages"
@@ -102,6 +103,21 @@ func receive4(
 	waitGroup.Wait()
 
 	return firstMsg, secondMsg, thirdMsg, fourthMsg, firstOK && secondOK && thirdOK && fourthOK
+}
+
+// --- Timers ---
+
+// sleep waits for d and reports true, or returns false as soon as ctx is
+// cancelled, so a stopping program does not wait for a pending timer.
+func sleep(ctx context.Context, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	select {
+	case <-timer.C:
+		return true
+	case <-ctx.Done():
+		timer.Stop()
+		return false
+	}
 }
 
 // --- Message utils ---

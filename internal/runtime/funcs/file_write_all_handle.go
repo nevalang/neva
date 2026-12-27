@@ -8,9 +8,7 @@ import (
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
 
-type fileWriteAllHandle struct {
-	handles *runtime.FileHandles
-}
+type fileWriteAllHandle struct{}
 
 func (c fileWriteAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
 	fileIn, err := rio.In.Single("file")
@@ -34,13 +32,14 @@ func (c fileWriteAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx con
 	}
 
 	return func(ctx context.Context) {
+		handles := runtime.FileHandlesFromContext(ctx)
 		for {
 			fileMsg, dataMsg, received := receive2(ctx, fileIn, dataIn)
 			if !received {
 				return
 			}
 
-			if !c.handleFileMessage(ctx, fileMsg, dataMsg, resOut, errOut) {
+			if !c.handleFileMessage(ctx, handles, fileMsg, dataMsg, resOut, errOut) {
 				return
 			}
 		}
@@ -49,6 +48,7 @@ func (c fileWriteAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx con
 
 func (c fileWriteAllHandle) handleFileMessage(
 	ctx context.Context,
+	handles *runtime.FileHandles,
 	fileMsg runtime.OrderedMsg,
 	dataMsg runtime.OrderedMsg,
 	resOut runtime.SingleOutport,
@@ -59,7 +59,7 @@ func (c fileWriteAllHandle) handleFileMessage(
 		return errOut.Send(ctx, errFromErr(err))
 	}
 
-	file, err := c.handles.Get(handleID)
+	file, err := handles.Get(handleID)
 	if err != nil {
 		return errOut.Send(ctx, errFromErr(err))
 	}
