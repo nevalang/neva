@@ -70,7 +70,7 @@ func (d *Desugarer) desugarComponent(
 	if unusedOutports.len() != 0 {
 		unusedOutportsResult := d.handleUnusedOutports(unusedOutports, component.Meta)
 		desugaredNetwork = append(desugaredNetwork, unusedOutportsResult.virtualConnections...)
-		desugaredNodes[unusedOutportsResult.voidNodeName] = unusedOutportsResult.delNode
+		maps.Copy(desugaredNodes, unusedOutportsResult.delNodes)
 	}
 
 	return handleComponentResult{

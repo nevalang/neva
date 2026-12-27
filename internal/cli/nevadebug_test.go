@@ -18,13 +18,13 @@ func TestParseNevaDebug(t *testing.T) {
 		want    nevaDebug
 	}{
 		{name: "unset", value: "", want: nevaDebug{}},
-		{name: "enabled", value: "validation=1", want: nevaDebug{validation: true}},
-		{name: "disabled", value: "validation=0", want: nevaDebug{}},
-		{name: "later setting wins", value: "validation=1,validation=0", want: nevaDebug{}},
-		{name: "empty entries and spaces", value: " , validation=1 ,", want: nevaDebug{validation: true}},
-		{name: "unknown key", value: "unknown=1", wantErr: `NEVADEBUG: unknown setting "unknown" (known settings: validation)`},
-		{name: "missing value", value: "validation", wantErr: `NEVADEBUG: setting "validation" must have the form key=value`},
-		{name: "non-binary value", value: "validation=true", wantErr: `NEVADEBUG: setting "validation" must be 0 or 1, got "true"`},
+		{name: "enabled", value: "graph_wiring=1", want: nevaDebug{graphWiring: true}},
+		{name: "disabled", value: "graph_wiring=0", want: nevaDebug{}},
+		{name: "later setting wins", value: "graph_wiring=1,graph_wiring=0", want: nevaDebug{}},
+		{name: "empty entries and spaces", value: " , graph_wiring=1 ,", want: nevaDebug{graphWiring: true}},
+		{name: "unknown key", value: "unknown=1", wantErr: `NEVADEBUG: unknown setting "unknown" (known settings: graph_wiring)`},
+		{name: "missing value", value: "graph_wiring", wantErr: `NEVADEBUG: setting "graph_wiring" must have the form key=value`},
+		{name: "non-binary value", value: "graph_wiring=true", wantErr: `NEVADEBUG: setting "graph_wiring" must be 0 or 1, got "true"`},
 	}
 
 	for _, test := range tests {
