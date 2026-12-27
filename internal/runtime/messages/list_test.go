@@ -187,30 +187,217 @@ func TestListAt(t *testing.T) {
 	}
 }
 
-func TestListSlicePreservesRepresentationAndCopiesStorage(t *testing.T) {
+func TestListSlicePreservesRepresentationAndClampsCapacity(t *testing.T) {
+	t.Parallel()
+
+	t.Run("int", testListSliceInt)
+	t.Run("float", testListSliceFloat)
+	t.Run("bool", testListSliceBool)
+	t.Run("string", testListSliceString)
+	t.Run("untyped", testListSliceUntyped)
+	t.Run("bounds", testListSliceBounds)
+}
+
+func testListSliceInt(t *testing.T) {
 	t.Parallel()
 
 	values := []int64{1, 2, 3, 4, 5}
-	sliced := ListSlice(NewListIntMsg(values).List(), -3, 99)
+	sliced := ListSlice(NewListIntMsg(values).List(), 1, 3)
 	result, ok := ListAsInts(sliced.List())
 	if !ok {
 		t.Fatal("ListSlice() did not preserve typed integer storage")
 	}
-	if got, want := len(result), 3; got != want {
-		t.Fatalf("ListSlice length = %d, want %d", got, want)
-	}
-	if result[0] != 3 || result[2] != 5 {
-		t.Fatalf("ListSlice values = %v, want [3 4 5]", result)
+	if len(result) != 2 || cap(result) != 2 || result[0] != 2 || result[1] != 3 {
+		t.Fatalf("ListSlice int = %v (cap %d), want [2 3] (cap 2)", result, cap(result))
 	}
 
-	values[2] = 99
-	if result[0] != 3 {
-		t.Fatal("ListSlice result shares backing storage with source list")
+	// Even a raw Go append into the sliced view must allocate a new array
+	// rather than overwriting elements beyond end in the original backing array.
+	_ = append(result, 999)
+	if values[3] != 4 {
+		t.Fatalf("original backing array was mutated: values[3] = %d, want 4", values[3])
+	}
+}
+
+func testListSliceFloat(t *testing.T) {
+	t.Parallel()
+
+	values := []float64{1.5, 2.5, 3.5, 4.5}
+	sliced := ListSlice(NewListFloatMsg(values).List(), 1, 3)
+	result, ok := ListAsFloats(sliced.List())
+	if !ok {
+		t.Fatal("ListSlice() did not preserve typed float storage")
+	}
+	if len(result) != 2 || cap(result) != 2 || result[0] != 2.5 || result[1] != 3.5 {
+		t.Fatalf("ListSlice float = %v (cap %d), want [2.5 3.5] (cap 2)", result, cap(result))
+	}
+}
+
+func testListSliceBool(t *testing.T) {
+	t.Parallel()
+
+	values := []bool{true, false, true, false}
+	sliced := ListSlice(NewListBoolMsg(values).List(), 1, 3)
+	result, ok := ListAsBools(sliced.List())
+	if !ok {
+		t.Fatal("ListSlice() did not preserve typed bool storage")
+	}
+	if len(result) != 2 || cap(result) != 2 || result[0] || !result[1] {
+		t.Fatalf("ListSlice bool = %v (cap %d), want [false true] (cap 2)", result, cap(result))
+	}
+}
+
+func testListSliceString(t *testing.T) {
+	t.Parallel()
+
+	values := []string{"a", "b", "c", "d"}
+	sliced := ListSlice(NewListStringMsg(values).List(), 1, 3)
+	result, ok := ListAsStrings(sliced.List())
+	if !ok {
+		t.Fatal("ListSlice() did not preserve typed string storage")
+	}
+	if len(result) != 2 || cap(result) != 2 || result[0] != "b" || result[1] != "c" {
+		t.Fatalf("ListSlice string = %v (cap %d), want [b c] (cap 2)", result, cap(result))
+	}
+}
+
+func testListSliceUntyped(t *testing.T) {
+	t.Parallel()
+
+	values := []Msg{
+		NewStructMsg([]StructField{NewStructField("id", NewIntMsg(1))}),
+		NewStructMsg([]StructField{NewStructField("id", NewIntMsg(2))}),
+		NewStructMsg([]StructField{NewStructField("id", NewIntMsg(3))}),
+		NewStructMsg([]StructField{NewStructField("id", NewIntMsg(4))}),
+	}
+	sliced := ListSlice(NewUntypedListMsg(values).List(), 1, 3)
+	result, ok := ListAsUntyped(sliced.List())
+	if !ok {
+		t.Fatal("ListSlice() did not preserve untyped storage")
+	}
+	if len(result) != 2 || cap(result) != 2 {
+		t.Fatalf("ListSlice untyped len=%d cap=%d, want len=2 cap=2", len(result), cap(result))
+	}
+	if !Equal(result[0], values[1]) || !Equal(result[1], values[2]) {
+		t.Fatalf("ListSlice untyped values = %v, want [%v %v]", result, values[1], values[2])
+	}
+}
+
+func testListSliceBounds(t *testing.T) {
+	t.Parallel()
+
+	orig := NewListIntMsg([]int64{1, 2, 3, 4, 5}).List()
+	sliced := ListSlice(orig, -3, 99)
+	result, ok := ListAsInts(sliced.List())
+	if !ok || len(result) != 3 || cap(result) != 3 || result[0] != 3 || result[2] != 5 {
+		t.Fatalf("ListSlice(-3, 99) = %v (cap %d), want [3 4 5] (cap 3)", result, cap(result))
 	}
 
 	empty := ListSlice(NewListMsg([]Msg{NewIntMsg(1), NewIntMsg(2)}).List(), 2, 1)
 	if got := ListLen(empty.List()); got != 0 {
 		t.Fatalf("ListSlice reversed range length = %d, want 0", got)
+	}
+	emptyInts, ok := ListAsInts(ListSlice(orig, 2, 2).List())
+	if !ok || emptyInts != nil {
+		t.Fatalf("ListSlice(2, 2) = %#v (ok=%t), want nil typed slice", emptyInts, ok)
+	}
+}
+
+func TestListSliceImmutabilityWithAppendPrependConcat(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		orig      Msg
+		extra     Msg
+		extraList Msg
+		wantOrig  Msg
+		wantSlice Msg
+		name      string
+	}{
+		{
+			name:      "int",
+			orig:      NewListIntMsg([]int64{1, 2, 3, 4, 5}),
+			extra:     NewIntMsg(99),
+			extraList: NewListIntMsg([]int64{88, 77}),
+			wantOrig:  NewListIntMsg([]int64{1, 2, 3, 4, 5}),
+			wantSlice: NewListIntMsg([]int64{2, 3}),
+		},
+		{
+			name:      "float",
+			orig:      NewListFloatMsg([]float64{1.5, 2.5, 3.5, 4.5, 5.5}),
+			extra:     NewFloatMsg(99.5),
+			extraList: NewListFloatMsg([]float64{88.5, 77.5}),
+			wantOrig:  NewListFloatMsg([]float64{1.5, 2.5, 3.5, 4.5, 5.5}),
+			wantSlice: NewListFloatMsg([]float64{2.5, 3.5}),
+		},
+		{
+			name:      "bool",
+			orig:      NewListBoolMsg([]bool{true, false, true, false, true}),
+			extra:     NewBoolMsg(false),
+			extraList: NewListBoolMsg([]bool{true, true}),
+			wantOrig:  NewListBoolMsg([]bool{true, false, true, false, true}),
+			wantSlice: NewListBoolMsg([]bool{false, true}),
+		},
+		{
+			name:      "string",
+			orig:      NewListStringMsg([]string{"a", "b", "c", "d", "e"}),
+			extra:     NewStringMsg("z"),
+			extraList: NewListStringMsg([]string{"x", "y"}),
+			wantOrig:  NewListStringMsg([]string{"a", "b", "c", "d", "e"}),
+			wantSlice: NewListStringMsg([]string{"b", "c"}),
+		},
+		{
+			name: "untyped",
+			orig: NewUntypedListMsg([]Msg{
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(1))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(2))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(3))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(4))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(5))}),
+			}),
+			extra: NewStructMsg([]StructField{NewStructField("id", NewIntMsg(99))}),
+			extraList: NewUntypedListMsg([]Msg{
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(88))}),
+			}),
+			wantOrig: NewUntypedListMsg([]Msg{
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(1))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(2))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(3))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(4))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(5))}),
+			}),
+			wantSlice: NewUntypedListMsg([]Msg{
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(2))}),
+				NewStructMsg([]StructField{NewStructField("id", NewIntMsg(3))}),
+			}),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			sliced := ListSlice(tt.orig.List(), 1, 3)
+
+			// Operations on the sliced list must not mutate orig or sliced.
+			_ = ListAppend(sliced.List(), tt.extra)
+			_ = ListPrepend(sliced.List(), tt.extra)
+			_ = ListConcat(sliced.List(), tt.extraList.List())
+			_ = ListConcat(tt.extraList.List(), sliced.List())
+
+			// Operations on the original list must not mutate orig or sliced.
+			_ = ListAppend(tt.orig.List(), tt.extra)
+			_ = ListPrepend(tt.orig.List(), tt.extra)
+			_ = ListConcat(tt.orig.List(), tt.extraList.List())
+			_ = ListConcat(tt.extraList.List(), tt.orig.List())
+
+			if !Equal(tt.orig, tt.wantOrig) {
+				t.Fatalf("original list mutated: got %v, want %v", tt.orig, tt.wantOrig)
+			}
+			if !Equal(sliced, tt.wantSlice) {
+				t.Fatalf("sliced list mutated: got %v, want %v", sliced, tt.wantSlice)
+			}
+		})
 	}
 }
 
