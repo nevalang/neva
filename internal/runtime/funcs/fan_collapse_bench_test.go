@@ -1,3 +1,8 @@
+// Microbenchmarks comparing uncollapsed vs. collapsed fan_out, fan_in, and del
+// runtime topologies. Each Uncollapsed/Collapsed pair measures the per-message
+// cost saved by ir.CollapseTrivialNodes for a pattern that appears across
+// component boundaries in compiled Neva programs.
+
 package funcs
 
 import (
@@ -8,6 +13,8 @@ import (
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
 
+// startFuncGoroutine instantiates a runtime func and runs it in a goroutine
+// until ctx is canceled, returning a channel that closes when the func exits.
 func startFuncGoroutine(
 	b *testing.B,
 	ctx context.Context,
@@ -29,11 +36,13 @@ func startFuncGoroutine(
 	return done
 }
 
+// benchPortEnv holds the tracer and no-op interceptor shared by benchmark ports.
 type benchPortEnv struct {
 	tracer      *runtime.Tracer
 	interceptor runtime.Interceptor
 }
 
+// newBenchPortEnv constructs a benchPortEnv with default tracing and no-op interception.
 func newBenchPortEnv() benchPortEnv {
 	tracer := runtime.NewTracer()
 	interceptor, _, err := runtime.NewInterceptor("", "")
@@ -58,18 +67,18 @@ func BenchmarkFanOutChain_Uncollapsed(b *testing.B) {
 
 	done1 := startFuncGoroutine(b, ctx, fanOut{}, runtime.IO{
 		In: runtime.NewInports(map[string]runtime.Inport{
-			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, inCh, runtime.PortAddr{Path: "fo1/in", Port: "data"}, interceptor)),
+			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, inCh, runtime.PortAddr{Path: "fanout1/in", Port: "data"}, interceptor)),
 		}),
 		Out: runtime.NewOutports(map[string]runtime.Outport{
-			"data": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "fo1/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{out0, midCh})),
+			"data": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "fanout1/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{out0, midCh})),
 		}),
 	})
 	done2 := startFuncGoroutine(b, ctx, fanOut{}, runtime.IO{
 		In: runtime.NewInports(map[string]runtime.Inport{
-			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, midCh, runtime.PortAddr{Path: "fo2/in", Port: "data"}, interceptor)),
+			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, midCh, runtime.PortAddr{Path: "fanout2/in", Port: "data"}, interceptor)),
 		}),
 		Out: runtime.NewOutports(map[string]runtime.Outport{
-			"data": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "fo2/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{out1, out2})),
+			"data": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "fanout2/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{out1, out2})),
 		}),
 	})
 
@@ -107,10 +116,10 @@ func BenchmarkFanOutChain_Collapsed(b *testing.B) {
 
 	done := startFuncGoroutine(b, ctx, fanOut{}, runtime.IO{
 		In: runtime.NewInports(map[string]runtime.Inport{
-			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, inCh, runtime.PortAddr{Path: "fo1/in", Port: "data"}, interceptor)),
+			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, inCh, runtime.PortAddr{Path: "fanout1/in", Port: "data"}, interceptor)),
 		}),
 		Out: runtime.NewOutports(map[string]runtime.Outport{
-			"data": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "fo1/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{out0, out1, out2})),
+			"data": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "fanout1/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{out0, out1, out2})),
 		}),
 	})
 
@@ -229,12 +238,12 @@ func BenchmarkFanOutToDel_Uncollapsed(b *testing.B) {
 	outCh := make(chan runtime.OrderedMsg)
 	delCh := make(chan runtime.OrderedMsg)
 
-	doneFO := startFuncGoroutine(b, ctx, fanOut{}, runtime.IO{
+	doneFanOut := startFuncGoroutine(b, ctx, fanOut{}, runtime.IO{
 		In: runtime.NewInports(map[string]runtime.Inport{
-			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, inCh, runtime.PortAddr{Path: "fo/in", Port: "data"}, interceptor)),
+			"data": runtime.NewInport(nil, runtime.NewSingleInport(tracer, inCh, runtime.PortAddr{Path: "fanout/in", Port: "data"}, interceptor)),
 		}),
 		Out: runtime.NewOutports(map[string]runtime.Outport{
-			"data": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "fo/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{outCh, delCh})),
+			"data": runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, runtime.PortAddr{Path: "fanout/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{outCh, delCh})),
 		}),
 	})
 	doneDel := startFuncGoroutine(b, ctx, del{}, runtime.IO{
@@ -258,7 +267,7 @@ func BenchmarkFanOutToDel_Uncollapsed(b *testing.B) {
 	b.StopTimer()
 
 	cancel()
-	<-doneFO
+	<-doneFanOut
 	<-doneDel
 }
 
