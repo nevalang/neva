@@ -17,21 +17,21 @@ type knownViolationKey struct {
 func TestRuntimeFuncsInvariants(t *testing.T) {
 	t.Parallel()
 
-	violations, err := analyzeFuncsDir(".")
+	violations, err := analyzeRuntimePackages(".")
 	if err != nil {
-		t.Fatalf("analyze internal/runtime/funcs: %v", err)
+		t.Fatalf("analyze internal/runtime packages: %v", err)
 	}
 
 	known := map[knownViolationKey]string{
-		{file: "regexp_submatch.go", rule: ruleErrPortType}:               "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "scanln.go", rule: ruleNoBlockingWithoutCtx}:               "tracked in PR #1310 (fix/stdin-cancellation)",
-		{file: "http.go", rule: ruleNoBlockingWithoutCtx}:                 "tracked in fix/runtime-io-cancellation",
-		{file: "time_delay.go", rule: ruleNoBlockingWithoutCtx}:           "tracked in fix/runtime-io-cancellation",
-		{file: "time_sleep.go", rule: ruleNoBlockingWithoutCtx}:           "tracked in fix/runtime-io-cancellation",
-		{file: "file_read_all_handle.go", rule: ruleNoResAndErrSamePath}:  "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "file_write_all_handle.go", rule: ruleNoResAndErrSamePath}: "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "image_encode.go", rule: ruleNoResAndErrSamePath}:          "tracked in fix/image-encode",
-		{file: "image_new.go", rule: ruleNoResAndErrSamePath}:             "tracked in PR #1313 (fix/std-audit-bugs)",
+		{file: "funcs/regexp_submatch.go", rule: ruleErrPortType}:               "tracked in PR #1313 (fix/std-audit-bugs)",
+		{file: "funcs/scanln.go", rule: ruleNoBlockingWithoutCtx}:               "tracked in PR #1310 (fix/stdin-cancellation)",
+		{file: "funcs/file_read_all_handle.go", rule: ruleNoResAndErrSamePath}:  "tracked in PR #1313 (fix/std-audit-bugs)",
+		{file: "funcs/file_write_all_handle.go", rule: ruleNoResAndErrSamePath}: "tracked in PR #1313 (fix/std-audit-bugs)",
+		{file: "funcs/image_new.go", rule: ruleNoResAndErrSamePath}:             "tracked in PR #1313 (fix/std-audit-bugs)",
+		{file: "funcs/utils.go", rule: ruleNoFmtSprintHotPath}:                  "panic/termination trace formatting helpers only",
+		{file: "messages/string.go", rule: ruleNoFmtSprintHotPath}:              "pre-existing StringRegexpSubmatch conversion",
+		{file: "runtime/program.go", rule: ruleResliceWithoutClear}:             "Select zeroes elements individually before reslicing; _select runs on empty buf",
+		{file: "runtime/trace.go", rule: ruleNoFmtSprintHotPath}:                "tracked in PR #1324 (fix/tracer-memory)",
 	}
 
 	seenKnown := make(map[knownViolationKey]bool, len(known))
@@ -62,10 +62,15 @@ func TestRuntimeFuncsInvariants(t *testing.T) {
 
 func assertSnippetViolations(t *testing.T, src string, wantRules ...string) {
 	t.Helper()
+	assertSnippetViolationsInPkg(t, funcsPkgPath, src, wantRules...)
+}
 
-	violations, err := analyzeSnippet(src)
+func assertSnippetViolationsInPkg(t *testing.T, pkgPath, src string, wantRules ...string) {
+	t.Helper()
+
+	violations, err := analyzeSnippetInPkg(pkgPath, src)
 	if err != nil {
-		t.Fatalf("analyzeSnippet failed: %v", err)
+		t.Fatalf("analyzeSnippetInPkg(%s) failed: %v", pkgPath, err)
 	}
 
 	gotRules := make([]string, 0, len(violations))
@@ -327,6 +332,61 @@ func safeAccess(b messages.BytesMsg, l messages.ListMsg, d messages.DictMsg) {
 `
 		assertSnippetViolations(t, src)
 	})
+
+	t.Run("rejects mutations on Untyped Dict DictAs and in runtime package", func(t *testing.T) {
+		t.Parallel()
+		src := `package runtime
+
+import (
+	"slices"
+	"sort"
+
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func mutateInRuntime(msg messages.Msg, l messages.ListMsg, d messages.DictMsg) {
+	untypedList := l.Untyped()
+	untypedList[0] = msg
+
+	untypedDict := msg.Dict().Untyped()
+	untypedDict["k"] = msg
+
+	strDict, _ := messages.DictAsStrings(d)
+	delete(strDict, "k")
+
+	slices.Reverse(l.Ints())
+	sort.Float64s(l.Floats())
+	sort.Sort(sort.StringSlice(l.Strings()))
+}
+`
+		assertSnippetViolationsInPkg(
+			t,
+			runtimePkgPath,
+			src,
+			ruleImmutableMessages,
+			ruleImmutableMessages,
+			ruleImmutableMessages,
+			ruleImmutableMessages,
+			ruleImmutableMessages,
+			ruleImmutableMessages,
+		)
+	})
+
+	t.Run("allows mutations inside messages package itself", func(t *testing.T) {
+		t.Parallel()
+		src := `package messages
+
+type ListMsg interface {
+	Ints() []int64
+}
+
+func internalMutate(l ListMsg) {
+	raw := l.Ints()
+	raw[0] = 1
+}
+`
+		assertSnippetViolationsInPkg(t, messagesPkgPath, src)
+	})
 }
 
 func TestAnalyzerNoResAndErrSameBranch(t *testing.T) {
@@ -440,5 +500,227 @@ func goodSendCancelCleanup(ctx context.Context, resOut, errOut runtime.SingleOut
 }
 `
 		assertSnippetViolations(t, src)
+	})
+}
+
+func TestAnalyzerResliceWithoutClear(t *testing.T) {
+	t.Parallel()
+
+	t.Run("rejects reslicing pointer-containing slices without clear", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+type holder struct {
+	buf []*int
+}
+
+type withStr struct {
+	name string
+}
+
+func badReslices(
+	ptrs []*int,
+	strs []string,
+	ifaces []any,
+	maps []map[string]int,
+	nested [][]int,
+	chans []chan int,
+	structs []withStr,
+	h *holder,
+) {
+	ptrs = ptrs[:0]
+	_ = ptrs
+	sub := strs[:0]
+	_ = sub
+	ifaces = ifaces[0:0]
+	_ = ifaces
+	maps = maps[:0]
+	_ = maps
+	nested = nested[:0]
+	_ = nested
+	chans = chans[:0]
+	_ = chans
+	structs = structs[:0]
+	_ = structs
+	h.buf = h.buf[:0]
+}
+`
+		assertSnippetViolations(
+			t,
+			src,
+			ruleResliceWithoutClear,
+			ruleResliceWithoutClear,
+			ruleResliceWithoutClear,
+			ruleResliceWithoutClear,
+			ruleResliceWithoutClear,
+			ruleResliceWithoutClear,
+			ruleResliceWithoutClear,
+			ruleResliceWithoutClear,
+		)
+	})
+
+	t.Run("rejects reslice when slice is mutated after clear", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+func mutatedAfterClear(s []string) {
+	clear(s)
+	s = append(s, "x")
+	s = s[:0]
+	_ = s
+}
+
+func loopAfterClear(s []string) {
+	clear(s)
+	for range 1 {
+		s = append(s, "x")
+	}
+	s = s[:0]
+	_ = s
+}
+`
+		assertSnippetViolations(t, src, ruleResliceWithoutClear, ruleResliceWithoutClear)
+	})
+
+	t.Run("accepts cleared pointer slices and value-only slices", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+type holder struct {
+	buf []*int
+}
+
+type plain struct {
+	a int64
+	b [4]byte
+}
+
+func goodReslices(ptrs []*int, h *holder, ints []int64, bytes []byte, plains []plain, str string) {
+	clear(ptrs)
+	ptrs = ptrs[:0]
+	_ = ptrs
+
+	clear(h.buf)
+	h.buf = h.buf[:0]
+
+	ints = ints[:0]
+	_ = ints
+	bytes = bytes[:0]
+	_ = bytes
+	plains = plains[:0]
+	_ = plains
+	str = str[:0]
+	_ = str
+}
+`
+		assertSnippetViolations(t, src)
+	})
+}
+
+func TestAnalyzerNoFmtSprintHotPath(t *testing.T) {
+	t.Parallel()
+
+	t.Run("rejects fmt.Sprint* in hot-path functions", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import "fmt"
+
+func hotPath(n int) string {
+	a := fmt.Sprint(n)
+	b := fmt.Sprintf("%d", n)
+	c := fmt.Sprintln(n)
+	return a + b + c
+}
+`
+		assertSnippetViolations(
+			t,
+			src,
+			ruleNoFmtSprintHotPath,
+			ruleNoFmtSprintHotPath,
+			ruleNoFmtSprintHotPath,
+		)
+	})
+
+	t.Run("accepts String Error panic and error constructors", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+type customErr struct {
+	code int
+}
+
+func (c customErr) String() string {
+	return fmt.Sprintf("code=%d", c.code)
+}
+
+func (c customErr) Error() string {
+	return fmt.Sprint(c.code)
+}
+
+func errFromString(s string) messages.StructMsg {
+	return messages.NewStructMsg(nil)
+}
+
+func coldPaths(n int) (string, error) {
+	if n < 0 {
+		panic(fmt.Sprintf("negative: %d", n))
+	}
+	if n == 0 {
+		_ = errFromString(fmt.Sprintf("zero: %d", n))
+		return "", errors.New(fmt.Sprintf("zero: %d", n))
+	}
+	return strconv.Itoa(n), nil
+}
+`
+		assertSnippetViolations(t, src)
+	})
+}
+
+func TestAnalyzerNoReflect(t *testing.T) {
+	t.Parallel()
+
+	t.Run("rejects reflect import in funcs and messages", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import "reflect"
+
+func badReflect(v any) reflect.Type {
+	return reflect.TypeOf(v)
+}
+`
+		assertSnippetViolationsInPkg(t, funcsPkgPath, src, ruleNoReflect)
+
+		msgSrc := `package messages
+
+import "reflect"
+
+func badMsgReflect(v any) reflect.Type {
+	return reflect.TypeOf(v)
+}
+`
+		assertSnippetViolationsInPkg(t, messagesPkgPath, msgSrc, ruleNoReflect)
+	})
+
+	t.Run("allows reflect import in runtime package", func(t *testing.T) {
+		t.Parallel()
+		src := `package runtime
+
+import "reflect"
+
+func okRuntimeReflect(v any) reflect.Type {
+	return reflect.TypeOf(v)
+}
+`
+		assertSnippetViolationsInPkg(t, runtimePkgPath, src)
 	})
 }

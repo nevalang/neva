@@ -19,6 +19,9 @@ const (
 	ruleNoBlockingWithoutCtx = "no-blocking-without-ctx"
 	ruleImmutableMessages    = "immutable-messages"
 	ruleNoResAndErrSamePath  = "no-res-and-err-same-branch"
+	ruleResliceWithoutClear  = "reslice-without-clear"
+	ruleNoFmtSprintHotPath   = "no-fmt-sprint-hot-path"
+	ruleNoReflect            = "no-reflect"
 
 	messagesPkgPath = "github.com/nevalang/neva/internal/runtime/messages"
 	runtimePkgPath  = "github.com/nevalang/neva/internal/runtime"
@@ -58,9 +61,18 @@ func (l *localImporter) Import(path string) (*types.Package, error) {
 	return pkg, nil
 }
 
+type checkedPkg struct {
+	pkg   *types.Package
+	fset  *token.FileSet
+	info  *types.Info
+	files []*ast.File
+}
+
 type cachedDeps struct {
-	imp *localImporter
-	err error
+	imp      *localImporter
+	err      error
+	messages checkedPkg
+	runtime  checkedPkg
 }
 
 var (
@@ -68,34 +80,46 @@ var (
 	runtimeDeps     cachedDeps
 )
 
-// loadRuntimeImporter parses and type-checks internal/runtime/messages and
+// loadRuntimeDeps parses and type-checks internal/runtime/messages and
 // internal/runtime once per test binary and shares a single stdlib importer
 // cache so identical stdlib types (such as context.Context) have the same
 // *types.Package identity across packages and parallel test snippets.
-func loadRuntimeImporter() (types.Importer, error) {
+func loadRuntimeDeps() (*cachedDeps, error) {
 	runtimeDepsOnce.Do(func() {
 		imp := &localImporter{
 			fallback: importer.Default(),
 			pkgs:     make(map[string]*types.Package),
 		}
 
-		msgPkg, _, _, _, err := typeCheckDir("../messages", messagesPkgPath, imp)
+		msgPkg, msgFset, msgFiles, msgInfo, err := typeCheckDir("../messages", messagesPkgPath, imp)
 		if err != nil {
 			runtimeDeps.err = fmt.Errorf("type-check messages: %w", err)
 			return
 		}
 		imp.pkgs[messagesPkgPath] = msgPkg
+		runtimeDeps.messages = checkedPkg{
+			pkg:   msgPkg,
+			fset:  msgFset,
+			files: msgFiles,
+			info:  msgInfo,
+		}
 
-		rtPkg, _, _, _, err := typeCheckDir("..", runtimePkgPath, imp)
+		rtPkg, rtFset, rtFiles, rtInfo, err := typeCheckDir("..", runtimePkgPath, imp)
 		if err != nil {
 			runtimeDeps.err = fmt.Errorf("type-check runtime: %w", err)
 			return
 		}
 		imp.pkgs[runtimePkgPath] = rtPkg
+		runtimeDeps.runtime = checkedPkg{
+			pkg:   rtPkg,
+			fset:  rtFset,
+			files: rtFiles,
+			info:  rtInfo,
+		}
 		runtimeDeps.imp = imp
 	})
 
-	return runtimeDeps.imp, runtimeDeps.err
+	return &runtimeDeps, runtimeDeps.err
 }
 
 func typeCheckDir(
@@ -134,22 +158,32 @@ func typeCheckDir(
 	return pkg, fset, files, info, nil
 }
 
-func analyzeFuncsDir(dir string) ([]violation, error) {
-	imp, err := loadRuntimeImporter()
+func analyzeRuntimePackages(funcsDir string) ([]violation, error) {
+	deps, err := loadRuntimeDeps()
 	if err != nil {
 		return nil, err
 	}
 
-	_, fset, files, info, err := typeCheckDir(dir, funcsPkgPath, imp)
+	_, funcsFset, funcsFiles, funcsInfo, err := typeCheckDir(funcsDir, funcsPkgPath, deps.imp)
 	if err != nil {
 		return nil, err
 	}
 
-	return runAllRules(fset, files, info), nil
+	rtViolations := runRulesForPkg(runtimePkgPath, "runtime", deps.runtime.fset, deps.runtime.files, deps.runtime.info)
+	msgViolations := runRulesForPkg(messagesPkgPath, "messages", deps.messages.fset, deps.messages.files, deps.messages.info)
+	funcsViolations := runRulesForPkg(funcsPkgPath, "funcs", funcsFset, funcsFiles, funcsInfo)
+
+	all := make([]violation, 0, len(rtViolations)+len(msgViolations)+len(funcsViolations))
+	all = append(all, rtViolations...)
+	all = append(all, msgViolations...)
+	all = append(all, funcsViolations...)
+
+	sortViolations(all)
+	return all, nil
 }
 
-func analyzeSnippet(src string) ([]violation, error) {
-	imp, err := loadRuntimeImporter()
+func analyzeSnippetInPkg(pkgPath, src string) ([]violation, error) {
+	deps, err := loadRuntimeDeps()
 	if err != nil {
 		return nil, err
 	}
@@ -166,46 +200,76 @@ func analyzeSnippet(src string) ([]violation, error) {
 		Uses:       make(map[*ast.Ident]types.Object),
 		Selections: make(map[*ast.SelectorExpr]*types.Selection),
 	}
-	conf := types.Config{Importer: imp}
-	if _, err := conf.Check(funcsPkgPath, fset, []*ast.File{file}, info); err != nil {
+	conf := types.Config{Importer: deps.imp}
+	if _, err := conf.Check(pkgPath, fset, []*ast.File{file}, info); err != nil {
 		return nil, fmt.Errorf("type-check snippet: %w", err)
 	}
 
-	return runAllRules(fset, []*ast.File{file}, info), nil
+	return runRulesForPkg(pkgPath, "", fset, []*ast.File{file}, info), nil
 }
 
 type analyzerCtx struct {
 	fset       *token.FileSet
 	info       *types.Info
 	errPorts   map[types.Object]bool
+	pkgPath    string
+	pkgPrefix  string
 	violations []violation
 }
 
 func (a *analyzerCtx) report(pos token.Pos, rule, msg string) {
 	position := a.fset.Position(pos)
+	fileName := filepath.Base(position.Filename)
+	if a.pkgPrefix != "" {
+		fileName = a.pkgPrefix + "/" + fileName
+	}
 	a.violations = append(a.violations, violation{
-		file:    filepath.Base(position.Filename),
+		file:    fileName,
 		line:    position.Line,
 		rule:    rule,
 		message: msg,
 	})
 }
 
-func runAllRules(fset *token.FileSet, files []*ast.File, info *types.Info) []violation {
+func runRulesForPkg(
+	pkgPath string,
+	pkgPrefix string,
+	fset *token.FileSet,
+	files []*ast.File,
+	info *types.Info,
+) []violation {
 	ctx := &analyzerCtx{
-		fset:     fset,
-		info:     info,
-		errPorts: collectErrOutports(files, info),
+		fset:      fset,
+		info:      info,
+		pkgPath:   pkgPath,
+		pkgPrefix: pkgPrefix,
+	}
+	if pkgPath == funcsPkgPath {
+		ctx.errPorts = collectErrOutports(files, info)
 	}
 
 	for _, file := range files {
-		ctx.checkBlockingCalls(file)
-		ctx.checkErrPortTyping(file)
-		ctx.checkMessageImmutability(file)
-		ctx.checkResAndErrSameBranch(file)
+		if pkgPath == funcsPkgPath {
+			ctx.checkBlockingCalls(file)
+			ctx.checkErrPortTyping(file)
+			ctx.checkResAndErrSameBranch(file)
+		}
+		if pkgPath != messagesPkgPath {
+			ctx.checkMessageImmutability(file)
+		}
+		if pkgPath == funcsPkgPath || pkgPath == messagesPkgPath {
+			ctx.checkNoReflect(file)
+		}
+		ctx.checkResliceWithoutClear(file)
+		ctx.checkNoFmtSprintHotPath(file)
 	}
 
-	slices.SortFunc(ctx.violations, func(left, right violation) int {
+	sortViolations(ctx.violations)
+	return ctx.violations
+}
+
+func sortViolations(violations []violation) {
+	slices.SortFunc(violations, func(left, right violation) int {
 		if c := strings.Compare(left.file, right.file); c != 0 {
 			return c
 		}
@@ -214,8 +278,6 @@ func runAllRules(fset *token.FileSet, files []*ast.File, info *types.Info) []vio
 		}
 		return strings.Compare(left.rule, right.rule)
 	})
-
-	return ctx.violations
 }
 
 // collectErrOutports identifies objects that represent an "err" runtime outport,
@@ -576,6 +638,11 @@ func (a *analyzerCtx) isTaintedExpr(expr ast.Expr, tainted map[types.Object]bool
 	case *ast.ParenExpr:
 		return a.isTaintedExpr(typed.X, tainted)
 	case *ast.CallExpr:
+		if len(typed.Args) == 1 {
+			if tv, ok := a.info.Types[typed.Fun]; ok && tv.IsType() {
+				return a.isTaintedExpr(typed.Args[0], tainted)
+			}
+		}
 		return a.isMessagesContainerAccessorCall(typed)
 	default:
 		return false
@@ -654,6 +721,7 @@ var mutatingStdlibFuncs = map[string]map[string]bool{
 		"SortStableFunc": true,
 		"Reverse":        true,
 		"Replace":        true,
+		"Insert":         true,
 		"Delete":         true,
 		"DeleteFunc":     true,
 		"Compact":        true,
@@ -662,6 +730,8 @@ var mutatingStdlibFuncs = map[string]map[string]bool{
 	"sort": {
 		"Slice":       true,
 		"SliceStable": true,
+		"Sort":        true,
+		"Stable":      true,
 		"Ints":        true,
 		"Float64s":    true,
 		"Strings":     true,
