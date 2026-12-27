@@ -52,7 +52,7 @@ func (imageEncode) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Conte
 			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 			var sb bytes.Buffer // for encoded output.
 			if err := png.Encode(&sb, im); err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), imgMsg) {
 					return
 				}
 				continue
@@ -61,6 +61,7 @@ func (imageEncode) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Conte
 			if !resOut.Send(
 				ctx,
 				messages.NewBytesMsg(sb.Bytes()),
+				imgMsg,
 			) {
 				return
 			}

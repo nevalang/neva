@@ -35,54 +35,56 @@ func (streamProduct) Create(
 	return func(ctx context.Context) {
 		for {
 			var (
-				firstOk, secondOk bool
-				firstData         = []messages.Msg{}
-				secondData        = []messages.Msg{}
+				firstOk, secondOk       bool
+				firstOpen, firstClose   runtime.OrderedMsg
+				secondOpen, secondClose runtime.OrderedMsg
+				firstData               = []runtime.OrderedMsg{}
+				secondData              = []runtime.OrderedMsg{}
 			)
 
 			var group sync.WaitGroup
 
 			group.Go(func() {
-				firstOk = waitStreamOpen(ctx, firstIn)
+				firstOpen, firstOk = waitStreamOpen(ctx, firstIn)
 				if !firstOk {
 					return
 				}
 			readFirst:
 				for {
-					var firstMsg messages.Msg
-					firstOrdered, firstOK := firstIn.Receive(ctx)
-					firstMsg, firstOk = firstOrdered.Msg, firstOK
+					firstOrdered, ok := firstIn.Receive(ctx)
+					firstOk = ok
 					if !firstOk {
 						return
 					}
 
 					switch {
-					case messages.IsStreamData(firstMsg):
-						firstData = append(firstData, messages.StreamDataValue(firstMsg))
-					case messages.IsStreamClose(firstMsg):
+					case messages.IsStreamData(firstOrdered.Msg):
+						firstData = append(firstData, firstOrdered)
+					case messages.IsStreamClose(firstOrdered.Msg):
+						firstClose = firstOrdered
 						break readFirst
 					}
 				}
 			})
 
 			group.Go(func() {
-				secondOk = waitStreamOpen(ctx, secondIn)
+				secondOpen, secondOk = waitStreamOpen(ctx, secondIn)
 				if !secondOk {
 					return
 				}
 			readSecond:
 				for {
-					var secondMsg messages.Msg
-					secondOrdered, secondOK := secondIn.Receive(ctx)
-					secondMsg, secondOk = secondOrdered.Msg, secondOK
+					secondOrdered, ok := secondIn.Receive(ctx)
+					secondOk = ok
 					if !secondOk {
 						return
 					}
 
 					switch {
-					case messages.IsStreamData(secondMsg):
-						secondData = append(secondData, messages.StreamDataValue(secondMsg))
-					case messages.IsStreamClose(secondMsg):
+					case messages.IsStreamData(secondOrdered.Msg):
+						secondData = append(secondData, secondOrdered)
+					case messages.IsStreamClose(secondOrdered.Msg):
+						secondClose = secondOrdered
 						break readSecond
 					}
 				}
@@ -94,25 +96,28 @@ func (streamProduct) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), firstOpen, secondOpen) {
 				return
 			}
 
-			for _, firstMsg := range firstData {
-				for _, secondMsg := range secondData {
+			for _, firstOrdered := range firstData {
+				firstVal := messages.StreamDataValue(firstOrdered.Msg)
+				for _, secondOrdered := range secondData {
 					if !resOut.Send(
 						ctx,
 						messages.NewStreamDataMsg(messages.NewStructMsg([]messages.StructField{
-							messages.NewStructField("first", firstMsg),
-							messages.NewStructField("second", secondMsg),
+							messages.NewStructField("first", firstVal),
+							messages.NewStructField("second", messages.StreamDataValue(secondOrdered.Msg)),
 						})),
+						firstOrdered,
+						secondOrdered,
 					) {
 						return
 					}
 				}
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamCloseMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamCloseMsg(), firstClose, secondClose) {
 				return
 			}
 		}

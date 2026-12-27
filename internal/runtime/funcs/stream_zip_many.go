@@ -35,7 +35,9 @@ func (streamZipMany) Create(
 
 		for {
 			type streamState struct {
-				data []messages.Msg
+				openMsg  runtime.OrderedMsg
+				closeMsg runtime.OrderedMsg
+				data     []runtime.OrderedMsg
 			}
 
 			states := make([]streamState, streamsCount)
@@ -50,9 +52,10 @@ func (streamZipMany) Create(
 				go func() {
 					defer group.Done()
 
-					collected := make([]messages.Msg, 0)
+					collected := make([]runtime.OrderedMsg, 0)
 
-					if !waitStreamOpen(ctx, &dataInSlot{arr: dataIn, idx: idx}) {
+					openMsg, ok := waitStreamOpen(ctx, &dataInSlot{arr: dataIn, idx: idx})
+					if !ok {
 						aborted.Store(true)
 						return
 					}
@@ -66,9 +69,13 @@ func (streamZipMany) Create(
 
 						switch {
 						case messages.IsStreamData(msg.Msg):
-							collected = append(collected, messages.StreamDataValue(msg.Msg))
+							collected = append(collected, msg)
 						case messages.IsStreamClose(msg.Msg):
-							states[idx] = streamState{data: collected}
+							states[idx] = streamState{
+								openMsg:  openMsg,
+								closeMsg: msg,
+								data:     collected,
+							}
 							return
 						}
 					}
@@ -88,22 +95,32 @@ func (streamZipMany) Create(
 				}
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg()) {
+			openCauses := make([]runtime.OrderedMsg, streamsCount)
+			closeCauses := make([]runtime.OrderedMsg, streamsCount)
+			for streamIdx := range streamsCount {
+				openCauses[streamIdx] = states[streamIdx].openMsg
+				closeCauses[streamIdx] = states[streamIdx].closeMsg
+			}
+
+			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), openCauses...) {
 				return
 			}
 
+			dataCauses := make([]runtime.OrderedMsg, streamsCount)
 			for idx := range count {
 				zipped := make([]messages.Msg, streamsCount)
 				for streamIdx := range streamsCount {
-					zipped[streamIdx] = states[streamIdx].data[idx]
+					item := states[streamIdx].data[idx]
+					zipped[streamIdx] = messages.StreamDataValue(item.Msg)
+					dataCauses[streamIdx] = item
 				}
 
-				if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewListMsg(zipped))) {
+				if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewListMsg(zipped)), dataCauses...) {
 					return
 				}
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamCloseMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamCloseMsg(), closeCauses...) {
 				return
 			}
 		}

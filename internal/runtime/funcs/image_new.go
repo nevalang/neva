@@ -30,14 +30,15 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 
 	return func(ctx context.Context) {
 		for {
-			if !waitStreamOpen(ctx, pixelsIn) {
+			if _, ok := waitStreamOpen(ctx, pixelsIn); !ok {
 				return
 			}
 
 			pixels := make(map[pixelMsg]struct{})
 			var (
-				width  int64
-				height int64
+				width    int64
+				height   int64
+				closeMsg runtime.OrderedMsg
 			)
 
 		stream:
@@ -48,6 +49,7 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 				}
 
 				if messages.IsStreamClose(msg.Msg) {
+					closeMsg = msg
 					break stream
 				}
 				if !messages.IsStreamData(msg.Msg) {
@@ -57,7 +59,7 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 				var pix pixelMsg
 				pix.decode(messages.StreamDataValue(msg.Msg))
 				if pix.x < 0 || pix.y < 0 {
-					if !errOut.Send(ctx, errFromString("image.New: Pixel out of bounds")) {
+					if !errOut.Send(ctx, errFromString("image.New: Pixel out of bounds"), msg) {
 						return
 					}
 				}
@@ -79,7 +81,7 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 				messages.NewStructField("pixels", messages.NewBytesMsg(img.Pix)),
 				messages.NewStructField("width", messages.NewIntMsg(int64(img.Rect.Dx()))),
 				messages.NewStructField("height", messages.NewIntMsg(int64(img.Rect.Dy()))),
-			})) {
+			}), closeMsg) {
 				return
 			}
 		}

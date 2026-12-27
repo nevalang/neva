@@ -35,7 +35,7 @@ func (timeAfter) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context
 				return
 			}
 
-			if !sigOut.Send(ctx, emptyStruct()) {
+			if !sigOut.Send(ctx, emptyStruct(), durMsg) {
 				return
 			}
 		}
