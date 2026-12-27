@@ -31,7 +31,10 @@ func (p panicker) Create(
 			panic(err)
 		}
 
-		writeTerminationTrace("panic cause dataflow trace", panicMsg)
+		trace := runtime.FormatTerminationTrace("panic cause dataflow trace", panicMsg)
+		if _, err := fmt.Fprintln(os.Stderr, trace); err != nil {
+			panic(err)
+		}
 
 		runtime.Terminate(ctx, 1)
 	}, nil

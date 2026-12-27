@@ -83,8 +83,8 @@ func NewInport(
 type SingleInport struct {
 	interceptor Interceptor
 	ch          <-chan OrderedMsg
-	// slot is built once so trace hops can share it instead of copying per message.
-	slot *PortSlotAddr
+	// addr is built once so trace hops can share it instead of copying per message.
+	addr *PortSlotAddr
 }
 
 func NewSingleInport(
@@ -92,7 +92,7 @@ func NewSingleInport(
 	addr PortAddr,
 	interceptor Interceptor,
 ) *SingleInport {
-	return &SingleInport{slot: &PortSlotAddr{PortAddr: addr}, interceptor: interceptor, ch: ch}
+	return &SingleInport{addr: &PortSlotAddr{PortAddr: addr}, interceptor: interceptor, ch: ch}
 }
 
 // Receive returns the next incoming transport envelope with its runtime ordering metadata.
@@ -105,8 +105,8 @@ func (s SingleInport) Receive(ctx context.Context) (OrderedMsg, bool) {
 		ordered = v
 	}
 
-	recordReceived(s.slot, ordered)
-	ordered = s.interceptor.Received(ctx, *s.slot, ordered)
+	recordReceived(s.addr, ordered)
+	ordered = s.interceptor.Received(ctx, *s.addr, ordered)
 	return ordered, true
 }
 
@@ -128,9 +128,10 @@ type ArrayInport struct {
 	addr        PortAddr
 	interceptor Interceptor
 	chans       []<-chan OrderedMsg
-	// slots holds one address per slot, built once for trace hops to share.
-	slots []PortSlotAddr
-	buf   []SelectedMsg // Select functionality needs buffer to guarantee correct order.
+	// slotAddrs holds one address per slot, built once for trace hops to share.
+	// Kept parallel to chans so wait1..wait8 and _select scan packed channel values.
+	slotAddrs []PortSlotAddr
+	buf       []SelectedMsg // Select functionality needs buffer to guarantee correct order.
 	// waitCases holds one receive case per slot plus a trailing ctx.Done() case.
 	// It is built lazily for waits on more than eight slots.
 	waitCases []reflect.SelectCase
@@ -146,7 +147,7 @@ func NewArrayInport(
 		addr:        addr,
 		interceptor: interceptor,
 		chans:       chans,
-		slots:       newPortSlotAddrs(addr, len(chans)),
+		slotAddrs:   newPortSlotAddrs(addr, len(chans)),
 		buf:         make([]SelectedMsg, 0, len(chans)),
 	}
 }
@@ -168,8 +169,8 @@ func (a *ArrayInport) Receive(ctx context.Context, idx int) (OrderedMsg, bool) {
 		return OrderedMsg{}, false
 		//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	case v := <-a.chans[idx]: //nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		recordReceived(&a.slots[idx], v)
-		ordered := a.interceptor.Received(ctx, a.slots[idx], v)
+		recordReceived(&a.slotAddrs[idx], v)
+		ordered := a.interceptor.Received(ctx, a.slotAddrs[idx], v)
 		return ordered, true
 	}
 }
@@ -193,8 +194,8 @@ func (a *ArrayInport) ReceiveAll(ctx context.Context, f func(idx int, ordered Or
 			case <-ctx.Done():
 				resultChan <- false
 			case received := <-a.chans[idx]:
-				recordReceived(&a.slots[idx], received)
-				ordered := a.interceptor.Received(ctx, a.slots[idx], received)
+				recordReceived(&a.slotAddrs[idx], received)
+				ordered := a.interceptor.Received(ctx, a.slotAddrs[idx], received)
 				resultChan <- f(idx, ordered)
 			}
 		})
@@ -466,8 +467,8 @@ func wait8(ctx context.Context, chans []<-chan OrderedMsg) (int, OrderedMsg, boo
 
 // selected records the receipt of a slot message and wraps it with its slot index.
 func (a *ArrayInport) selected(ctx context.Context, slotIdx int, orderedMsg OrderedMsg) SelectedMsg {
-	recordReceived(&a.slots[slotIdx], orderedMsg)
-	orderedMsg = a.interceptor.Received(ctx, a.slots[slotIdx], orderedMsg)
+	recordReceived(&a.slotAddrs[slotIdx], orderedMsg)
+	orderedMsg = a.interceptor.Received(ctx, a.slotAddrs[slotIdx], orderedMsg)
 	return SelectedMsg{OrderedMsg: orderedMsg, SlotIdx: Uint8Index(slotIdx)}
 }
 
@@ -543,8 +544,8 @@ func NewOutport(
 type SingleOutport struct {
 	interceptor Interceptor
 	ch          chan<- OrderedMsg
-	// slot is built once so trace hops can share it instead of copying per message.
-	slot *PortSlotAddr
+	// addr is built once so trace hops can share it instead of copying per message.
+	addr *PortSlotAddr
 }
 
 func NewSingleOutport(
@@ -553,19 +554,19 @@ func NewSingleOutport(
 	outCh chan<- OrderedMsg,
 ) *SingleOutport {
 	return &SingleOutport{
-		slot:        &PortSlotAddr{PortAddr: addr},
+		addr:        &PortSlotAddr{PortAddr: addr},
 		interceptor: interceptor,
 		ch:          outCh,
 	}
 }
 
 func (s SingleOutport) Send(ctx context.Context, msg messages.Msg, causes ...OrderedMsg) bool {
-	ordered := newOrderedMsg(s.slot, msg, causes)
+	ordered := newOrderedMsg(s.addr, msg, causes)
 	select {
 	case <-ctx.Done():
 		return false
 	case s.ch <- ordered:
-		s.interceptor.Sent(ctx, *s.slot, ordered)
+		s.interceptor.Sent(ctx, *s.addr, ordered)
 		return true
 	}
 }
@@ -582,13 +583,13 @@ type PortSlotAddr struct {
 
 type ArrayOutport struct {
 	interceptor Interceptor
-	slots       []chan<- OrderedMsg
+	chans       []chan<- OrderedMsg
 	// slotAddrs holds one address per slot, built once for trace hops to share.
 	slotAddrs []PortSlotAddr
 }
 
-func NewArrayOutport(addr PortAddr, interceptor Interceptor, slots []chan<- OrderedMsg) *ArrayOutport {
-	return &ArrayOutport{interceptor: interceptor, slots: slots, slotAddrs: newPortSlotAddrs(addr, len(slots))}
+func NewArrayOutport(addr PortAddr, interceptor Interceptor, chans []chan<- OrderedMsg) *ArrayOutport {
+	return &ArrayOutport{interceptor: interceptor, chans: chans, slotAddrs: newPortSlotAddrs(addr, len(chans))}
 }
 
 func (a *ArrayOutport) Send(ctx context.Context, idx uint8, msg messages.Msg, causes ...OrderedMsg) bool {
@@ -596,7 +597,7 @@ func (a *ArrayOutport) Send(ctx context.Context, idx uint8, msg messages.Msg, ca
 	select {
 	case <-ctx.Done():
 		return false
-	case a.slots[idx] <- ordered:
+	case a.chans[idx] <- ordered:
 		a.interceptor.Sent(ctx, a.slotAddrs[idx], ordered)
 		return true
 	}
@@ -609,13 +610,13 @@ func (a *ArrayOutport) SendAll(ctx context.Context, msg messages.Msg, causes ...
 	var wg sync.WaitGroup
 	var canceled atomic.Bool
 
-	for idx := range a.slots {
+	for idx := range a.chans {
 		wg.Go(func() {
 			ordered := newOrderedMsg(&a.slotAddrs[idx], msg, causes)
 			select {
 			case <-ctx.Done():
 				canceled.Store(true)
-			case a.slots[idx] <- ordered:
+			case a.chans[idx] <- ordered:
 				a.interceptor.Sent(ctx, a.slotAddrs[idx], ordered)
 			}
 		})
@@ -647,7 +648,7 @@ func recordReceived(receiver *PortSlotAddr, ordered OrderedMsg) {
 }
 
 func (a *ArrayOutport) Len() int {
-	return len(a.slots)
+	return len(a.chans)
 }
 
 type PortAddr struct {
