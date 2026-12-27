@@ -13,9 +13,9 @@ const nevaDebugEnv = "NEVADEBUG"
 
 // nevaDebug is the parsed NEVADEBUG value. The zero value disables every switch.
 type nevaDebug struct {
-	// validation makes the Go backend emit runtime.DebugValidation, which checks
+	// graphWiring makes the Go backend emit runtime.DebugValidation, which checks
 	// that the generated program graph is fully connected before it runs.
-	validation bool
+	graphWiring bool
 }
 
 // nevaDebugFromEnv reads and parses NEVADEBUG for a command that compiles.
@@ -51,10 +51,10 @@ func parseNevaDebug(value string) (nevaDebug, error) {
 		}
 
 		switch key {
-		case "validation":
-			settings.validation = enabled
+		case "graph_wiring":
+			settings.graphWiring = enabled
 		default:
-			return nevaDebug{}, fmt.Errorf("%s: unknown setting %q (known settings: validation)", nevaDebugEnv, key)
+			return nevaDebug{}, fmt.Errorf("%s: unknown setting %q (known settings: graph_wiring)", nevaDebugEnv, key)
 		}
 	}
 

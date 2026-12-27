@@ -185,9 +185,9 @@ as a flag or a separate variable.
 
 | Setting | Effect |
 | --- | --- |
-| `validation=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It prints a `[DEBUG]` line to stdout for every channel that has a sender without a receiver or a receiver without a sender. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
+| `graph_wiring=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It prints a `[DEBUG]` line to stdout for every channel that has a sender without a receiver or a receiver without a sender. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
 
-For example: `NEVADEBUG=validation=1 neva run src`.
+For example: `NEVADEBUG=graph_wiring=1 neva run src`.
 
 The CLI also reads these environment variables:
 

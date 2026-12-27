@@ -141,7 +141,7 @@ func Run(t *testing.T, args []string, opts ...Option) (stdout, stderr string) {
 
 // defaultNevaDebug enables the generated program's graph-connectivity check, so
 // every e2e program also asserts that the compiler emitted a connected graph.
-const defaultNevaDebug = "NEVADEBUG=validation=1"
+const defaultNevaDebug = "NEVADEBUG=graph_wiring=1"
 
 // withDefaultNevaDebug adds defaultNevaDebug to env unless env already sets
 // NEVADEBUG; a test or developer value (even an empty one) is an override.

@@ -153,7 +153,7 @@ func buildBenchmarkPkg(tb testing.TB, repoRoot, nevaBin, pkgName string, extraAr
 	// benchmark is built from a cold cache.
 	buildProg.Env = append(os.Environ(), "HOME="+homeDir)
 	buildProg.Env = append(buildProg.Env, goCacheEnv(tb)...)
-	// Unlike e2e.Run, benchmarks never enable NEVADEBUG=validation=1: it emits a
+	// Unlike e2e.Run, benchmarks never enable NEVADEBUG=graph_wiring=1: it emits a
 	// graph-connectivity check into the program and so changes what is measured.
 	// An empty value also overrides one inherited from the developer's shell.
 	buildProg.Env = append(buildProg.Env, "NEVADEBUG=")

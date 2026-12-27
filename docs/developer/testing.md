@@ -48,7 +48,7 @@ Each `e2e/` package is an independent Neva module. Run focused e2e packages
 while iterating; use a broader e2e run when the change crosses module or
 standard-library boundaries.
 
-`e2e.Run` executes the CLI with `NEVADEBUG=validation=1`, so every e2e and
+`e2e.Run` executes the CLI with `NEVADEBUG=graph_wiring=1`, so every e2e and
 example program also checks that its generated graph is fully connected. A
 dangling channel prints a `[DEBUG]` line to stdout and fails tests that assert
 the output. A test that sets `NEVADEBUG` itself, for example with
