@@ -12,6 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// fieldTestBuild parses mainSrc against a minimal std/builtin stub containing
+// Field<T> and primitive types for analyzer unit tests.
 func fieldTestBuild(t *testing.T, mainSrc string) src.Build {
 	t.Helper()
 
@@ -69,6 +71,7 @@ pub def Field<T>(data struct {}) (res T)
 	}
 }
 
+// leafCompilerError unwraps empty wrapper frames to return the root diagnostic.
 func leafCompilerError(err *compiler.Error) *compiler.Error {
 	for err != nil && err.Message == "" && err.Unwrap() != nil {
 		err = err.Unwrap()
@@ -283,6 +286,34 @@ pub def Read(user User) (res string) {
 }
 `,
 			message: "node `field` uses `Field` without a field path",
+			note:    "`Field` needs `#bind(path)` with a `list<string>` constant naming the fields to read.",
+			help: []string{
+				"add `#bind(path)` to the node",
+				"use dot notation `-> .field ->` instead",
+			},
+		},
+		{
+			name: "missing bind directive on DI argument node",
+			source: `
+type User struct {
+	name string
+}
+
+interface IHandler(data User) (res string)
+
+def Wrap(data User) (res string) {
+	handler IHandler
+	---
+	:data -> handler -> :res
+}
+
+pub def Read(user User) (res string) {
+	wrap Wrap{Field<string>}
+	---
+	:user -> wrap -> :res
+}
+`,
+			message: "node `handler` uses `Field` without a field path",
 			note:    "`Field` needs `#bind(path)` with a `list<string>` constant naming the fields to read.",
 			help: []string{
 				"add `#bind(path)` to the node",

@@ -10,16 +10,15 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
+// fieldNodeInfo stores the static field path from `#bind` and the resolved
+// result type argument `T` for a validated builtin `Field<T>` node.
 type fieldNodeInfo struct {
 	path    []string
 	resType ts.Expr
 }
 
-type specialNodeBindings struct {
-	unionTags  map[string]unionActiveTagInfo
-	fieldNodes map[string]fieldNodeInfo
-}
-
+// constRefKey uniquely identifies a constant definition across modules and
+// packages so `#bind` path resolution can detect reference cycles.
 type constRefKey struct {
 	loc  core.Location
 	name string
@@ -32,60 +31,49 @@ func isBuiltinFieldNode(node *src.Node, loc core.Location) bool {
 		loc.Package == "builtin"
 }
 
-// buildFieldNodeBindings validates each builtin `Field<T>` node's `#bind(path)`
-// directive and records its static field path and resolved result type `T`.
-func (a Analyzer) buildFieldNodeBindings(
-	nodes map[string]src.Node,
-	nodesIfaces map[string]foundInterface,
+// analyzeFieldNode validates a builtin `Field<T>` node's `#bind(path)`
+// directive and returns its resolved field path and result type `T`.
+func (a Analyzer) analyzeFieldNode(
+	nodeName string,
+	node *src.Node,
+	resolvedNodeArgs []ts.Expr,
 	//nolint:gocritic // Analyzer passes scopes by value consistently.
 	scope src.Scope,
-) (map[string]fieldNodeInfo, *compiler.Error) {
-	infos := map[string]fieldNodeInfo{}
-
-	for _, nodeName := range keysBySourceOrder(nodes, metaOfNode) {
-		node := nodes[nodeName]
-		nodeIface, ok := nodesIfaces[nodeName]
-		if !ok || !isBuiltinFieldNode(&node, nodeIface.location) {
-			continue
-		}
-
-		bind, hasBind := node.Directives.Find(src.DirectiveKindBind)
-		if !hasBind {
-			return nil, &compiler.Error{
-				Message: fmt.Sprintf("node %#q uses `Field` without a field path", nodeName),
-				Note:    "`Field` needs `#bind(path)` with a `list<string>` constant naming the fields to read.",
-				Help: []string{
-					"add `#bind(path)` to the node",
-					"use dot notation `-> .field ->` instead",
-				},
-				Meta: &node.Meta,
-			}
-		}
-
-		path, err := a.resolveFieldPathConst(
-			bind.Bind.ConstRef,
-			bind.Bind.ConstRef,
-			scope,
-			&bind.Meta,
-			map[constRefKey]struct{}{},
-		)
-		if err != nil {
-			return nil, err
-		}
-
-		if len(node.TypeArgs) != 1 {
-			return nil, compiler.NewInternalError(
-				"builtin Field node %q has %d type arguments", nodeName, len(node.TypeArgs),
-			)
-		}
-
-		infos[nodeName] = fieldNodeInfo{
-			path:    path,
-			resType: node.TypeArgs[0],
+) (*fieldNodeInfo, *compiler.Error) {
+	bind, hasBind := node.Directives.Find(src.DirectiveKindBind)
+	if !hasBind {
+		return nil, &compiler.Error{
+			Message: fmt.Sprintf("node %#q uses `Field` without a field path", nodeName),
+			Note:    "`Field` needs `#bind(path)` with a `list<string>` constant naming the fields to read.",
+			Help: []string{
+				"add `#bind(path)` to the node",
+				"use dot notation `-> .field ->` instead",
+			},
+			Meta: &node.Meta,
 		}
 	}
 
-	return infos, nil
+	path, err := a.resolveFieldPathConst(
+		bind.Bind.ConstRef,
+		bind.Bind.ConstRef,
+		scope,
+		&bind.Meta,
+		map[constRefKey]struct{}{},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(resolvedNodeArgs) != 1 {
+		return nil, compiler.NewInternalError(
+			"builtin Field node %q has %d type arguments", nodeName, len(resolvedNodeArgs),
+		)
+	}
+
+	return &fieldNodeInfo{
+		path:    path,
+		resType: resolvedNodeArgs[0],
+	}, nil
 }
 
 // resolveFieldPathConst resolves a `#bind(path)` constant reference to a
@@ -192,6 +180,8 @@ func (a Analyzer) resolveFieldPathSegment(
 	return *value.Message.Str, nil
 }
 
+// invalidFieldPathConstError builds the error reported when a `#bind` constant
+// for `Field` does not resolve to a list of string field names.
 func invalidFieldPathConstError(origRef *core.EntityRef, meta *core.Meta) *compiler.Error {
 	return &compiler.Error{
 		Message: fmt.Sprintf("bound constant %#q for `Field` is not a list of strings", origRef.String()),
@@ -200,13 +190,23 @@ func invalidFieldPathConstError(origRef *core.EntityRef, meta *core.Meta) *compi
 	}
 }
 
-// isFieldDataReceiver reports whether portAddr targets a builtin `Field`'s `:data` inport.
-func isFieldDataReceiver(portAddr *src.PortAddr, fieldNodes map[string]fieldNodeInfo) bool {
+// fieldDataReceiverInfo returns the validated `Field<T>` metadata if portAddr
+// targets a builtin `Field` node's `:data` inport, or nil otherwise.
+func fieldDataReceiverInfo(
+	portAddr *src.PortAddr,
+	nodesIfaces map[string]foundInterface,
+) *fieldNodeInfo {
 	if portAddr == nil {
-		return false
+		return nil
 	}
-	_, ok := fieldNodes[portAddr.Node]
-	return ok && (portAddr.Port == "" || portAddr.Port == "data")
+	nodeIface, ok := nodesIfaces[portAddr.Node]
+	if !ok || nodeIface.fieldNode == nil {
+		return nil
+	}
+	if portAddr.Port != "" && portAddr.Port != "data" {
+		return nil
+	}
+	return nodeIface.fieldNode
 }
 
 // validateFieldDataReceiverPort checks that every sender into `Field:data` has
@@ -216,11 +216,10 @@ func (a Analyzer) validateFieldDataReceiverPort(
 	portAddr *src.PortAddr,
 	analyzedSenders []src.ConnectionSender,
 	resolvedSenderTypes []*ts.Expr,
-	fieldNodes map[string]fieldNodeInfo,
+	info *fieldNodeInfo,
 	//nolint:gocritic // Analyzer passes scopes by value consistently.
 	scope src.Scope,
 ) *compiler.Error {
-	info := fieldNodes[portAddr.Node]
 	fieldPath := strings.Join(info.path, ".")
 
 	for senderIndex, resolvedSenderType := range resolvedSenderTypes {

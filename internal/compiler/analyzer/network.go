@@ -42,16 +42,6 @@ func (a Analyzer) analyzeNetwork(
 		return nil, err
 	}
 
-	fieldNodes, err := a.buildFieldNodeBindings(nodes, nodesIfaces, scope)
-	if err != nil {
-		return nil, err
-	}
-
-	specialNodes := specialNodeBindings{
-		unionTags:  unionActiveTags,
-		fieldNodes: fieldNodes,
-	}
-
 	analyzedConnections, err := a.analyzeConnections(
 		net,
 		iface,
@@ -59,7 +49,7 @@ func (a Analyzer) analyzeNetwork(
 		nodesIfaces,
 		nodesUsage,
 		scope,
-		specialNodes,
+		unionActiveTags,
 	)
 	if err != nil {
 		return nil, err
@@ -88,7 +78,7 @@ func (a Analyzer) analyzeConnections(
 	nodesUsage map[string]netNodeUsage,
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	scope src.Scope,
-	specialNodes specialNodeBindings,
+	unionActiveTags map[string]unionActiveTagInfo,
 ) ([]src.Connection, *compiler.Error) {
 	analyzedConnections := make([]src.Connection, 0, len(net))
 
@@ -103,7 +93,7 @@ func (a Analyzer) analyzeConnections(
 			nodesUsage,
 			nil,
 			net,
-			specialNodes,
+			unionActiveTags,
 		)
 		if err != nil {
 			return nil, err
@@ -128,7 +118,7 @@ func (a Analyzer) analyzeConnection(
 	nodesUsage map[string]netNodeUsage,
 	prevChainLink []src.ConnectionSender,
 	net []src.Connection,
-	specialNodes specialNodeBindings,
+	unionActiveTags map[string]unionActiveTagInfo,
 ) (src.Connection, *compiler.Error) {
 	if sender, receiver, ok := arrayBypassPorts(conn); ok {
 		if err := a.analyzeArrayBypassConnection(
@@ -166,7 +156,7 @@ func (a Analyzer) analyzeConnection(
 		nodesUsage,
 		prevChainLink,
 		net,
-		specialNodes,
+		unionActiveTags,
 	)
 	if err != nil {
 		return src.Connection{}, err
@@ -204,7 +194,7 @@ func (a Analyzer) analyzeNormalConnection(
 	nodesUsage map[string]netNodeUsage,
 	prevChainLink []src.ConnectionSender,
 	net []src.Connection,
-	specialNodes specialNodeBindings,
+	unionActiveTags map[string]unionActiveTagInfo,
 ) (src.Connection, *compiler.Error) {
 	analyzedSenders, resolvedSenderTypes, err := a.analyzeSenders(
 		conn.Senders,
@@ -243,7 +233,7 @@ func (a Analyzer) analyzeNormalConnection(
 		resolvedSenderTypes,
 		analyzedSenders,
 		net,
-		specialNodes,
+		unionActiveTags,
 	)
 	if err != nil {
 		return src.Connection{}, err

@@ -21,7 +21,7 @@ func (a Analyzer) analyzeReceivers(
 	resolvedSenderTypes []*ts.Expr,
 	analyzedSenders []src.ConnectionSender,
 	net []src.Connection,
-	specialNodes specialNodeBindings,
+	unionTags map[string]unionActiveTagInfo,
 ) ([]src.ConnectionReceiver, *compiler.Error) {
 	analyzedReceivers := make([]src.ConnectionReceiver, 0, len(receiverSide))
 
@@ -37,7 +37,7 @@ func (a Analyzer) analyzeReceivers(
 			resolvedSenderTypes,
 			analyzedSenders,
 			net,
-			specialNodes,
+			unionTags,
 		)
 		if err != nil {
 			return nil, err
@@ -62,7 +62,7 @@ func (a Analyzer) analyzeReceiver(
 	resolvedSenderTypes []*ts.Expr,
 	analyzedSenders []src.ConnectionSender,
 	net []src.Connection,
-	specialNodes specialNodeBindings,
+	unionTags map[string]unionActiveTagInfo,
 ) (*src.ConnectionReceiver, *compiler.Error) {
 	switch {
 	case receiver.PortAddr != nil:
@@ -75,7 +75,7 @@ func (a Analyzer) analyzeReceiver(
 			nodesUsage,
 			resolvedSenderTypes,
 			analyzedSenders,
-			specialNodes,
+			unionTags,
 		)
 		if err != nil {
 			return nil, err
@@ -95,7 +95,7 @@ func (a Analyzer) analyzeReceiver(
 			resolvedSenderTypes,
 			analyzedSenders,
 			net,
-			specialNodes,
+			unionTags,
 		)
 		if err != nil {
 			return nil, err
@@ -124,7 +124,7 @@ func (a Analyzer) analyzePortAddrReceiver(
 	nodesUsage map[string]netNodeUsage,
 	resolvedSenderTypes []*ts.Expr,
 	analyzedSenders []src.ConnectionSender,
-	specialNodes specialNodeBindings,
+	unionTags map[string]unionActiveTagInfo,
 ) *compiler.Error {
 	resolvedPortAddr, typeExpr, isArrPort, err := a.getReceiverPortType(
 		portAddr,
@@ -176,12 +176,12 @@ func (a Analyzer) analyzePortAddrReceiver(
 	}
 
 	// Union:data is a special receiver: validate payload types against the active tag.
-	if isUnionDataReceiver(portAddr, specialNodes.unionTags) {
+	if isUnionDataReceiver(portAddr, unionTags) {
 		if err := a.validateUnionDataReceiverPort(
 			portAddr,
 			analyzedSenders,
 			resolvedSenderTypes,
-			specialNodes.unionTags,
+			unionTags,
 			scope,
 		); err != nil {
 			return err
@@ -189,12 +189,12 @@ func (a Analyzer) analyzePortAddrReceiver(
 	}
 
 	// Field:data is a special receiver: validate the bound field path and type against Field<T>.
-	if isFieldDataReceiver(&resolvedPortAddr, specialNodes.fieldNodes) {
+	if fieldInfo := fieldDataReceiverInfo(&resolvedPortAddr, nodesIfaces); fieldInfo != nil {
 		if err := a.validateFieldDataReceiverPort(
 			&portAddr,
 			analyzedSenders,
 			resolvedSenderTypes,
-			specialNodes.fieldNodes,
+			fieldInfo,
 			scope,
 		); err != nil {
 			return err
@@ -252,7 +252,7 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 	resolvedSenderTypes []*ts.Expr,
 	analyzedSenders []src.ConnectionSender,
 	net []src.Connection,
-	specialNodes specialNodeBindings,
+	unionTags map[string]unionActiveTagInfo,
 ) (src.Connection, *compiler.Error) {
 	// Chain head fan-in is intentionally disallowed to keep semantics simple.
 	if len(chainedConn.Senders) != 1 {
@@ -334,24 +334,24 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 
 	// Chain head is a receiver for the outer senders; recursive analysis treats it as sender,
 	// so we must validate Union:data and Field:data here to avoid skipping receiver-side checks.
-	if chainHeadSender.PortAddr != nil && isUnionDataReceiver(*chainHeadSender.PortAddr, specialNodes.unionTags) {
+	if chainHeadSender.PortAddr != nil && isUnionDataReceiver(*chainHeadSender.PortAddr, unionTags) {
 		if err := a.validateUnionDataReceiverPort(
 			*chainHeadSender.PortAddr,
 			analyzedSenders,
 			resolvedSenderTypes,
-			specialNodes.unionTags,
+			unionTags,
 			scope,
 		); err != nil {
 			return src.Connection{}, err
 		}
 	}
 
-	if isFieldDataReceiver(chainHeadSender.PortAddr, specialNodes.fieldNodes) {
+	if fieldInfo := fieldDataReceiverInfo(chainHeadSender.PortAddr, nodesIfaces); fieldInfo != nil {
 		if err := a.validateFieldDataReceiverPort(
 			chainHeadSender.PortAddr,
 			analyzedSenders,
 			resolvedSenderTypes,
-			specialNodes.fieldNodes,
+			fieldInfo,
 			scope,
 		); err != nil {
 			return src.Connection{}, err
@@ -367,7 +367,7 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 		nodesUsage,
 		analyzedSenders,
 		net,
-		specialNodes,
+		unionTags,
 	)
 	if err != nil {
 		return src.Connection{}, err
