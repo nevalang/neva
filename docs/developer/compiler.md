@@ -45,6 +45,10 @@ mini-language encoded in strings for later stages to parse again. When syntax
 changes, update the grammar and generated parser artifacts together and run the
 parser smoke tests.
 
+The `struct` keyword is also accepted as a node alias and as the node part of
+a port address. It remains a distinct lexer token; type expressions still
+require the `struct { ... }` grammar.
+
 Compiler directives follow the same boundary. `pkg/ast` owns the finite
 directive vocabulary and directive-specific argument nodes, while the parser
 rejects unknown names and malformed argument shapes. It preserves source order,

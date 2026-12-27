@@ -541,7 +541,7 @@ func (s *treeShapeListener) parseNodes(
 			deps = v
 		}
 
-		id := node.IDENTIFIER()
+		id := node.GetName()
 		var nodeName string
 		if id != nil {
 			nodeName = id.GetText()

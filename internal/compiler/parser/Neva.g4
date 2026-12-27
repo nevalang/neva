@@ -95,7 +95,8 @@ compNodesDef: compNodesDefBody NEWLINE+ DASH3;
 compNodesDefBody: ((compNodeDef | COMMENT) NEWLINE*)+;
 // Alias stays optional in grammar to support anonymous DI args in `{ ... }`.
 // Top-level component nodes are validated in analyzer and must have explicit aliases.
-compNodeDef: compilerDirectives? IDENTIFIER? nodeInst;
+// STRUCT remains a type keyword, but is also allowed as a node name.
+compNodeDef: compilerDirectives? name=(IDENTIFIER | STRUCT)? nodeInst;
 nodeInst: entityRef NEWLINE* typeArgs? NEWLINE* nodeDIArgs? errGuard?;
 errGuard: QUEST;
 nodeDIArgs: LBRACE NEWLINE* compNodesDefBody RBRACE;
@@ -124,7 +125,7 @@ lonelySinglePortAddr: portAddrNode;
 lonelyArrPortAddr: portAddrNode portAddrIdx;
 singlePortAddr: portAddrNode? COLON portAddrPort;
 arrPortAddr: portAddrNode? COLON portAddrPort portAddrIdx;
-portAddrNode: IDENTIFIER;
+portAddrNode: IDENTIFIER | STRUCT;
 portAddrPort: IDENTIFIER;
 portAddrIdx: LBRACK (INT | STAR) RBRACK;
 structSelectors: DOT IDENTIFIER (DOT IDENTIFIER)*;

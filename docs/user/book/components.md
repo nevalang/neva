@@ -77,6 +77,9 @@ def Main(start any) (stop any) {
 }
 ```
 
+`struct` is allowed as an explicit node name, for example `struct Struct<User>`,
+and in port addresses such as `struct:msg`.
+
 #### IO (Implicit) Nodes
 
 Normal components actually have implicit `in` and `out` nodes. Even in our `Main` example with a single connection `:start -> :stop`, the compiler interprets this as `in:start -> out:stop`. Interestingly, `in` only has outports (you can only send _from_ it) while `out` only has inports (you can only send _to_ it). The compiler automatically generates these in/out nodes with necessary ports based on the component's interface.
