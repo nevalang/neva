@@ -33,7 +33,7 @@ func (errorsNew) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, errFromString(dataMsg.Str())) {
+			if !resOut.Send(ctx, errFromString(dataMsg.Str()), dataMsg) {
 				return
 			}
 		}

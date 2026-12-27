@@ -30,7 +30,7 @@ func (p stringsToUpper) Create(io runtime.IO, _ messages.Msg) (func(ctx context.
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StringToUpper(data.Msg)) {
+			if !resOut.Send(ctx, messages.StringToUpper(data.Msg), data) {
 				return
 			}
 		}

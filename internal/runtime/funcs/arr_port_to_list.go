@@ -27,19 +27,22 @@ func (arrayPortToList) Create(
 	}
 
 	return func(ctx context.Context) {
-		l := portIn.Len()
+		portLen := portIn.Len()
 
 		for {
-			list := make([]messages.Msg, 0, l)
-			for idx := range l {
+			list := make([]messages.Msg, 0, portLen)
+			// Every slot contributes one item, so every slot message is a cause.
+			causes := make([]runtime.OrderedMsg, 0, portLen)
+			for idx := range portLen {
 				ordered, ok := portIn.Receive(ctx, idx)
 				if !ok {
 					return
 				}
 				list = append(list, ordered.Msg)
+				causes = append(causes, ordered)
 			}
 
-			if !listOut.Send(ctx, messages.NewListMsg(list)) {
+			if !listOut.Send(ctx, messages.NewListMsg(list), causes...) {
 				return
 			}
 		}

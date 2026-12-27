@@ -30,7 +30,7 @@ func (p stringsToLower) Create(io runtime.IO, _ messages.Msg) (func(ctx context.
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StringToLower(data.Msg)) {
+			if !resOut.Send(ctx, messages.StringToLower(data.Msg), data) {
 				return
 			}
 		}

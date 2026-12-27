@@ -42,14 +42,12 @@ func (p ternarySelector) Create(io runtime.IO, _ messages.Msg) (func(ctx context
 				return
 			}
 
-			var resMsg messages.Msg
+			selected := elseMsg
 			if dataMsg.Bool() {
-				resMsg = thenMsg
-			} else {
-				resMsg = elseMsg
+				selected = thenMsg
 			}
 
-			if !resOut.Send(ctx, resMsg) {
+			if !resOut.Send(ctx, selected.Msg, dataMsg, selected) {
 				return
 			}
 		}

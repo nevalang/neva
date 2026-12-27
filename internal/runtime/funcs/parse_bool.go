@@ -44,13 +44,13 @@ func (parseBool) Create(
 			parsed, parseErr := messages.BoolFromString(data.Msg)
 			if parseErr != nil {
 				parseErrMsg := strings.TrimPrefix(parseErr.Error(), "strconv.ParseBool: ")
-				if !errOut.Send(ctx, errFromString(parseErrMsg)) {
+				if !errOut.Send(ctx, errFromString(parseErrMsg), data) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, parsed) {
+			if !resOut.Send(ctx, parsed, data) {
 				return
 			}
 		}
