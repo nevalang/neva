@@ -130,6 +130,7 @@ func newRunCmd(
 					irgen,
 					native.NewBackend(
 						golang.NewBackend("", debug.validation),
+						"",
 					),
 				)
 
