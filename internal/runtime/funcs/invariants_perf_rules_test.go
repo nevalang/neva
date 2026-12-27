@@ -4,7 +4,6 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
-	"path/filepath"
 	"strings"
 )
 
@@ -297,10 +296,6 @@ func (a *analyzerCtx) isFmtSprintCall(call *ast.CallExpr) bool {
 // --- Rule C: no-reflect ---
 
 func (a *analyzerCtx) checkNoReflect(file *ast.File) {
-	fileName := filepath.Base(a.fset.Position(file.Package).Filename)
-	if fileName == "reflection.go" || fileName == "reflection_test.go" {
-		return
-	}
 	for _, imp := range file.Imports {
 		if strings.Trim(imp.Path.Value, `"`) == "reflect" {
 			a.report(

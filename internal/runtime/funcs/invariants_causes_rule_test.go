@@ -90,12 +90,12 @@ func (a *analyzerCtx) checkMissingCausesInFunc(
 		bodyHasDirectReceive(body, a.info) ||
 		bodyCallsAny(body, a.info, a.funcReceivesInput)
 
-	returnedLits := collectReturnedFuncLits(body)
+	returnedLiterals := collectReturnedFuncLiterals(body)
 
 	ast.Inspect(body, func(node ast.Node) bool {
 		if lit, isFuncLit := node.(*ast.FuncLit); isFuncLit {
 			nestedParentHasInput := hasInput
-			if returnedLits[lit] {
+			if returnedLiterals[lit] {
 				nestedParentHasInput = false
 			}
 			a.checkMissingCausesInFunc(lit.Type, lit.Body, nestedParentHasInput)
@@ -156,7 +156,7 @@ func (a *analyzerCtx) isMissingCausesSendCall(call *ast.CallExpr) (string, bool)
 	return sel.Sel.Name, true
 }
 
-func collectReturnedFuncLits(body *ast.BlockStmt) map[*ast.FuncLit]bool {
+func collectReturnedFuncLiterals(body *ast.BlockStmt) map[*ast.FuncLit]bool {
 	returned := make(map[*ast.FuncLit]bool)
 	ast.Inspect(body, func(node ast.Node) bool {
 		if _, isFuncLit := node.(*ast.FuncLit); isFuncLit {
@@ -177,14 +177,14 @@ func collectReturnedFuncLits(body *ast.BlockStmt) map[*ast.FuncLit]bool {
 }
 
 func bodyHasDirectReceive(body *ast.BlockStmt, info *types.Info) bool {
-	returnedLits := collectReturnedFuncLits(body)
+	returnedLiterals := collectReturnedFuncLiterals(body)
 	found := false
 
 	ast.Inspect(body, func(node ast.Node) bool {
 		if found {
 			return false
 		}
-		if lit, isFuncLit := node.(*ast.FuncLit); isFuncLit && returnedLits[lit] {
+		if lit, isFuncLit := node.(*ast.FuncLit); isFuncLit && returnedLiterals[lit] {
 			return false
 		}
 		call, ok := node.(*ast.CallExpr)
@@ -205,14 +205,14 @@ func bodyCallsAny(body *ast.BlockStmt, info *types.Info, targets map[*types.Func
 	if len(targets) == 0 {
 		return false
 	}
-	returnedLits := collectReturnedFuncLits(body)
+	returnedLiterals := collectReturnedFuncLiterals(body)
 	found := false
 
 	ast.Inspect(body, func(node ast.Node) bool {
 		if found {
 			return false
 		}
-		if lit, isFuncLit := node.(*ast.FuncLit); isFuncLit && returnedLits[lit] {
+		if lit, isFuncLit := node.(*ast.FuncLit); isFuncLit && returnedLiterals[lit] {
 			return false
 		}
 		call, ok := node.(*ast.CallExpr)
