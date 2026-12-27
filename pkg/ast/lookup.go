@@ -25,17 +25,23 @@ const (
 // Candidate is a name that was visible at the failed lookup.
 // The analyzer uses candidates to suggest similar names.
 type Candidate struct {
+	// Name is the candidate's identifier or import alias.
 	Name string
+	// Kind is the candidate's entity kind; empty for import alias candidates.
 	Kind EntityKind
 }
 
 // LookupError is a typed failure of scope lookup. It carries data only: the
 // analyzer, which knows the context, writes the user-facing text.
 type LookupError struct {
+	// imports holds the file's imports, used to collect alias candidates for LookupUnknownImport.
 	imports map[string]Import
-	pkg     Package
-	curPkg  Package
+	// pkg is the target package (or std/builtin for local lookups) searched for entity candidates.
+	pkg Package
+	// curPkg is the caller's package, included alongside std/builtin for local lookup candidates.
+	curPkg Package
 
+	// Kind classifies why the scope lookup failed.
 	Kind LookupErrorKind
 	// Name is the entity name, or the package alias for LookupUnknownImport.
 	Name string
@@ -44,8 +50,11 @@ type LookupError struct {
 	// Found is the kind of the entity that exists, for LookupWrongKind and LookupNotPublic.
 	Found EntityKind
 
-	candidates     []Candidate
-	pkgOnlyPublic  bool
+	// candidates caches the sorted candidate list populated lazily by Candidates.
+	candidates []Candidate
+	// pkgOnlyPublic restricts candidates collected from pkg to exported entities.
+	pkgOnlyPublic bool
+	// candidatesDone records whether lazy candidate collection has already run.
 	candidatesDone bool
 }
 
