@@ -4,19 +4,40 @@ on:
     branches:
       - main
   pull_request:
-    paths-ignore:
-      - '**.md'
-      - '.codex/**'
-      - '.vscode/**'
-      - 'assets/**'
 
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: decide whether code checks are needed
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # Pushes to main always run code checks; pull requests skip them on
+        # docs-only changes (see scripts/ci/needs-code.sh).
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" | tee changed.txt
+          echo "code=$(bash scripts/ci/needs-code.sh < changed.txt)" >> "$GITHUB_OUTPUT"
+
   neva_fmt_check:
     name: neva-fmt-check
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -29,6 +50,8 @@ jobs:
 
   gofix_check:
     name: gofix-check
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -43,6 +66,8 @@ jobs:
 
   golangci:
     name: golangci
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -66,6 +91,8 @@ jobs:
 
   govulncheck:
     name: govulncheck
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
