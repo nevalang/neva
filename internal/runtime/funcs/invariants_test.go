@@ -32,6 +32,32 @@ func TestRuntimeFuncsInvariants(t *testing.T) {
 		{file: "messages/string.go", rule: ruleNoFmtSprintHotPath}:              "pre-existing StringRegexpSubmatch conversion",
 		{file: "runtime/program.go", rule: ruleResliceWithoutClear}:             "Select zeroes elements individually before reslicing; _select runs on empty buf",
 		{file: "runtime/trace.go", rule: ruleNoFmtSprintHotPath}:                "tracked in PR #1324 (fix/tracer-memory)",
+		// Pre-existing missing-causes violations on main; tracked for follow-up cleanup.
+		{file: "funcs/args.go", rule: ruleMissingCauses}:                  "trigger-only OS func (sigIn -> os.Args); causes not yet wired",
+		{file: "funcs/arr_port_to_stream.go", rule: ruleMissingCauses}:    "stream framing without causes; follow-up to PR #1315",
+		{file: "funcs/cond.go", rule: ruleMissingCauses}:                  "dataMsg typed as messages.Msg and ifMsg omitted as cause",
+		{file: "funcs/dotenv_load.go", rule: ruleMissingCauses}:           "I/O func; causes not yet wired",
+		{file: "funcs/file_close.go", rule: ruleMissingCauses}:            "I/O func; causes not yet wired",
+		{file: "funcs/file_create.go", rule: ruleMissingCauses}:           "I/O func; causes not yet wired",
+		{file: "funcs/file_open.go", rule: ruleMissingCauses}:             "I/O func; causes not yet wired",
+		{file: "funcs/file_read_all.go", rule: ruleMissingCauses}:         "I/O func; causes not yet wired",
+		{file: "funcs/file_read_all_handle.go", rule: ruleMissingCauses}:  "I/O func; causes not yet wired",
+		{file: "funcs/file_stdio.go", rule: ruleMissingCauses}:            "trigger-only stdio handle func (sigIn -> handle); causes not yet wired",
+		{file: "funcs/file_write_all_handle.go", rule: ruleMissingCauses}: "I/O func; causes not yet wired",
+		{file: "funcs/http.go", rule: ruleMissingCauses}:                  "I/O func; causes not yet wired",
+		{file: "funcs/image_encode.go", rule: ruleMissingCauses}:          "image I/O func; causes not yet wired",
+		{file: "funcs/image_new.go", rule: ruleMissingCauses}:             "image constructor func; causes not yet wired",
+		{file: "funcs/os_environ.go", rule: ruleMissingCauses}:            "trigger-only OS func (sigIn -> os.Environ); causes not yet wired",
+		{file: "funcs/print.go", rule: ruleMissingCauses}:                 "errOut.Send omits received data cause",
+		{file: "funcs/println.go", rule: ruleMissingCauses}:               "errOut.Send omits received dataMsg cause",
+		{file: "funcs/scanln.go", rule: ruleMissingCauses}:                "I/O func (sigIn -> stdin); causes not yet wired",
+		{file: "funcs/stream_product.go", rule: ruleMissingCauses}:        "stream product without causes; follow-up to PR #1315",
+		{file: "funcs/stream_zip.go", rule: ruleMissingCauses}:            "stream zip without causes; follow-up to PR #1315",
+		{file: "funcs/stream_zip_many.go", rule: ruleMissingCauses}:       "stream zip_many without causes; follow-up to PR #1315",
+		{file: "funcs/time_sleep.go", rule: ruleMissingCauses}:            "timer func; sigOut.Send omits received dur cause",
+		{file: "funcs/utils_os.go", rule: ruleMissingCauses}:              "OS helper loops; causes not yet wired",
+		{file: "funcs/wait_group.go", rule: ruleMissingCauses}:            "sync func; sigOut.Send omits received causes",
+		{file: "funcs/write_all.go", rule: ruleMissingCauses}:             "I/O func; causes not yet wired",
 	}
 
 	seenKnown := make(map[knownViolationKey]bool, len(known))
@@ -439,16 +465,16 @@ func errFromErr(err error) messages.StructMsg {
 
 func badMissingContinue(ctx context.Context, in runtime.SingleInport, resOut, errOut runtime.SingleOutport) {
 	for {
-		_, ok := in.Receive(ctx)
+		msg, ok := in.Receive(ctx)
 		if !ok {
 			return
 		}
 		if err := errors.New("fail"); err != nil {
-			if !errOut.Send(ctx, errFromErr(err)) {
+			if !errOut.Send(ctx, errFromErr(err), msg) {
 				return
 			}
 		}
-		if !resOut.Send(ctx, messages.NewIntMsg(1)) {
+		if !resOut.Send(ctx, messages.NewIntMsg(1), msg) {
 			return
 		}
 	}
@@ -475,17 +501,17 @@ func errFromErr(err error) messages.StructMsg {
 
 func goodExclusive(ctx context.Context, in runtime.SingleInport, resOut, errOut runtime.SingleOutport) {
 	for {
-		_, ok := in.Receive(ctx)
+		msg, ok := in.Receive(ctx)
 		if !ok {
 			return
 		}
 		if err := errors.New("fail"); err != nil {
-			if !errOut.Send(ctx, errFromErr(err)) {
+			if !errOut.Send(ctx, errFromErr(err), msg) {
 				return
 			}
 			continue
 		}
-		if !resOut.Send(ctx, messages.NewIntMsg(1)) {
+		if !resOut.Send(ctx, messages.NewIntMsg(1), msg) {
 			return
 		}
 	}
@@ -722,5 +748,169 @@ func okRuntimeReflect(v any) reflect.Type {
 }
 `
 		assertSnippetViolationsInPkg(t, runtimePkgPath, src)
+	})
+}
+
+func TestAnalyzerMissingCauses(t *testing.T) {
+	t.Parallel()
+
+	t.Run("rejects Send with 0 causes after Receive", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"context"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func badReceiveSend(ctx context.Context, in runtime.SingleInport, out runtime.SingleOutport) {
+	for {
+		msg, ok := in.Receive(ctx)
+		if !ok {
+			return
+		}
+		if !out.Send(ctx, messages.NewIntMsg(msg.Int()+1)) {
+			return
+		}
+	}
+}
+`
+		assertSnippetViolations(t, src, ruleMissingCauses)
+	})
+
+	t.Run("rejects Select Send and ArrayOutport Send and SendAll with 0 causes", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"context"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func badSelectAndArraySend(ctx context.Context, in *runtime.ArrayInport, out *runtime.ArrayOutport) {
+	selected, ok := in.Select(ctx)
+	if !ok {
+		return
+	}
+	out.Send(ctx, 0, selected.OrderedMsg.Msg)
+	out.SendAll(ctx, messages.NewIntMsg(1))
+}
+
+func badReceiveAllSend(ctx context.Context, in *runtime.ArrayInport, out runtime.SingleOutport) {
+	var last messages.Msg
+	if !in.ReceiveAll(ctx, func(_ int, ordered runtime.OrderedMsg) bool {
+		last = ordered.Msg
+		return true
+	}) {
+		return
+	}
+	out.Send(ctx, last)
+}
+`
+		assertSnippetViolations(
+			t,
+			src,
+			ruleMissingCauses,
+			ruleMissingCauses,
+			ruleMissingCauses,
+		)
+	})
+
+	t.Run("rejects Send with 0 causes when input arrives via helper or OrderedMsg param", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"context"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func readHelper(ctx context.Context, in runtime.SingleInport) (messages.Msg, bool) {
+	msg, ok := in.Receive(ctx)
+	return msg.Msg, ok
+}
+
+func badViaHelper(ctx context.Context, in runtime.SingleInport, out runtime.SingleOutport) {
+	msg, ok := readHelper(ctx, in)
+	if !ok {
+		return
+	}
+	out.Send(ctx, msg)
+}
+
+func badOrderedParam(ctx context.Context, msg runtime.OrderedMsg, out runtime.SingleOutport) {
+	out.Send(ctx, msg.Msg)
+}
+`
+		assertSnippetViolations(t, src, ruleMissingCauses, ruleMissingCauses)
+	})
+
+	t.Run("accepts explicit causes forwarded OrderedMsg and pure source funcs", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"context"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func goodSingleCause(ctx context.Context, in runtime.SingleInport, out runtime.SingleOutport) {
+	msg, ok := in.Receive(ctx)
+	if !ok {
+		return
+	}
+	out.Send(ctx, messages.NewIntMsg(msg.Int()+1), msg)
+}
+
+func goodMultiCauseAndSendAll(
+	ctx context.Context,
+	leftIn, rightIn runtime.SingleInport,
+	arrOut *runtime.ArrayOutport,
+) {
+	leftMsg, ok := leftIn.Receive(ctx)
+	if !ok {
+		return
+	}
+	rightMsg, ok := rightIn.Receive(ctx)
+	if !ok {
+		return
+	}
+	arrOut.Send(ctx, 0, messages.NewIntMsg(1), leftMsg, rightMsg)
+	arrOut.SendAll(ctx, messages.NewIntMsg(2), leftMsg, rightMsg)
+}
+
+func goodVariadicCauses(ctx context.Context, in *runtime.ArrayInport, out runtime.SingleOutport) {
+	var causes []runtime.OrderedMsg
+	if !in.ReceiveAll(ctx, func(_ int, ordered runtime.OrderedMsg) bool {
+		causes = append(causes, ordered)
+		return true
+	}) {
+		return
+	}
+	out.Send(ctx, messages.NewIntMsg(1), causes...)
+}
+
+func goodForwardedOrderedMsg(ctx context.Context, in runtime.SingleInport, out runtime.SingleOutport, arrOut *runtime.ArrayOutport) {
+	msg, ok := in.Receive(ctx)
+	if !ok {
+		return
+	}
+	out.Send(ctx, msg)
+	arrOut.SendAll(ctx, msg)
+}
+
+func goodPureSource(ctx context.Context, out runtime.SingleOutport) {
+	out.Send(ctx, messages.NewIntMsg(42))
+}
+`
+		assertSnippetViolations(t, src)
 	})
 }
