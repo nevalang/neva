@@ -10,7 +10,7 @@ jobs:
 
   installer_tests:
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.installer == 'true'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
@@ -19,7 +19,7 @@ jobs:
 
   unit_tests:
     needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
@@ -36,34 +36,45 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      code: ${{ steps.filter.outputs.code }}
+      go: ${{ steps.filter.outputs.go }}
       e2e: ${{ steps.filter.outputs.e2e }}
+      installer: ${{ steps.filter.outputs.installer }}
     steps:
     - uses: actions/checkout@v5
       with:
         fetch-depth: 0
+    - name: test CI path filters
+      run: bash scripts/ci/filters_test.sh
     - name: decide which test suites are needed
       id: filter
       env:
         EVENT: ${{ github.event_name }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      # Pushes to main always run all suites; pull requests skip code checks on
-      # docs-only changes (scripts/ci/needs-code.sh) and skip e2e when every
-      # change is covered by other jobs (scripts/ci/needs-e2e.sh).
+      # Pushes to main always run all suites; pull requests run only the suites
+      # affected by the changed paths (see scripts/ci/needs-*.sh).
       run: |
         if [ "$EVENT" != "pull_request" ]; then
-          echo "code=true" >> "$GITHUB_OUTPUT"
+          echo "go=true" >> "$GITHUB_OUTPUT"
           echo "e2e=true" >> "$GITHUB_OUTPUT"
+          echo "installer=true" >> "$GITHUB_OUTPUT"
           exit 0
         fi
-        git diff --name-only "$BASE_SHA...$HEAD_SHA" | tee changed.txt
-        echo "code=$(bash scripts/ci/needs-code.sh < changed.txt)" >> "$GITHUB_OUTPUT"
+        git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" | tee changed.txt
+        echo "go=$(bash scripts/ci/needs-go.sh < changed.txt)" >> "$GITHUB_OUTPUT"
         echo "e2e=$(bash scripts/ci/needs-e2e.sh < changed.txt)" >> "$GITHUB_OUTPUT"
+        echo "installer=$(bash scripts/ci/needs-installer.sh < changed.txt)" >> "$GITHUB_OUTPUT"
 
   e2e_tests:
     needs: [unit_tests, changes]
-    if: needs.changes.outputs.e2e == 'true'
+    # Explicit status check is required because unit_tests may be skipped on
+    # e2e/examples/benchmarks-only .neva PRs; without always(), GitHub Actions
+    # would implicitly skip e2e_tests whenever unit_tests is skipped.
+    if: >-
+      always() && !cancelled() &&
+      needs.changes.result == 'success' &&
+      needs.changes.outputs.e2e == 'true' &&
+      (needs.unit_tests.result == 'success' || needs.unit_tests.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
