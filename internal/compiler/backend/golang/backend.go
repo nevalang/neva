@@ -25,7 +25,8 @@ import (
 // NEVADEBUG. The zero value disables every check and emits no debug code.
 type NevaDebug struct {
 	// GraphWiring makes the Go backend emit runtime/debug_validation.go and
-	// invoke runtime.DebugValidation before starting the program.
+	// invoke runtime.DebugValidation, which enforces strict 1-to-1 channel wiring
+	// on the generated program graph before starting the program.
 	GraphWiring bool
 	// MsgImmutability hashes composite messages on Send and verifies on Receive
 	// that no code mutated the payload in transit.
@@ -101,9 +102,6 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 
 	if err := b.insertRuntimeFiles(files, nil); err != nil {
 		return err
-	}
-	if b.nevaDebug.GraphWiring {
-		files["runtime/debug_validation.go"] = []byte(debugValidationGoTemplate)
 	}
 
 	//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -663,6 +661,10 @@ func (b Backend) insertRuntimeFiles(files map[string][]byte, replacements map[st
 			}
 
 			if dirEntry.IsDir() {
+				return nil
+			}
+			if !b.nevaDebug.GraphWiring &&
+				(path == "runtime/debug_validation.go" || path == "runtime/debug_validation_test.go") {
 				return nil
 			}
 
