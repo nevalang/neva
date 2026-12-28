@@ -32,27 +32,28 @@ func (streamZip) Create(
 
 	return func(ctx context.Context) {
 		for {
-			if !waitStreamOpens(ctx, leftIn, rightIn) {
+			leftOpen, rightOpen, ok := waitStreamOpens(ctx, leftIn, rightIn)
+			if !ok {
 				return
 			}
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), leftOpen, rightOpen) {
 				return
 			}
 
 			for {
-				leftMsg, leftClosed, rightMsg, rightClosed, received := receiveStreamPairDataOrClose(ctx, leftIn, rightIn)
+				left, right, received := receiveStreamPairDataOrClose(ctx, leftIn, rightIn)
 				if !received {
 					return
 				}
 
-				if leftClosed || rightClosed {
-					if !resOut.Send(ctx, messages.NewStreamCloseMsg()) {
+				if left.closed || right.closed {
+					if !resOut.Send(ctx, messages.NewStreamCloseMsg(), left.ordered, right.ordered) {
 						return
 					}
-					if !leftClosed {
+					if !left.closed {
 						drainStreamUntilClose(ctx, leftIn)
 					}
-					if !rightClosed {
+					if !right.closed {
 						drainStreamUntilClose(ctx, rightIn)
 					}
 					break
@@ -60,12 +61,12 @@ func (streamZip) Create(
 
 				zipped := messages.NewStructMsg(
 					[]messages.StructField{
-						messages.NewStructField("left", leftMsg),
-						messages.NewStructField("right", rightMsg),
+						messages.NewStructField("left", left.data),
+						messages.NewStructField("right", right.data),
 					},
 				)
 
-				if !resOut.Send(ctx, messages.NewStreamDataMsg(zipped)) {
+				if !resOut.Send(ctx, messages.NewStreamDataMsg(zipped), left.ordered, right.ordered) {
 					return
 				}
 			}
@@ -73,57 +74,67 @@ func (streamZip) Create(
 	}, nil
 }
 
+type streamEvent struct {
+	data    messages.Msg
+	ordered runtime.OrderedMsg
+	closed  bool
+}
+
 // waitStreamOpens receives the opening event from both streams concurrently.
-func waitStreamOpens(ctx context.Context, leftIn, rightIn runtime.SingleInport) bool {
+func waitStreamOpens(
+	ctx context.Context,
+	leftIn, rightIn runtime.SingleInport,
+) (runtime.OrderedMsg, runtime.OrderedMsg, bool) {
 	var (
-		leftOK, rightOK bool
-		group           sync.WaitGroup
+		leftOpen, rightOpen runtime.OrderedMsg
+		leftOK, rightOK     bool
+		group               sync.WaitGroup
 	)
 
 	group.Go(func() {
-		leftOK = waitStreamOpen(ctx, leftIn)
+		leftOpen, leftOK = waitStreamOpen(ctx, leftIn)
 	})
 	group.Go(func() {
-		rightOK = waitStreamOpen(ctx, rightIn)
+		rightOpen, rightOK = waitStreamOpen(ctx, rightIn)
 	})
 	group.Wait()
 
-	return leftOK && rightOK
+	return leftOpen, rightOpen, leftOK && rightOK
 }
 
 type streamReceiver interface {
 	Receive(ctx context.Context) (runtime.OrderedMsg, bool)
 }
 
-func waitStreamOpen(ctx context.Context, in streamReceiver) bool {
+func waitStreamOpen(ctx context.Context, in streamReceiver) (runtime.OrderedMsg, bool) {
 	for {
 		msg, ok := in.Receive(ctx)
 		if !ok {
-			return false
+			return runtime.OrderedMsg{}, false
 		}
 		if messages.IsStreamOpen(msg.Msg) {
-			return true
+			return msg, true
 		}
 	}
 }
 
 // receiveStreamPairDataOrClose receives the next relevant event from both streams concurrently.
-//
-//nolint:ireturn // Stream payloads are messages.Msg values by contract.
 func receiveStreamPairDataOrClose(
 	ctx context.Context,
 	leftIn, rightIn runtime.SingleInport,
-) (messages.Msg, bool, messages.Msg, bool, bool) {
+) (streamEvent, streamEvent, bool) {
 	for {
 		leftMsg, rightMsg, received := receive2(ctx, leftIn, rightIn)
 		if !received {
-			return nil, false, nil, false, false
+			return streamEvent{}, streamEvent{}, false
 		}
 
 		leftData, leftClosed, leftAccepted := decodeStreamDataOrClose(leftMsg.Msg)
 		rightData, rightClosed, rightAccepted := decodeStreamDataOrClose(rightMsg.Msg)
 		if leftAccepted && rightAccepted {
-			return leftData, leftClosed, rightData, rightClosed, true
+			return streamEvent{ordered: leftMsg, data: leftData, closed: leftClosed},
+				streamEvent{ordered: rightMsg, data: rightData, closed: rightClosed},
+				true
 		}
 	}
 }

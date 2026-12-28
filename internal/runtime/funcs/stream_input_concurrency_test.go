@@ -62,9 +62,9 @@ func TestArrayPortToStreamReceivesSlotsConcurrently(t *testing.T) {
 		<-handlerDone
 	})
 
-	assertOutputEquals(t, map[string]chan runtime.OrderedMsg{"res": resultOutput}, "res", messages.NewStreamOpenMsg(), []string{"port"})
 	assertSendAcceptedBeforeOtherInput(t, portInputs[1], messages.NewIntMsg(2))
 	portInputs[0] <- runtime.OrderedMsg{Msg: messages.NewIntMsg(1)}
+	assertOutputEquals(t, map[string]chan runtime.OrderedMsg{"res": resultOutput}, "res", messages.NewStreamOpenMsg(), []string{"port"})
 	assertOutputEquals(t, map[string]chan runtime.OrderedMsg{"res": resultOutput}, "res", messages.NewStreamDataMsg(messages.NewIntMsg(1)), []string{"port[0]"})
 	assertOutputEquals(t, map[string]chan runtime.OrderedMsg{"res": resultOutput}, "res", messages.NewStreamDataMsg(messages.NewIntMsg(2)), []string{"port[1]"})
 }

@@ -46,13 +46,13 @@ func (c writeAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Conte
 			// #nosec G306 -- file is user-controlled output
 			err := os.WriteFile(filenameMsg.Str(), dataMsg.Bytes(), 0o644)
 			if err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), filenameMsg, dataMsg) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, emptyStruct()) {
+			if !resOut.Send(ctx, emptyStruct(), filenameMsg, dataMsg) {
 				return
 			}
 		}

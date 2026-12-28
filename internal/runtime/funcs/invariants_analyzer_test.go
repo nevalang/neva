@@ -22,6 +22,7 @@ const (
 	ruleResliceWithoutClear  = "reslice-without-clear"
 	ruleNoFmtSprintHotPath   = "no-fmt-sprint-hot-path"
 	ruleNoReflect            = "no-reflect"
+	ruleMissingCauses        = "missing-causes"
 
 	messagesPkgPath = "github.com/nevalang/neva/internal/runtime/messages"
 	runtimePkgPath  = "github.com/nevalang/neva/internal/runtime"
@@ -209,12 +210,13 @@ func analyzeSnippetInPkg(pkgPath, src string) ([]violation, error) {
 }
 
 type analyzerCtx struct {
-	fset       *token.FileSet
-	info       *types.Info
-	errPorts   map[types.Object]bool
-	pkgPath    string
-	pkgPrefix  string
-	violations []violation
+	fset              *token.FileSet
+	info              *types.Info
+	errPorts          map[types.Object]bool
+	funcReceivesInput map[*types.Func]bool
+	pkgPath           string
+	pkgPrefix         string
+	violations        []violation
 }
 
 func (a *analyzerCtx) report(pos token.Pos, rule, msg string) {
@@ -246,6 +248,7 @@ func runRulesForPkg(
 	}
 	if pkgPath == funcsPkgPath {
 		ctx.errPorts = collectErrOutports(files, info)
+		ctx.funcReceivesInput = collectFuncsReceivingInput(files, info)
 	}
 
 	for _, file := range files {
@@ -253,6 +256,7 @@ func runRulesForPkg(
 			ctx.checkBlockingCalls(file)
 			ctx.checkErrPortTyping(file)
 			ctx.checkResAndErrSameBranch(file)
+			ctx.checkMissingCauses(file)
 		}
 		if pkgPath != messagesPkgPath {
 			ctx.checkMessageImmutability(file)
