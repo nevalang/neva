@@ -156,13 +156,6 @@ func (collector *wiringCollector) recordMalformedPort(kind, funcRef, portName, r
 	)
 }
 
-func singlePortAddr(slot *PortSlotAddr) PortAddr {
-	if slot == nil {
-		return PortAddr{}
-	}
-	return slot.PortAddr
-}
-
 func singleEndpoint(funcRef string, addr PortAddr) wiringEndpoint {
 	return wiringEndpoint{
 		funcRef: funcRef,

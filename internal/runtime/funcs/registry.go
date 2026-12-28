@@ -18,16 +18,16 @@ func NewRegistry() map[string]runtime.FuncCreator {
 
 		"panic": panicker{},
 
+		"if_router":     ifRouter{},
 		"switch_router": switchRouter{},
 		"match":         matchSelector{},
 		"select":        selector{},
 		"ternary":       ternarySelector{},
 		"race":          race{},
 
-		"eq":   eq{},
-		"ne":   notEq{},
-		"cond": cond{},
-		"not":  not{},
+		"eq":  eq{},
+		"ne":  notEq{},
+		"not": not{},
 		"and":  and{},
 		"or":   or{},
 

@@ -65,16 +65,34 @@ jobs:
         echo "e2e=$(bash scripts/ci/needs-e2e.sh < changed.txt)" >> "$GITHUB_OUTPUT"
         echo "installer=$(bash scripts/ci/needs-installer.sh < changed.txt)" >> "$GITHUB_OUTPUT"
 
-  e2e_tests:
-    needs: [unit_tests, changes]
-    # Explicit status check is required because unit_tests may be skipped on
-    # e2e/examples/benchmarks-only .neva PRs; without always(), GitHub Actions
-    # would implicitly skip e2e_tests whenever unit_tests is skipped.
-    if: >-
-      always() && !cancelled() &&
-      needs.changes.result == 'success' &&
-      needs.changes.outputs.e2e == 'true' &&
-      (needs.unit_tests.result == 'success' || needs.unit_tests.result == 'skipped')
+  e2e_shard:
+    needs: [changes]
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+    - uses: actions/checkout@v5
+    - name: setup go
+      uses: actions/setup-go@v6
+      with:
+        go-version: '1.27.5'
+    - name: test (e2e, examples, and benchmark compilation — shard ${{ matrix.shard }}/4)
+      # Run with default Go package parallelism; isolation hardening is tracked in #1064.
+      # ./benchmarks runs only TestBenchmarksCompile here; timed runs need -bench.
+      run: |
+        pkgs=$(go list ./e2e/... ./examples/... ./benchmarks/... | LC_ALL=C sort | awk -v s="${{ matrix.shard }}" -v n=4 '(NR - 1) % n == s')
+        if [ -z "$pkgs" ]; then
+          echo "shard ${{ matrix.shard }} matched no packages" >&2
+          exit 1
+        fi
+        printf '%s\n' "$pkgs" | xargs -r go test -v
+
+  e2e_race:
+    needs: [changes]
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
@@ -82,9 +100,22 @@ jobs:
       uses: actions/setup-go@v6
       with:
         go-version: '1.27.5'
-    - name: test (e2e, examples, and benchmark compilation)
-      # Run with default Go package parallelism; isolation hardening is tracked in #1064.
-      # ./benchmarks runs only TestBenchmarksCompile here; timed runs need -bench.
-      run: go test -v ./e2e/... ./examples/... ./benchmarks/...
     - name: test generated programs with the race detector
       run: make test-e2e-race
+
+  e2e_tests:
+    needs: [changes, e2e_shard, e2e_race]
+    # Preserves the required status check name `e2e_tests` and skips cleanly on
+    # docs-only PRs (when `e2e == 'false'`), while failing if `changes`, any
+    # shard, or `e2e_race` did not succeed.
+    if: >-
+      always() && !cancelled() &&
+      (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true')
+    runs-on: ubuntu-latest
+    steps:
+    - name: verify e2e shards and race suite
+      run: |
+        if [ "${{ needs.changes.result }}" != "success" ] || [ "${{ needs.e2e_shard.result }}" != "success" ] || [ "${{ needs.e2e_race.result }}" != "success" ]; then
+          echo "changes=${{ needs.changes.result }} e2e_shard=${{ needs.e2e_shard.result }} e2e_race=${{ needs.e2e_race.result }}" >&2
+          exit 1
+        fi

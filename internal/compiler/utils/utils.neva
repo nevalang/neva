@@ -14,7 +14,7 @@ pub def ParseEntityRef(ref string) (res EntityRef) {
 	split strings.Split
 	len Len
 	eq Eq<int>
-	cond Cond<list<string>>
+	if If<list<string>>
 
 	lock_empty_pkg Lock<string>
 
@@ -43,15 +43,15 @@ pub def ParseEntityRef(ref string) (res EntityRef) {
 
 	split:res -> [
 		len:data,
-		cond:data,
+		if:data,
 	]
 
 	len -> eq:left
 
-	eq -> cond:if
+	eq -> if:cond
 
 	// If 2 parts
-	cond:then -> [
+	if:then -> [
 		at_pkg_2:data,
 		at_name_2:data,
 	]
@@ -60,7 +60,7 @@ pub def ParseEntityRef(ref string) (res EntityRef) {
 	at_name_2:res -> fan_in_name:data[0]
 
 	// If 1 part
-	cond:else -> [
+	if:else -> [
 		lock_empty_pkg:sig,
 		at_name_1:data,
 	]
