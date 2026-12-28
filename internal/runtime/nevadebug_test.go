@@ -65,11 +65,10 @@ func TestNevaDebugMsgImmutability_ValidCompositePasses(t *testing.T) {
 		Output:          &out,
 	})
 	interceptor := monitor.WrapInterceptor(NoEffectInterceptor{})
-	tracer := NewTracer()
 
 	ch := make(chan OrderedMsg, 4)
-	sender := NewSingleOutport(tracer, PortAddr{Path: "main/src/out", Port: "res"}, interceptor, ch)
-	receiver := NewSingleInport(tracer, ch, PortAddr{Path: "main/dst/in", Port: "data"}, interceptor)
+	sender := NewSingleOutport(PortAddr{Path: "main/src/out", Port: "res"}, interceptor, ch)
+	receiver := NewSingleInport(ch, PortAddr{Path: "main/dst/in", Port: "data"}, interceptor)
 
 	ctx := t.Context()
 	payloads := []messages.Msg{
@@ -151,13 +150,12 @@ func TestNevaDebugMsgImmutability_DetectsMutationInTransit(t *testing.T) {
 				Output:          &out,
 			})
 			interceptor := monitor.WrapInterceptor(NoEffectInterceptor{})
-			tracer := NewTracer()
 
 			// Buffered channel lets Send complete before the mutation runs,
 			// keeping the test deterministic and race-free.
 			ch := make(chan OrderedMsg, 1)
-			sender := NewSingleOutport(tracer, PortAddr{Path: "main/src/out", Port: "res"}, interceptor, ch)
-			receiver := NewSingleInport(tracer, ch, PortAddr{Path: "main/dst/in", Port: "data"}, interceptor)
+			sender := NewSingleOutport(PortAddr{Path: "main/src/out", Port: "res"}, interceptor, ch)
+			receiver := NewSingleInport(ch, PortAddr{Path: "main/dst/in", Port: "data"}, interceptor)
 
 			msg, mutate := tc.build()
 			if !sender.Send(t.Context(), msg) {
@@ -200,7 +198,7 @@ func TestNevaDebugMsgImmutability_DetectsMutationWhenReceivedBeforeSent(t *testi
 	backing[0] = 999
 
 	assertPanics(t, func() {
-		interceptor.Sent(t.Context(), sendAddr, ordered, TraceHop{})
+		interceptor.Sent(t.Context(), sendAddr, ordered)
 	})
 	assertContains(t, out.String(), "[DEBUG] immutability violation")
 	assertContains(t, out.String(), "main/dst/in:data")
@@ -218,23 +216,22 @@ func TestNevaDebugGoroutineLeaks_CleanShutdownPasses(t *testing.T) {
 		Output:          &out,
 	})
 	interceptor := monitor.WrapInterceptor(NoEffectInterceptor{})
-	tracer := NewTracer()
 
 	startCh := make(chan OrderedMsg)
 	stopCh := make(chan OrderedMsg)
 
 	prog := Program{
-		Start: NewSingleOutport(tracer, PortAddr{Path: "in", Port: "start"}, interceptor, startCh),
-		Stop:  NewSingleInport(tracer, stopCh, PortAddr{Path: "out", Port: "stop"}, interceptor),
+		Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, interceptor, startCh),
+		Stop:  NewSingleInport(stopCh, PortAddr{Path: "out", Port: "stop"}, interceptor),
 		FuncCalls: []FuncCall{
 			{
 				Ref: "pass",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"data": NewInport(nil, NewSingleInport(tracer, startCh, PortAddr{Path: "main/pass/in", Port: "data"}, interceptor)),
+						"data": NewInport(nil, NewSingleInport(startCh, PortAddr{Path: "main/pass/in", Port: "data"}, interceptor)),
 					}),
 					Out: NewOutports(map[string]Outport{
-						"res": NewOutport(NewSingleOutport(tracer, PortAddr{Path: "main/pass/out", Port: "res"}, interceptor, stopCh), nil),
+						"res": NewOutport(NewSingleOutport(PortAddr{Path: "main/pass/out", Port: "res"}, interceptor, stopCh), nil),
 					}),
 				},
 			},
@@ -295,7 +292,6 @@ func TestNevaDebugGoroutineLeaks_DetectsLeakedNodeGoroutine(t *testing.T) {
 		Output:          &out,
 	})
 	interceptor := monitor.WrapInterceptor(NoEffectInterceptor{})
-	tracer := NewTracer()
 
 	startCh := make(chan OrderedMsg)
 	stopCh := make(chan OrderedMsg)
@@ -303,17 +299,17 @@ func TestNevaDebugGoroutineLeaks_DetectsLeakedNodeGoroutine(t *testing.T) {
 	t.Cleanup(func() { close(unblockLeaky) })
 
 	prog := Program{
-		Start: NewSingleOutport(tracer, PortAddr{Path: "in", Port: "start"}, interceptor, startCh),
-		Stop:  NewSingleInport(tracer, stopCh, PortAddr{Path: "out", Port: "stop"}, interceptor),
+		Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, interceptor, startCh),
+		Stop:  NewSingleInport(stopCh, PortAddr{Path: "out", Port: "stop"}, interceptor),
 		FuncCalls: []FuncCall{
 			{
 				Ref: "leaky_node",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"data": NewInport(nil, NewSingleInport(tracer, startCh, PortAddr{Path: "main/stuck/in", Port: "data"}, interceptor)),
+						"data": NewInport(nil, NewSingleInport(startCh, PortAddr{Path: "main/stuck/in", Port: "data"}, interceptor)),
 					}),
 					Out: NewOutports(map[string]Outport{
-						"res": NewOutport(NewSingleOutport(tracer, PortAddr{Path: "main/stuck/out", Port: "res"}, interceptor, stopCh), nil),
+						"res": NewOutport(NewSingleOutport(PortAddr{Path: "main/stuck/out", Port: "res"}, interceptor, stopCh), nil),
 					}),
 				},
 			},

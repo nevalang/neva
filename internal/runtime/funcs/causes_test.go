@@ -39,11 +39,10 @@ func TestUnaryValueFuncsTraceInput(t *testing.T) {
 			t.Parallel()
 
 			ports, input, output := newUnaryIO()
-			tracer := runtime.TracerFromIO(ports)
 			startTestHandler(t, tc.creator, ports)
 
-			cause := sendTracked(t, context.Background(), tracer, runtime.PortAddr{Path: "src/out", Port: "res"}, tc.input, input)
-			assertHopCauseIndexes(t, tracer, receiveTraced(t, tracer, output), []runtime.OrderedMsg{cause})
+			cause := sendTracked(t, context.Background(), runtime.PortAddr{Path: "src/out", Port: "res"}, tc.input, input)
+			assertHopCauseIndexes(t, receiveTraced(t, output), []runtime.OrderedMsg{cause})
 		})
 	}
 }
@@ -54,13 +53,12 @@ func TestListToStreamTracesEveryFrame(t *testing.T) {
 	t.Parallel()
 
 	ports, input, output := newUnaryIO()
-	tracer := runtime.TracerFromIO(ports)
 	startTestHandler(t, listToStream{}, ports)
 
 	list := messages.NewListMsg([]messages.Msg{messages.NewIntMsg(1), messages.NewIntMsg(2)})
-	cause := sendTracked(t, context.Background(), tracer, runtime.PortAddr{Path: "src/out", Port: "res"}, list, input)
+	cause := sendTracked(t, context.Background(), runtime.PortAddr{Path: "src/out", Port: "res"}, list, input)
 	for range 4 {
-		assertHopCauseIndexes(t, tracer, receiveTraced(t, tracer, output), []runtime.OrderedMsg{cause})
+		assertHopCauseIndexes(t, receiveTraced(t, output), []runtime.OrderedMsg{cause})
 	}
 }
 
@@ -70,19 +68,18 @@ func TestStringJoinTracesSeparatorAndClose(t *testing.T) {
 	t.Parallel()
 
 	ports, inputs, outputs := newIO([]string{"data", "sep"}, []string{"res"})
-	tracer := runtime.TracerFromIO(ports)
 	startTestHandler(t, stringJoin{}, ports)
 
 	ctx := context.Background()
 	src := runtime.PortAddr{Path: "src/out", Port: "res"}
-	sep := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "sep"}, messages.NewStringMsg(","), inputs["sep"])
-	sendTracked(t, ctx, tracer, src, messages.NewStreamOpenMsg(), inputs["data"])
-	sendTracked(t, ctx, tracer, src, messages.NewStreamDataMsg(messages.NewStringMsg("a")), inputs["data"])
-	closeFrame := sendTracked(t, ctx, tracer, src, messages.NewStreamCloseMsg(), inputs["data"])
+	sep := sendTracked(t, ctx, runtime.PortAddr{Path: "src/out", Port: "sep"}, messages.NewStringMsg(","), inputs["sep"])
+	sendTracked(t, ctx, src, messages.NewStreamOpenMsg(), inputs["data"])
+	sendTracked(t, ctx, src, messages.NewStreamDataMsg(messages.NewStringMsg("a")), inputs["data"])
+	closeFrame := sendTracked(t, ctx, src, messages.NewStreamCloseMsg(), inputs["data"])
 
-	res := receiveTraced(t, tracer, outputs["res"])
+	res := receiveTraced(t, outputs["res"])
 	require.Equal(t, "a", res.Str())
-	assertHopCauseIndexes(t, tracer, res, []runtime.OrderedMsg{sep, closeFrame})
+	assertHopCauseIndexes(t, res, []runtime.OrderedMsg{sep, closeFrame})
 }
 
 // startTestHandler runs a runtime function until the test ends.
@@ -99,9 +96,8 @@ func startTestHandler(t *testing.T, creator runtime.FuncCreator, ports runtime.I
 	})
 }
 
-// receiveTraced returns the next sent message once the tracer has recorded
-// its hop; a sender records the hop only after the channel send completes.
-func receiveTraced(t *testing.T, tracer *runtime.Tracer, output chan runtime.OrderedMsg) runtime.OrderedMsg {
+// receiveTraced returns the next sent message and checks that it carries a trace hop.
+func receiveTraced(t *testing.T, output chan runtime.OrderedMsg) runtime.OrderedMsg {
 	t.Helper()
 
 	var msg runtime.OrderedMsg
@@ -111,10 +107,6 @@ func receiveTraced(t *testing.T, tracer *runtime.Tracer, output chan runtime.Ord
 		t.Fatal("no message was sent")
 	}
 
-	require.Eventually(t, func() bool {
-		hop, ok := tracer.HopByOrderedMsg(msg)
-		return ok && hop.Sender != nil
-	}, time.Second, time.Millisecond)
-
+	require.NotNil(t, msg.TraceHop())
 	return msg
 }

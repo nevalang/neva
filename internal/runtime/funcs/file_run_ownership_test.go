@@ -57,7 +57,6 @@ func (c fileCapture) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Co
 // openAndLeakProgram builds start -> file_open -> capture -> stop. The graph
 // never closes the opened handle, like a program that drops ReadAllFile:handle.
 func openAndLeakProgram() runtime.Program {
-	tracer := runtime.NewTracer()
 	interceptor := runtime.NoEffectInterceptor{}
 	startToOpen := make(chan runtime.OrderedMsg, 1)
 	openToCapture := make(chan runtime.OrderedMsg)
@@ -65,23 +64,23 @@ func openAndLeakProgram() runtime.Program {
 	captureToStop := make(chan runtime.OrderedMsg)
 
 	return runtime.Program{
-		Start: runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "prog", Port: "start"}, interceptor, startToOpen),
-		Stop:  runtime.NewSingleInport(tracer, captureToStop, runtime.PortAddr{Path: "prog", Port: "stop"}, interceptor),
+		Start: runtime.NewSingleOutport(runtime.PortAddr{Path: "prog", Port: "start"}, interceptor, startToOpen),
+		Stop:  runtime.NewSingleInport(captureToStop, runtime.PortAddr{Path: "prog", Port: "stop"}, interceptor),
 		FuncCalls: []runtime.FuncCall{
 			{
 				Ref: "file_open",
 				IO: runtime.IO{
 					In: runtime.NewInports(map[string]runtime.Inport{
 						"filename": runtime.NewInport(nil, runtime.NewSingleInport(
-							tracer, startToOpen, runtime.PortAddr{Path: "open/in", Port: "filename"}, interceptor,
+							startToOpen, runtime.PortAddr{Path: "open/in", Port: "filename"}, interceptor,
 						)),
 					}),
 					Out: runtime.NewOutports(map[string]runtime.Outport{
 						"res": runtime.NewOutport(runtime.NewSingleOutport(
-							tracer, runtime.PortAddr{Path: "open/out", Port: "res"}, interceptor, openToCapture,
+							runtime.PortAddr{Path: "open/out", Port: "res"}, interceptor, openToCapture,
 						), nil),
 						"err": runtime.NewOutport(runtime.NewSingleOutport(
-							tracer, runtime.PortAddr{Path: "open/out", Port: "err"}, interceptor, openErr,
+							runtime.PortAddr{Path: "open/out", Port: "err"}, interceptor, openErr,
 						), nil),
 					}),
 				},
@@ -91,12 +90,12 @@ func openAndLeakProgram() runtime.Program {
 				IO: runtime.IO{
 					In: runtime.NewInports(map[string]runtime.Inport{
 						"handle": runtime.NewInport(nil, runtime.NewSingleInport(
-							tracer, openToCapture, runtime.PortAddr{Path: "capture/in", Port: "handle"}, interceptor,
+							openToCapture, runtime.PortAddr{Path: "capture/in", Port: "handle"}, interceptor,
 						)),
 					}),
 					Out: runtime.NewOutports(map[string]runtime.Outport{
 						"res": runtime.NewOutport(runtime.NewSingleOutport(
-							tracer, runtime.PortAddr{Path: "capture/out", Port: "res"}, interceptor, captureToStop,
+							runtime.PortAddr{Path: "capture/out", Port: "res"}, interceptor, captureToStop,
 						), nil),
 					}),
 				},
