@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/nevalang/neva/internal/compiler/backend/golang"
+	"github.com/nevalang/neva/internal/compiler/irgen"
 )
 
 // nevaDebugEnv holds developer switches for the compiler. Like GODEBUG, it is a
@@ -17,6 +18,12 @@ import (
 // variable instead of adding a CLI flag.
 const nevaDebugEnv = "NEVADEBUG"
 
+// irgenOptionsFromNevaDebug maps NEVADEBUG switches to IR generator options.
+func irgenOptionsFromNevaDebug(d golang.NevaDebug) irgen.Options {
+	return irgen.Options{
+		PortTypes: d.PortTypes,
+	}
+}
 // nevaDebugFromEnv reads and parses NEVADEBUG for a command that compiles.
 func nevaDebugFromEnv() (golang.NevaDebug, error) {
 	return parseNevaDebug(os.Getenv(nevaDebugEnv))
@@ -67,9 +74,11 @@ func applyNevaDebugSetting(settings *golang.NevaDebug, key string, enabled bool)
 		settings.MsgImmutability = enabled
 	case "goroutine_leaks":
 		settings.GoroutineLeaks = enabled
+	case "port_types":
+		settings.PortTypes = enabled
 	default:
 		return fmt.Errorf(
-			"%s: unknown setting %q (known settings: graph_wiring, msg_immutability, goroutine_leaks)",
+			"%s: unknown setting %q (known settings: graph_wiring, msg_immutability, goroutine_leaks, port_types)",
 			nevaDebugEnv,
 			key,
 		)

@@ -181,6 +181,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				externalRuntimePath = filepath.Join(workdir, externalRuntimePath)
 			}
 
+			irgen = irgen.WithOptions(irgenOptionsFromNevaDebug(debug))
 			golangBackend := golang.NewBackend(externalRuntimePath, debug)
 
 			switch target {

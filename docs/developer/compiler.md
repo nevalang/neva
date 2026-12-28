@@ -194,10 +194,11 @@ as a flag or a separate variable.
 | `graph_wiring=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It checks strict 1-to-1 channel wiring (no nil channels, no duplicate senders or receivers on a channel, no unconnected channels, and no duplicate port addresses) and panics with diagnostics if any invariant is violated. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
 | `msg_immutability=1` | Hashes composite messages (`list`, `dict`, `struct`, `union`, `bytes`) on `Send` and verifies the hash on `Receive` via `runtime.Interceptor`. Panics with a `[DEBUG]` diagnostic if any backing storage was mutated in transit. |
 | `goroutine_leaks=1` | After program cancellation, waits up to `runtime.DefaultLeakGracePeriod` for all node goroutines to exit and fails with a `[DEBUG]` report listing any leaked node paths and function refs. |
+| `port_types=1` | IR generation lowers every non-`any` outport's declared Neva type into a `std/reflect.Type` descriptor and the Go backend calls `runtime.EnablePortTypeValidation` before the program starts. Every `Send` checks the dynamic `messages.Msg` value against its port's declared type and panics with the port address, expected type, and actual type on mismatch. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
 
-All `NEVADEBUG` checks are opt-in at compile time: when disabled (the default `NEVADEBUG=""`), the Go backend emits no debug monitor, wrapper, or checks, so normal builds incur zero runtime overhead.
+All `NEVADEBUG` checks are opt-in at compile time: when disabled (the default `NEVADEBUG=""`), the Go backend emits no debug monitor, wrapper, port type descriptors, or checks, so normal builds incur zero runtime overhead.
 
-For example: `NEVADEBUG=graph_wiring=1,msg_immutability=1,goroutine_leaks=1 neva run src`.
+For example: `NEVADEBUG=graph_wiring=1,msg_immutability=1,goroutine_leaks=1,port_types=1 neva run src`.
 
 The CLI also reads these environment variables:
 
