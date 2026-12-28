@@ -439,16 +439,16 @@ func errFromErr(err error) messages.StructMsg {
 
 func badMissingContinue(ctx context.Context, in runtime.SingleInport, resOut, errOut runtime.SingleOutport) {
 	for {
-		_, ok := in.Receive(ctx)
+		msg, ok := in.Receive(ctx)
 		if !ok {
 			return
 		}
 		if err := errors.New("fail"); err != nil {
-			if !errOut.Send(ctx, errFromErr(err)) {
+			if !errOut.Send(ctx, errFromErr(err), msg) {
 				return
 			}
 		}
-		if !resOut.Send(ctx, messages.NewIntMsg(1)) {
+		if !resOut.Send(ctx, messages.NewIntMsg(1), msg) {
 			return
 		}
 	}
@@ -475,17 +475,17 @@ func errFromErr(err error) messages.StructMsg {
 
 func goodExclusive(ctx context.Context, in runtime.SingleInport, resOut, errOut runtime.SingleOutport) {
 	for {
-		_, ok := in.Receive(ctx)
+		msg, ok := in.Receive(ctx)
 		if !ok {
 			return
 		}
 		if err := errors.New("fail"); err != nil {
-			if !errOut.Send(ctx, errFromErr(err)) {
+			if !errOut.Send(ctx, errFromErr(err), msg) {
 				return
 			}
 			continue
 		}
-		if !resOut.Send(ctx, messages.NewIntMsg(1)) {
+		if !resOut.Send(ctx, messages.NewIntMsg(1), msg) {
 			return
 		}
 	}
@@ -722,5 +722,169 @@ func okRuntimeReflect(v any) reflect.Type {
 }
 `
 		assertSnippetViolationsInPkg(t, runtimePkgPath, src)
+	})
+}
+
+func TestAnalyzerMissingCauses(t *testing.T) {
+	t.Parallel()
+
+	t.Run("rejects Send with 0 causes after Receive", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"context"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func badReceiveSend(ctx context.Context, in runtime.SingleInport, out runtime.SingleOutport) {
+	for {
+		msg, ok := in.Receive(ctx)
+		if !ok {
+			return
+		}
+		if !out.Send(ctx, messages.NewIntMsg(msg.Int()+1)) {
+			return
+		}
+	}
+}
+`
+		assertSnippetViolations(t, src, ruleMissingCauses)
+	})
+
+	t.Run("rejects Select Send and ArrayOutport Send and SendAll with 0 causes", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"context"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func badSelectAndArraySend(ctx context.Context, in *runtime.ArrayInport, out *runtime.ArrayOutport) {
+	selected, ok := in.Select(ctx)
+	if !ok {
+		return
+	}
+	out.Send(ctx, 0, selected.OrderedMsg.Msg)
+	out.SendAll(ctx, messages.NewIntMsg(1))
+}
+
+func badReceiveAllSend(ctx context.Context, in *runtime.ArrayInport, out runtime.SingleOutport) {
+	var last messages.Msg
+	if !in.ReceiveAll(ctx, func(_ int, ordered runtime.OrderedMsg) bool {
+		last = ordered.Msg
+		return true
+	}) {
+		return
+	}
+	out.Send(ctx, last)
+}
+`
+		assertSnippetViolations(
+			t,
+			src,
+			ruleMissingCauses,
+			ruleMissingCauses,
+			ruleMissingCauses,
+		)
+	})
+
+	t.Run("rejects Send with 0 causes when input arrives via helper or OrderedMsg param", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"context"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func readHelper(ctx context.Context, in runtime.SingleInport) (messages.Msg, bool) {
+	msg, ok := in.Receive(ctx)
+	return msg.Msg, ok
+}
+
+func badViaHelper(ctx context.Context, in runtime.SingleInport, out runtime.SingleOutport) {
+	msg, ok := readHelper(ctx, in)
+	if !ok {
+		return
+	}
+	out.Send(ctx, msg)
+}
+
+func badOrderedParam(ctx context.Context, msg runtime.OrderedMsg, out runtime.SingleOutport) {
+	out.Send(ctx, msg.Msg)
+}
+`
+		assertSnippetViolations(t, src, ruleMissingCauses, ruleMissingCauses)
+	})
+
+	t.Run("accepts explicit causes forwarded OrderedMsg and pure source funcs", func(t *testing.T) {
+		t.Parallel()
+		src := `package funcs
+
+import (
+	"context"
+
+	"github.com/nevalang/neva/internal/runtime"
+	"github.com/nevalang/neva/internal/runtime/messages"
+)
+
+func goodSingleCause(ctx context.Context, in runtime.SingleInport, out runtime.SingleOutport) {
+	msg, ok := in.Receive(ctx)
+	if !ok {
+		return
+	}
+	out.Send(ctx, messages.NewIntMsg(msg.Int()+1), msg)
+}
+
+func goodMultiCauseAndSendAll(
+	ctx context.Context,
+	leftIn, rightIn runtime.SingleInport,
+	arrOut *runtime.ArrayOutport,
+) {
+	leftMsg, ok := leftIn.Receive(ctx)
+	if !ok {
+		return
+	}
+	rightMsg, ok := rightIn.Receive(ctx)
+	if !ok {
+		return
+	}
+	arrOut.Send(ctx, 0, messages.NewIntMsg(1), leftMsg, rightMsg)
+	arrOut.SendAll(ctx, messages.NewIntMsg(2), leftMsg, rightMsg)
+}
+
+func goodVariadicCauses(ctx context.Context, in *runtime.ArrayInport, out runtime.SingleOutport) {
+	var causes []runtime.OrderedMsg
+	if !in.ReceiveAll(ctx, func(_ int, ordered runtime.OrderedMsg) bool {
+		causes = append(causes, ordered)
+		return true
+	}) {
+		return
+	}
+	out.Send(ctx, messages.NewIntMsg(1), causes...)
+}
+
+func goodForwardedOrderedMsg(ctx context.Context, in runtime.SingleInport, out runtime.SingleOutport, arrOut *runtime.ArrayOutport) {
+	msg, ok := in.Receive(ctx)
+	if !ok {
+		return
+	}
+	out.Send(ctx, msg)
+	arrOut.SendAll(ctx, msg)
+}
+
+func goodPureSource(ctx context.Context, out runtime.SingleOutport) {
+	out.Send(ctx, messages.NewIntMsg(42))
+}
+`
+		assertSnippetViolations(t, src)
 	})
 }

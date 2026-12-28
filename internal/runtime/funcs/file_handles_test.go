@@ -456,7 +456,7 @@ func TestStoreAndSendFileHandleCleansUpWhenContextIsCanceled(t *testing.T) {
 		"err": make(chan runtime.OrderedMsg),
 	}, "err")
 
-	ok := storeAndSendFileHandle(ctx, store, file, resOut, errOut)
+	ok := storeAndSendFileHandle(ctx, store, file, runtime.OrderedMsg{}, resOut, errOut)
 	if ok {
 		t.Fatal("storeAndSendFileHandle() returned true after context cancellation")
 	}

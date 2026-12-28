@@ -16,7 +16,8 @@ func runSignalLoop(
 	step func() (messages.Msg, error),
 ) {
 	for {
-		if _, received := sigIn.Receive(ctx); !received {
+		sigMsg, received := sigIn.Receive(ctx)
+		if !received {
 			return
 		}
 
@@ -26,14 +27,14 @@ func runSignalLoop(
 				panic(err)
 			}
 
-			if !errOut.Send(ctx, errFromErr(err)) {
+			if !errOut.Send(ctx, errFromErr(err), sigMsg) {
 				return
 			}
 
 			continue
 		}
 
-		if !resOut.Send(ctx, result) {
+		if !resOut.Send(ctx, result, sigMsg) {
 			return
 		}
 	}
@@ -154,14 +155,14 @@ func runUnaryLoop(
 				panic(err)
 			}
 
-			if !errOut.Send(ctx, errFromErr(err)) {
+			if !errOut.Send(ctx, errFromErr(err), input) {
 				return
 			}
 
 			continue
 		}
 
-		if !resOut.Send(ctx, result) {
+		if !resOut.Send(ctx, result, input) {
 			return
 		}
 	}
@@ -188,14 +189,14 @@ func runBinaryLoop(
 				panic(err)
 			}
 
-			if !errOut.Send(ctx, errFromErr(err)) {
+			if !errOut.Send(ctx, errFromErr(err), firstInput, secondInput) {
 				return
 			}
 
 			continue
 		}
 
-		if !resOut.Send(ctx, result) {
+		if !resOut.Send(ctx, result, firstInput, secondInput) {
 			return
 		}
 	}

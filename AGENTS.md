@@ -89,6 +89,9 @@ available instead.
 6. Prefer the change that minimizes total system complexity, even when it
    requires more work now. Do not retain transitional adapters, aliases, or
    duplicate paths solely to make the immediate change smaller.
+7. Comment non-obvious algorithmic choices, magic constants, and performance
+   invariants directly in code (e.g., amortized `2*TraceDepth` bounds,
+   parallel-slice memory layouts).
 
 ## Operating Standards
 
@@ -118,6 +121,8 @@ Prefer the smallest meaningful scope first, then widen only when needed.
 3. For runtime and standard-library behavior, run focused unit tests and e2e
    coverage; benchmarks do not replace behavior tests.
 4. Run broader `go test ./...` only when the blast radius warrants it.
+5. Verify actual GitHub CI status (`gh pr checks`) is green before telling the
+   user a PR is ready for review or merge.
 
 Each e2e directory is independently testable. Before pushing a behavior
 change, select and run the relevant `go test ./e2e/<case>` packages locally;

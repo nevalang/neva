@@ -21,9 +21,30 @@ import (
 	pkgos "github.com/nevalang/neva/pkg/os"
 )
 
+// NevaDebug controls optional language-developer checks configured via
+// NEVADEBUG. The zero value disables every check and emits no debug code.
+type NevaDebug struct {
+	// GraphWiring makes the Go backend emit runtime/debug_validation.go and
+	// invoke runtime.DebugValidation, which enforces strict 1-to-1 channel wiring
+	// on the generated program graph before starting the program.
+	GraphWiring bool
+	// MsgImmutability hashes composite messages on Send and verifies on Receive
+	// that no code mutated the payload in transit.
+	MsgImmutability bool
+	// GoroutineLeaks verifies that all node goroutines exit within a short grace
+	// period after program cancellation.
+	GoroutineLeaks bool
+}
+
+// HasRuntimeChecks reports whether any runtime-level check (beyond static graph
+// wiring validation) is enabled.
+func (d NevaDebug) HasRuntimeChecks() bool {
+	return d.MsgImmutability || d.GoroutineLeaks
+}
+
 type Backend struct {
 	externalRuntimePath string
-	debugValidation     bool
+	nevaDebug           NevaDebug
 }
 
 var (
@@ -66,7 +87,7 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 		UsesConfigMessages: usesConfigMessages(funcCalls),
 		Trace:              trace,
 		TraceComment:       prog.Comment,
-		DebugValidation:    b.debugValidation,
+		NevaDebug:          b.nevaDebug,
 	}
 
 	var buf bytes.Buffer
@@ -81,9 +102,6 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 
 	if err := b.insertRuntimeFiles(files, nil); err != nil {
 		return err
-	}
-	if b.debugValidation {
-		files["runtime/debug_validation.go"] = []byte(debugValidationGoTemplate)
 	}
 
 	//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -645,6 +663,10 @@ func (b Backend) insertRuntimeFiles(files map[string][]byte, replacements map[st
 			if dirEntry.IsDir() {
 				return nil
 			}
+			if !b.nevaDebug.GraphWiring &&
+				(path == "runtime/debug_validation.go" || path == "runtime/debug_validation_test.go") {
+				return nil
+			}
 
 			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 			bb, err := internal.Efs.ReadFile(path)
@@ -717,9 +739,11 @@ func (b Backend) chanVarNameFromPortAddr(addr ir.PortAddr) string {
 	return handleSpecialChars(s)
 }
 
-func NewBackend(runtimeImportPath string, debugValidation bool) Backend {
+// NewBackend constructs a Go code-generation backend with optional external
+// runtime import path and NEVADEBUG instrumentation settings.
+func NewBackend(runtimeImportPath string, nevaDebug NevaDebug) Backend {
 	return Backend{
 		externalRuntimePath: runtimeImportPath,
-		debugValidation:     debugValidation,
+		nevaDebug:           nevaDebug,
 	}
 }

@@ -35,19 +35,20 @@ func (r scanln) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context
 
 	return func(ctx context.Context) {
 		for {
-			if _, ok := sigIn.Receive(ctx); !ok {
+			sigMsg, ok := sigIn.Receive(ctx)
+			if !ok {
 				return
 			}
 
 			var input string
 			if _, err := fmt.Scanln(&input); err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), sigMsg) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, messages.NewStringMsg(input)) {
+			if !resOut.Send(ctx, messages.NewStringMsg(input), sigMsg) {
 				return
 			}
 		}

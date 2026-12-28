@@ -26,11 +26,12 @@ func (o osEnviron) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Conte
 
 	return func(ctx context.Context) {
 		for {
-			if _, ok := sigIn.Receive(ctx); !ok {
+			sigMsg, ok := sigIn.Receive(ctx)
+			if !ok {
 				return
 			}
 
-			if !resOut.Send(ctx, messages.NewListStringMsg(os.Environ())) {
+			if !resOut.Send(ctx, messages.NewListStringMsg(os.Environ()), sigMsg) {
 				return
 			}
 		}
