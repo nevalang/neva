@@ -185,9 +185,13 @@ as a flag or a separate variable.
 
 | Setting | Effect |
 | --- | --- |
-| `validation=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It prints a `[DEBUG]` line to stdout for every channel that has a sender without a receiver or a receiver without a sender. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
+| `graph_wiring=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It checks strict 1-to-1 channel wiring (no nil channels, no duplicate senders or receivers on a channel, no unconnected channels, and no duplicate port addresses) and panics with diagnostics if any invariant is violated. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
+| `msg_immutability=1` | Hashes composite messages (`list`, `dict`, `struct`, `union`, `bytes`) on `Send` and verifies the hash on `Receive` via `runtime.Interceptor`. Panics with a `[DEBUG]` diagnostic if any backing storage was mutated in transit. |
+| `goroutine_leaks=1` | After program cancellation, waits up to `runtime.DefaultLeakGracePeriod` for all node goroutines to exit and fails with a `[DEBUG]` report listing any leaked node paths and function refs. |
 
-For example: `NEVADEBUG=validation=1 neva run src`.
+All `NEVADEBUG` checks are opt-in at compile time: when disabled (the default `NEVADEBUG=""`), the Go backend emits no debug monitor, wrapper, or checks, so normal builds incur zero runtime overhead.
+
+For example: `NEVADEBUG=graph_wiring=1,msg_immutability=1,goroutine_leaks=1 neva run src`.
 
 The CLI also reads these environment variables:
 

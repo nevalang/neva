@@ -34,7 +34,7 @@ func TestDebugRuntimeValidation(t *testing.T) {
 	// The CLI no longer accepts the old flag; the environment variable replaces it.
 	e2e.Run(t, []string{"run", "--debug-runtime-validation", "src"}, e2e.WithCode(1))
 
-	t.Setenv("NEVADEBUG", "validation=1")
+	t.Setenv("NEVADEBUG", "graph_wiring=1")
 
 	// Ensure debug validation doesn't interfere with running the program.
 	out, _ := e2e.Run(t, []string{"run", "src"})

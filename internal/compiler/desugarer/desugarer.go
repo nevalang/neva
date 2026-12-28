@@ -23,6 +23,7 @@ type Desugarer struct {
 	virtualTriggersCount  uint64
 	fanOutCounter         uint64
 	fanInCounter          uint64
+	delCounter            uint64
 }
 
 func (d *Desugarer) Desugar(build src.Build) (src.Build, error) {
