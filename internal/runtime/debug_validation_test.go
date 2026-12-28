@@ -12,8 +12,8 @@ func TestDebugValidationValidGraphs(t *testing.T) {
 		t.Parallel()
 		ch := make(chan OrderedMsg)
 		prog := Program{
-			Start: NewSingleOutport(nil, PortAddr{Path: "in", Port: "start"}, nil, ch),
-			Stop:  NewSingleInport(nil, ch, PortAddr{Path: "out", Port: "stop"}, nil),
+			Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, nil, ch),
+			Stop:  NewSingleInport(ch, PortAddr{Path: "out", Port: "stop"}, nil),
 		}
 		DebugValidation(prog)
 	})
@@ -26,17 +26,17 @@ func TestDebugValidationValidGraphs(t *testing.T) {
 		joinToStop := make(chan OrderedMsg)
 
 		prog := Program{
-			Start: NewSingleOutport(nil, PortAddr{Path: "in", Port: "start"}, nil, startToFan),
-			Stop:  NewSingleInport(nil, joinToStop, PortAddr{Path: "out", Port: "stop"}, nil),
+			Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, nil, startToFan),
+			Stop:  NewSingleInport(joinToStop, PortAddr{Path: "out", Port: "stop"}, nil),
 			FuncCalls: []FuncCall{
 				{
 					Ref: "fan_out",
 					IO: IO{
 						In: NewInports(map[string]Inport{
-							"data": NewInport(nil, NewSingleInport(nil, startToFan, PortAddr{Path: "fan", Port: "data"}, nil)),
+							"data": NewInport(nil, NewSingleInport(startToFan, PortAddr{Path: "fan", Port: "data"}, nil)),
 						}),
 						Out: NewOutports(map[string]Outport{
-							"data": NewOutport(nil, NewArrayOutport(nil, PortAddr{Path: "fan", Port: "data"}, nil, []chan<- OrderedMsg{
+							"data": NewOutport(nil, NewArrayOutport(PortAddr{Path: "fan", Port: "data"}, nil, []chan<- OrderedMsg{
 								fan0ToJoin0,
 								fan1ToJoin1,
 							})),
@@ -47,13 +47,13 @@ func TestDebugValidationValidGraphs(t *testing.T) {
 					Ref: "fan_in",
 					IO: IO{
 						In: NewInports(map[string]Inport{
-							"data": NewInport(NewArrayInport(nil, []<-chan OrderedMsg{
+							"data": NewInport(NewArrayInport([]<-chan OrderedMsg{
 								fan0ToJoin0,
 								fan1ToJoin1,
 							}, PortAddr{Path: "join", Port: "data"}, nil), nil),
 						}),
 						Out: NewOutports(map[string]Outport{
-							"res": NewOutport(NewSingleOutport(nil, PortAddr{Path: "join", Port: "res"}, nil, joinToStop), nil),
+							"res": NewOutport(NewSingleOutport(PortAddr{Path: "join", Port: "res"}, nil, joinToStop), nil),
 						}),
 					},
 				},
@@ -72,17 +72,17 @@ func TestDebugValidationDuplicateSenderOnSameChannel(t *testing.T) {
 	stopCh := make(chan OrderedMsg)
 
 	prog := Program{
-		Start: NewSingleOutport(nil, PortAddr{Path: "in", Port: "start"}, nil, startCh),
-		Stop:  NewSingleInport(nil, stopCh, PortAddr{Path: "out", Port: "stop"}, nil),
+		Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, nil, startCh),
+		Stop:  NewSingleInport(stopCh, PortAddr{Path: "out", Port: "stop"}, nil),
 		FuncCalls: []FuncCall{
 			{
 				Ref: "sender_a",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"in": NewInport(nil, NewSingleInport(nil, startCh, PortAddr{Path: "a", Port: "in"}, nil)),
+						"in": NewInport(nil, NewSingleInport(startCh, PortAddr{Path: "a", Port: "in"}, nil)),
 					}),
 					Out: NewOutports(map[string]Outport{
-						"out": NewOutport(NewSingleOutport(nil, PortAddr{Path: "a", Port: "out"}, nil, sharedCh), nil),
+						"out": NewOutport(NewSingleOutport(PortAddr{Path: "a", Port: "out"}, nil, sharedCh), nil),
 					}),
 				},
 			},
@@ -90,7 +90,7 @@ func TestDebugValidationDuplicateSenderOnSameChannel(t *testing.T) {
 				Ref: "sender_b",
 				IO: IO{
 					Out: NewOutports(map[string]Outport{
-						"out": NewOutport(NewSingleOutport(nil, PortAddr{Path: "b", Port: "out"}, nil, sharedCh), nil),
+						"out": NewOutport(NewSingleOutport(PortAddr{Path: "b", Port: "out"}, nil, sharedCh), nil),
 					}),
 				},
 			},
@@ -98,10 +98,10 @@ func TestDebugValidationDuplicateSenderOnSameChannel(t *testing.T) {
 				Ref: "consumer",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"in": NewInport(nil, NewSingleInport(nil, sharedCh, PortAddr{Path: "c", Port: "in"}, nil)),
+						"in": NewInport(nil, NewSingleInport(sharedCh, PortAddr{Path: "c", Port: "in"}, nil)),
 					}),
 					Out: NewOutports(map[string]Outport{
-						"out": NewOutport(NewSingleOutport(nil, PortAddr{Path: "c", Port: "out"}, nil, stopCh), nil),
+						"out": NewOutport(NewSingleOutport(PortAddr{Path: "c", Port: "out"}, nil, stopCh), nil),
 					}),
 				},
 			},
@@ -123,17 +123,17 @@ func TestDebugValidationDuplicateReceiverOnSameChannel(t *testing.T) {
 	stopCh := make(chan OrderedMsg)
 
 	prog := Program{
-		Start: NewSingleOutport(nil, PortAddr{Path: "in", Port: "start"}, nil, sharedCh),
-		Stop:  NewSingleInport(nil, stopCh, PortAddr{Path: "out", Port: "stop"}, nil),
+		Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, nil, sharedCh),
+		Stop:  NewSingleInport(stopCh, PortAddr{Path: "out", Port: "stop"}, nil),
 		FuncCalls: []FuncCall{
 			{
 				Ref: "recv_a",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"in": NewInport(nil, NewSingleInport(nil, sharedCh, PortAddr{Path: "a", Port: "in"}, nil)),
+						"in": NewInport(nil, NewSingleInport(sharedCh, PortAddr{Path: "a", Port: "in"}, nil)),
 					}),
 					Out: NewOutports(map[string]Outport{
-						"out": NewOutport(NewSingleOutport(nil, PortAddr{Path: "a", Port: "out"}, nil, stopCh), nil),
+						"out": NewOutport(NewSingleOutport(PortAddr{Path: "a", Port: "out"}, nil, stopCh), nil),
 					}),
 				},
 			},
@@ -141,7 +141,7 @@ func TestDebugValidationDuplicateReceiverOnSameChannel(t *testing.T) {
 				Ref: "recv_b",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"in": NewInport(nil, NewSingleInport(nil, sharedCh, PortAddr{Path: "b", Port: "in"}, nil)),
+						"in": NewInport(nil, NewSingleInport(sharedCh, PortAddr{Path: "b", Port: "in"}, nil)),
 					}),
 				},
 			},
@@ -169,22 +169,22 @@ func TestDebugValidationNilChannelsAndPorts(t *testing.T) {
 		t.Parallel()
 		validCh := make(chan OrderedMsg)
 		prog := Program{
-			Start: NewSingleOutport(nil, PortAddr{Path: "in", Port: "start"}, nil, nil),
-			Stop:  NewSingleInport(nil, nil, PortAddr{Path: "out", Port: "stop"}, nil),
+			Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, nil, nil),
+			Stop:  NewSingleInport(nil, PortAddr{Path: "out", Port: "stop"}, nil),
 			FuncCalls: []FuncCall{
 				{
 					Ref: "node",
 					IO: IO{
 						In: NewInports(map[string]Inport{
-							"single_nil": NewInport(nil, NewSingleInport(nil, nil, PortAddr{Path: "n", Port: "s_in"}, nil)),
-							"arr_nil": NewInport(NewArrayInport(nil, []<-chan OrderedMsg{
+							"single_nil": NewInport(nil, NewSingleInport(nil, PortAddr{Path: "n", Port: "s_in"}, nil)),
+							"arr_nil": NewInport(NewArrayInport([]<-chan OrderedMsg{
 								validCh,
 								nil,
 							}, PortAddr{Path: "n", Port: "a_in"}, nil), nil),
 						}),
 						Out: NewOutports(map[string]Outport{
-							"single_nil": NewOutport(NewSingleOutport(nil, PortAddr{Path: "n", Port: "s_out"}, nil, nil), nil),
-							"arr_nil": NewOutport(nil, NewArrayOutport(nil, PortAddr{Path: "n", Port: "a_out"}, nil, []chan<- OrderedMsg{
+							"single_nil": NewOutport(NewSingleOutport(PortAddr{Path: "n", Port: "s_out"}, nil, nil), nil),
+							"arr_nil": NewOutport(nil, NewArrayOutport(PortAddr{Path: "n", Port: "a_out"}, nil, []chan<- OrderedMsg{
 								validCh,
 								nil,
 							})),
@@ -215,19 +215,19 @@ func TestDebugValidationUnconnectedChannels(t *testing.T) {
 	danglingIn := make(chan OrderedMsg)
 
 	prog := Program{
-		Start: NewSingleOutport(nil, PortAddr{Path: "in", Port: "start"}, nil, startCh),
-		Stop:  NewSingleInport(nil, stopCh, PortAddr{Path: "out", Port: "stop"}, nil),
+		Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, nil, startCh),
+		Stop:  NewSingleInport(stopCh, PortAddr{Path: "out", Port: "stop"}, nil),
 		FuncCalls: []FuncCall{
 			{
 				Ref: "worker",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"in":       NewInport(nil, NewSingleInport(nil, startCh, PortAddr{Path: "w", Port: "in"}, nil)),
-						"dangling": NewInport(nil, NewSingleInport(nil, danglingIn, PortAddr{Path: "w", Port: "orphan_in"}, nil)),
+						"in":       NewInport(nil, NewSingleInport(startCh, PortAddr{Path: "w", Port: "in"}, nil)),
+						"dangling": NewInport(nil, NewSingleInport(danglingIn, PortAddr{Path: "w", Port: "orphan_in"}, nil)),
 					}),
 					Out: NewOutports(map[string]Outport{
-						"out":      NewOutport(NewSingleOutport(nil, PortAddr{Path: "w", Port: "out"}, nil, stopCh), nil),
-						"dangling": NewOutport(NewSingleOutport(nil, PortAddr{Path: "w", Port: "orphan_out"}, nil, danglingOut), nil),
+						"out":      NewOutport(NewSingleOutport(PortAddr{Path: "w", Port: "out"}, nil, stopCh), nil),
+						"dangling": NewOutport(NewSingleOutport(PortAddr{Path: "w", Port: "orphan_out"}, nil, danglingOut), nil),
 					}),
 				},
 			},
@@ -251,17 +251,17 @@ func TestDebugValidationDuplicatePortAddresses(t *testing.T) {
 	ch3 := make(chan OrderedMsg)
 
 	prog := Program{
-		Start: NewSingleOutport(nil, PortAddr{Path: "in", Port: "start"}, nil, ch1),
-		Stop:  NewSingleInport(nil, ch3, PortAddr{Path: "out", Port: "stop"}, nil),
+		Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, nil, ch1),
+		Stop:  NewSingleInport(ch3, PortAddr{Path: "out", Port: "stop"}, nil),
 		FuncCalls: []FuncCall{
 			{
 				Ref: "f1",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"in": NewInport(nil, NewSingleInport(nil, ch1, PortAddr{Path: "dup", Port: "in"}, nil)),
+						"in": NewInport(nil, NewSingleInport(ch1, PortAddr{Path: "dup", Port: "in"}, nil)),
 					}),
 					Out: NewOutports(map[string]Outport{
-						"out": NewOutport(NewSingleOutport(nil, PortAddr{Path: "dup", Port: "out"}, nil, ch2), nil),
+						"out": NewOutport(NewSingleOutport(PortAddr{Path: "dup", Port: "out"}, nil, ch2), nil),
 					}),
 				},
 			},
@@ -269,10 +269,10 @@ func TestDebugValidationDuplicatePortAddresses(t *testing.T) {
 				Ref: "f2",
 				IO: IO{
 					In: NewInports(map[string]Inport{
-						"in": NewInport(nil, NewSingleInport(nil, ch2, PortAddr{Path: "dup", Port: "in"}, nil)),
+						"in": NewInport(nil, NewSingleInport(ch2, PortAddr{Path: "dup", Port: "in"}, nil)),
 					}),
 					Out: NewOutports(map[string]Outport{
-						"out": NewOutport(NewSingleOutport(nil, PortAddr{Path: "dup", Port: "out"}, nil, ch3), nil),
+						"out": NewOutport(NewSingleOutport(PortAddr{Path: "dup", Port: "out"}, nil, ch3), nil),
 					}),
 				},
 			},
@@ -291,8 +291,8 @@ func TestDebugValidationMalformedPorts(t *testing.T) {
 
 	ch := make(chan OrderedMsg)
 	prog := Program{
-		Start: NewSingleOutport(nil, PortAddr{Path: "in", Port: "start"}, nil, ch),
-		Stop:  NewSingleInport(nil, ch, PortAddr{Path: "out", Port: "stop"}, nil),
+		Start: NewSingleOutport(PortAddr{Path: "in", Port: "start"}, nil, ch),
+		Stop:  NewSingleInport(ch, PortAddr{Path: "out", Port: "stop"}, nil),
 		FuncCalls: []FuncCall{
 			{
 				Ref: "bad",

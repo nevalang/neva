@@ -98,8 +98,8 @@ func (m *NevaDebugMonitor) leakGracePeriod() time.Duration {
 
 // inportAddr extracts the PortAddr of either a single or array inport.
 func inportAddr(port Inport) (PortAddr, bool) {
-	if port.single != nil {
-		return port.single.addr, true
+	if port.single != nil && port.single.addr != nil {
+		return port.single.addr.PortAddr, true
 	}
 	if port.array != nil {
 		return port.array.addr, true
@@ -109,11 +109,11 @@ func inportAddr(port Inport) (PortAddr, bool) {
 
 // outportAddr extracts the PortAddr of either a single or array outport.
 func outportAddr(port Outport) (PortAddr, bool) {
-	if port.single != nil {
-		return port.single.addr, true
+	if port.single != nil && port.single.addr != nil {
+		return port.single.addr.PortAddr, true
 	}
-	if port.array != nil {
-		return port.array.addr, true
+	if port.array != nil && len(port.array.slotAddrs) > 0 {
+		return port.array.slotAddrs[0].PortAddr, true
 	}
 	return PortAddr{}, false
 }
@@ -178,9 +178,9 @@ type nevaDebugInterceptor struct {
 }
 
 // Sent checks message immutability on the send side and forwards to base.
-func (d *nevaDebugInterceptor) Sent(ctx context.Context, sender PortSlotAddr, ordered OrderedMsg, hop TraceHop) {
+func (d *nevaDebugInterceptor) Sent(ctx context.Context, sender PortSlotAddr, ordered OrderedMsg) {
 	d.monitor.checkImmutability(sender, ordered, true)
-	d.base.Sent(ctx, sender, ordered, hop)
+	d.base.Sent(ctx, sender, ordered)
 }
 
 // Received checks message immutability on the receive side and forwards to base.

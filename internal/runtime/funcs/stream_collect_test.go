@@ -41,14 +41,13 @@ func TestStreamCollectorsTraceCloseFrame(t *testing.T) {
 			})
 
 			ctx := context.Background()
-			tracer := runtime.TracerFromIO(ports)
 			src := runtime.PortAddr{Path: "src/out", Port: "res"}
-			sendTracked(t, ctx, tracer, src, messages.NewStreamOpenMsg(), input)
-			sendTracked(t, ctx, tracer, src, messages.NewStreamDataMsg(collector.item), input)
-			closeFrame := sendTracked(t, ctx, tracer, src, messages.NewStreamCloseMsg(), input)
+			sendTracked(t, ctx, src, messages.NewStreamOpenMsg(), input)
+			sendTracked(t, ctx, src, messages.NewStreamDataMsg(collector.item), input)
+			closeFrame := sendTracked(t, ctx, src, messages.NewStreamCloseMsg(), input)
 
-			res := receiveTraced(t, tracer, output)
-			assertHopCauseIndexes(t, tracer, res, []runtime.OrderedMsg{closeFrame})
+			res := receiveTraced(t, output)
+			assertHopCauseIndexes(t, res, []runtime.OrderedMsg{closeFrame})
 		})
 	}
 }
