@@ -34,10 +34,14 @@ type NevaDebug struct {
 	// GoroutineLeaks verifies that all node goroutines exit within a short grace
 	// period after program cancellation.
 	GoroutineLeaks bool
+	// PortTypes makes the Go backend emit ReflectType descriptors and call
+	// runtime.EnablePortTypeValidation to validate every sent message against
+	// its outport's declared Neva type.
+	PortTypes bool
 }
 
-// HasRuntimeChecks reports whether any runtime-level check (beyond static graph
-// wiring validation) is enabled.
+// HasRuntimeChecks reports whether any NevaDebugMonitor runtime check
+// (msg_immutability or goroutine_leaks) is enabled.
 func (d NevaDebug) HasRuntimeChecks() bool {
 	return d.MsgImmutability || d.GoroutineLeaks
 }
@@ -80,11 +84,22 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 		return err
 	}
 
+	var portTypeDefs []templatePortTypeDef
+	var portTypeEntries []templatePortTypeEntry
+	if b.nevaDebug.PortTypes {
+		portTypeDefs, portTypeEntries, err = b.buildPortTypeData(prog.PortTypes)
+		if err != nil {
+			return err
+		}
+	}
+
 	tplData := templateData{
 		CompilerVersion:    pkg.Version,
 		ChanVarNames:       chanVarNames,
 		FuncCalls:          funcCalls,
-		UsesConfigMessages: usesConfigMessages(funcCalls),
+		PortTypeDefs:       portTypeDefs,
+		PortTypeEntries:    portTypeEntries,
+		UsesConfigMessages: usesConfigMessages(funcCalls) || len(portTypeEntries) > 0,
 		Trace:              trace,
 		TraceComment:       prog.Comment,
 		NevaDebug:          b.nevaDebug,
@@ -163,16 +178,28 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 			return fmt.Errorf("stop port chan not found for %s (port: %s)", export.Name, outPortName)
 		}
 
+		var portTypeDefs []templatePortTypeDef
+		var portTypeEntries []templatePortTypeEntry
+		if b.nevaDebug.PortTypes {
+			portTypeDefs, portTypeEntries, err = b.buildPortTypeData(prog.PortTypes)
+			if err != nil {
+				return err
+			}
+		}
+
 		exportList = append(exportList, exportTemplateData{
-			Name:          export.Name,
-			InFields:      inFields,
-			OutFields:     outFields,
-			ChanVarNames:  chanVarNames,
-			FuncCalls:     funcCalls,
-			Trace:         trace,
-			TraceComment:  prog.Comment,
-			StartPortChan: startChan,
-			StopPortChan:  stopChan,
+			Name:            export.Name,
+			InFields:        inFields,
+			OutFields:       outFields,
+			ChanVarNames:    chanVarNames,
+			FuncCalls:       funcCalls,
+			PortTypeDefs:    portTypeDefs,
+			PortTypeEntries: portTypeEntries,
+			Trace:           trace,
+			TraceComment:    prog.Comment,
+			StartPortChan:   startChan,
+			StopPortChan:    stopChan,
+			NevaDebug:       b.nevaDebug,
 		})
 	}
 
@@ -737,6 +764,52 @@ func (b Backend) chanVarNameFromPortAddr(addr ir.PortAddr) string {
 		s = fmt.Sprintf("%s_%s", addr.Path, addr.Port)
 	}
 	return handleSpecialChars(s)
+}
+
+func (b Backend) buildPortTypeData(
+	portTypes map[ir.PortAddr]*ir.Message,
+) ([]templatePortTypeDef, []templatePortTypeEntry, error) {
+	if len(portTypes) == 0 {
+		return nil, nil, nil
+	}
+
+	addrs := make([]ir.PortAddr, 0, len(portTypes))
+	for addr := range portTypes {
+		addrs = append(addrs, addr)
+	}
+	sort.Slice(addrs, func(i, j int) bool {
+		if addrs[i].Path != addrs[j].Path {
+			return addrs[i].Path < addrs[j].Path
+		}
+		return addrs[i].Port < addrs[j].Port
+	})
+
+	exprToVar := make(map[string]string, len(addrs))
+	defs := make([]templatePortTypeDef, 0, len(addrs))
+	entries := make([]templatePortTypeEntry, 0, len(addrs))
+
+	for _, addr := range addrs {
+		expr, err := b.getMessageString(portTypes[addr])
+		if err != nil {
+			return nil, nil, fmt.Errorf("emit port type for %s: %w", addr.String(), err)
+		}
+		varName, exists := exprToVar[expr]
+		if !exists {
+			varName = fmt.Sprintf("portType%d", len(defs))
+			exprToVar[expr] = varName
+			defs = append(defs, templatePortTypeDef{
+				VarName: varName,
+				Expr:    expr,
+			})
+		}
+		entries = append(entries, templatePortTypeEntry{
+			Path:    addr.Path,
+			Port:    addr.Port,
+			VarName: varName,
+		})
+	}
+
+	return defs, entries, nil
 }
 
 // NewBackend constructs a Go code-generation backend with optional external
