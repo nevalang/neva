@@ -50,7 +50,7 @@ func TestEmitLibraryTypeResolution(t *testing.T) {
 			runtimePath, err := filepath.Abs("../../../runtime")
 			require.NoError(t, err)
 			comp := compiler.New(libraryTypeTestBuilder{source}, parser.New(), &desug,
-				analyzer.MustNew(resolver), irgen.New(), NewBackend(runtimePath, false))
+				analyzer.MustNew(resolver), irgen.New(), NewBackend(runtimePath, NevaDebug{}))
 			root := t.TempDir()
 			dst := filepath.Join(root, "library")
 			require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/library\n\ngo 1.27\n"), 0o600))
