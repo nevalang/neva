@@ -104,6 +104,10 @@ available instead.
   explicitly asks to work on an existing branch.
 - Never merge, enable auto-merge, or close a review PR without a direct user
   command in the current conversation.
+- Before telling the user a PR is ready for review or merge (or sharing its
+  link as ready), rebase or update the branch onto current `origin/main`,
+  confirm via `gh pr view` that it is `MERGEABLE` with no conflicts, and
+  confirm via `gh pr checks` that all required checks are green.
 - Split pull requests before review, following the
   [contributing guide](docs/developer/contributing.md#pull-requests): aim for
   at most ~200 changed lines of non-test code, and split above ~400 unless the
