@@ -23,13 +23,9 @@ func TestRuntimeFuncsInvariants(t *testing.T) {
 	}
 
 	known := map[knownViolationKey]string{
-		{file: "funcs/regexp_submatch.go", rule: ruleErrPortType}:               "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "funcs/scanln.go", rule: ruleNoBlockingWithoutCtx}:               "tracked in PR #1310 (fix/stdin-cancellation)",
-		{file: "funcs/file_read_all_handle.go", rule: ruleNoResAndErrSamePath}:  "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "funcs/file_write_all_handle.go", rule: ruleNoResAndErrSamePath}: "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "funcs/image_new.go", rule: ruleNoResAndErrSamePath}:             "tracked in PR #1313 (fix/std-audit-bugs)",
-		{file: "messages/string.go", rule: ruleNoFmtSprintHotPath}:              "pre-existing StringRegexpSubmatch conversion",
-		{file: "runtime/program.go", rule: ruleResliceWithoutClear}:             "Select zeroes elements individually before reslicing; _select runs on empty buf",
+		{file: "funcs/scanln.go", rule: ruleNoBlockingWithoutCtx}:   "tracked in PR #1310 (fix/stdin-cancellation)",
+		{file: "messages/string.go", rule: ruleNoFmtSprintHotPath}:  "pre-existing StringRegexpSubmatch conversion",
+		{file: "runtime/program.go", rule: ruleResliceWithoutClear}: "Select zeroes elements individually before reslicing; _select runs on empty buf",
 	}
 
 	seenKnown := make(map[knownViolationKey]bool, len(known))
