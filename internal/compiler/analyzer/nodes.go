@@ -12,9 +12,12 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
+// foundInterface pairs a resolved node interface with its defining location
+// and any node-specific metadata computed during node analysis.
 type foundInterface struct {
-	location core.Location
-	iface    src.Interface
+	fieldNode *fieldNodeInfo
+	location  core.Location
+	iface     src.Interface
 }
 
 func (a Analyzer) analyzeNodes(
@@ -242,6 +245,15 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		}
 	}
 
+	var fieldInfo *fieldNodeInfo
+	if isBuiltinFieldNode(&node, location) {
+		var err *compiler.Error
+		fieldInfo, err = a.analyzeFieldNode(name, &node, resolvedNodeArgs, scope)
+		if err != nil {
+			return src.Node{}, foundInterface{}, err
+		}
+	}
+
 	if dependency != nil {
 		candidateScope := scope.Relocate(location)
 		if err := a.checkDependencyInterface(dependency, &nodeIface, resolvedNodeArgs, &candidateScope); err != nil {
@@ -274,8 +286,9 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 			OverloadIndex: overloadIndex,
 			Meta:          node.Meta,
 		}, foundInterface{
-			iface:    nodeIface,
-			location: location,
+			iface:     nodeIface,
+			location:  location,
+			fieldNode: fieldInfo,
 		}, nil
 }
 
