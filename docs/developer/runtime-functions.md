@@ -154,6 +154,9 @@ process-wide goroutine owns those reads and nodes wait for its data in a
 `select` on their context. Stdin is process-wide, which is why this reader is
 the one package-level runtime service.
 
+When a Go host calls an embedded Neva export (`--target go`) while also reading
+`os.Stdin` itself, `runtime.Stdin()` may read ahead by up to 32 KiB.
+
 ## Tests and Comments
 
 Add focused unit tests for every runtime behavior changed, including normal,
