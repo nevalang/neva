@@ -30,6 +30,9 @@ documentation named by `AGENTS.md` before editing.
   (wrapping when useful) or handle it locally; do not report an error and then
   continue as though it were handled.
 - Add doc comments for new exported Go functions and types.
+- Start every new or non-trivial Go file with a 2-3 sentence header comment
+  (before `package`, separated by a blank line so it is not treated as a
+  package doc comment) explaining what the file owns and why.
 
 ## Runtime
 

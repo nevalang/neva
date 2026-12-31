@@ -62,18 +62,12 @@ func (a Analyzer) analyzeNetwork(
 		hasGuard,
 		nodesUsage,
 		nodes,
+		&switchElseContext{
+			net:          net,
+			writtenNodes: writtenNodes,
+			scope:        &scope,
+		},
 	); err != nil {
-		return nil, err
-	}
-
-	if err := a.checkSwitchElse(&switchElseContext{
-		net:          net,
-		nodes:        nodes,
-		writtenNodes: writtenNodes,
-		nodesIfaces:  nodesIfaces,
-		nodesUsage:   nodesUsage,
-		scope:        &scope,
-	}); err != nil {
 		return nil, err
 	}
 
@@ -395,6 +389,7 @@ func (a Analyzer) analyzeNetPortsUsage(
 	hasGuard bool, // whether `?` is used by at least one node in the network
 	nodesUsage map[string]netNodeUsage,
 	nodes map[string]src.Node,
+	switchCtx *switchElseContext,
 ) *compiler.Error {
 	if err := checkSelfInportsUsage(&iface, nodesUsage); err != nil {
 		return err
@@ -402,7 +397,7 @@ func (a Analyzer) analyzeNetPortsUsage(
 	if err := checkSelfOutportsUsage(&iface, hasGuard, nodesUsage); err != nil {
 		return err
 	}
-	if err := checkNodesPortsUsage(&iface, nodesIfaces, nodesUsage, nodes); err != nil {
+	if err := a.checkNodesPortsUsage(&iface, nodesIfaces, nodesUsage, nodes, switchCtx); err != nil {
 		return err
 	}
 	return checkArraySlotsUsage(nodesUsage, nodes)
@@ -458,12 +453,14 @@ func checkSelfOutportsUsage(iface *src.Interface, hasGuard bool, nodesUsage map[
 }
 
 // checkNodesPortsUsage checks that every node is used, that every inport of a node
-// receives messages, that errors are handled and that some outport of a node is used.
-func checkNodesPortsUsage(
+// receives messages, that errors are handled and that some outport of a node is used,
+// including branch-exhaustiveness rules for builtin `If` and `Switch` nodes.
+func (a Analyzer) checkNodesPortsUsage(
 	iface *src.Interface,
 	nodesIfaces map[string]foundInterface,
 	nodesUsage map[string]netNodeUsage,
 	nodes map[string]src.Node,
+	switchCtx *switchElseContext,
 ) *compiler.Error {
 	for _, nodeName := range sortKeysBySourceOrder(slices.Collect(maps.Keys(nodesIfaces)), func(k string) core.Meta { return nodes[k].Meta }) {
 		nodeUsage, ok := nodesUsage[nodeName]
@@ -486,6 +483,9 @@ func checkNodesPortsUsage(
 			return err
 		}
 		if err := checkIfNodeBranches(nodeName, &node, &nodeIface, nodeUsage); err != nil {
+			return err
+		}
+		if err := a.checkSwitchNodeElse(nodeName, &node, &nodeIface, nodeUsage, switchCtx); err != nil {
 			return err
 		}
 	}

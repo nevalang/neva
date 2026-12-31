@@ -1,3 +1,9 @@
+// This file checks that every builtin `Switch` node handles every message.
+// An unconnected outport of a node is normally discarded, but for `Switch` that
+// would silently drop each message that matches no case, and the graph could
+// hang waiting for it. So `:else` may stay unconnected only when the cases cover
+// every tag of a union.
+
 package analyzer
 
 import (
@@ -12,48 +18,42 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
-// This file checks that every builtin `Switch` node handles every message.
-// An unconnected outport of a node is normally discarded, but for `Switch` that
-// would silently drop each message that matches no case, and the graph could
-// hang waiting for it. So `:else` may stay unconnected only when the cases cover
-// every tag of a union.
-
-// switchElseContext holds what checkSwitchElse needs from the analyzed network.
+// switchElseContext holds the network-level context needed to inspect a
+// builtin `Switch` node's case senders and format its written type argument.
 type switchElseContext struct {
-	nodes        map[string]src.Node // nodes with resolved type arguments
 	writtenNodes map[string]src.Node // nodes as written, to name types in errors
-	nodesIfaces  map[string]foundInterface
-	nodesUsage   map[string]netNodeUsage
 	scope        *src.Scope
 	net          []src.Connection
 }
 
-// checkSwitchElse reports the first builtin `Switch` node whose `:else` is not
-// connected while some message could match no case.
-func (a Analyzer) checkSwitchElse(ctx *switchElseContext) *compiler.Error {
-	for _, nodeName := range keysBySourceOrder(ctx.nodes, metaOfNode) {
-		node := ctx.nodes[nodeName]
-		nodeIface := ctx.nodesIfaces[nodeName]
-		if !isBuiltinSwitchNode(&node, &nodeIface.location) {
-			continue
-		}
-		if _, ok := ctx.nodesUsage[nodeName].Out["else"]; ok {
-			continue
-		}
+// checkSwitchNodeElse reports an unconnected `:else` outport on a builtin
+// `Switch` node when some input message could match no case.
+func (a Analyzer) checkSwitchNodeElse(
+	nodeName string,
+	node *src.Node,
+	nodeIface *foundInterface,
+	nodeUsage netNodeUsage,
+	ctx *switchElseContext,
+) *compiler.Error {
+	if !isBuiltinSwitchNode(node, &nodeIface.location) {
+		return nil
+	}
+	if _, ok := nodeUsage.Out["else"]; ok {
+		return nil
+	}
 
-		writtenArg := node.TypeArgs[0]
-		if written := ctx.writtenNodes[nodeName]; len(written.TypeArgs) > 0 {
-			writtenArg = written.TypeArgs[0]
-		}
-		union := node.TypeArgs[0].Lit
-		if union == nil || union.Union == nil {
-			return switchElseNotConnectedError(nodeName, &node, &writtenArg, nil, 0)
-		}
+	writtenArg := node.TypeArgs[0]
+	if written := ctx.writtenNodes[nodeName]; len(written.TypeArgs) > 0 {
+		writtenArg = written.TypeArgs[0]
+	}
+	union := node.TypeArgs[0].Lit
+	if union == nil || union.Union == nil {
+		return switchElseNotConnectedError(nodeName, node, &writtenArg, nil, 0)
+	}
 
-		if missing := a.uncoveredSwitchTags(ctx, nodeName, union.Union); len(missing) > 0 {
-			nextCase := len(ctx.nodesUsage[nodeName].In["case"])
-			return switchElseNotConnectedError(nodeName, &node, &writtenArg, missing, nextCase)
-		}
+	if missing := a.uncoveredSwitchTags(ctx, nodeName, union.Union); len(missing) > 0 {
+		nextCase := len(nodeUsage.In["case"])
+		return switchElseNotConnectedError(nodeName, node, &writtenArg, missing, nextCase)
 	}
 	return nil
 }

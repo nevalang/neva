@@ -92,6 +92,10 @@ available instead.
 7. Comment non-obvious algorithmic choices, magic constants, and performance
    invariants directly in code (e.g., amortized `2*TraceDepth` bounds,
    parallel-slice memory layouts).
+8. Start every new or non-trivial Go file with a 2-3 sentence header comment
+   (before `package`, separated by a blank line so it is not treated as a
+   package doc comment) explaining what the file owns and why, so humans and
+   agents know immediately what they are reading.
 
 ## Operating Standards
 

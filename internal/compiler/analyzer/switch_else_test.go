@@ -1,3 +1,7 @@
+// Unit tests for builtin `Switch` exhaustiveness checking in switch_else.go.
+// Covers which case-slot wirings count as statically covering a union tag and
+// the exact diagnostic wording when `:else` is missing.
+
 package analyzer
 
 import (
