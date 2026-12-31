@@ -3,19 +3,105 @@
 package parser
 
 import (
+	"bytes"
 	"cmp"
+	"crypto/sha256"
+	"encoding/gob"
+	"encoding/hex"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/antlr4-go/antlr/v4"
 
 	"github.com/nevalang/neva/internal/compiler"
+	"github.com/nevalang/neva/pkg"
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
 )
 
 type Parser struct{}
+
+var (
+	stdParsedMu  sync.Mutex
+	stdParsedKey string
+	stdParsedMod src.Module
+)
+
+func stdRawKey(modRef core.ModuleRef, raw compiler.RawModule) string {
+	h := sha256.New()
+	h.Write([]byte("std-parse-cache-v2")) // bump if AST JSON shape changes
+	h.Write([]byte{0})
+	h.Write([]byte(modRef.Path))
+	h.Write([]byte{0})
+	h.Write([]byte(modRef.Version))
+	for _, pkgName := range slices.Sorted(maps.Keys(raw.Packages)) {
+		h.Write([]byte{0})
+		h.Write([]byte(pkgName))
+		files := raw.Packages[pkgName]
+		for _, fileName := range slices.Sorted(maps.Keys(files)) {
+			h.Write([]byte{0})
+			h.Write([]byte(fileName))
+			h.Write([]byte{0})
+			h.Write(files[fileName])
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func stdParseCachePath(key string) (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, "neva", "cache", "std_parse_"+key+".gob"), nil
+}
+
+func loadStdParsedCache(key string) (src.Module, bool) {
+	path, err := stdParseCachePath(key)
+	if err != nil {
+		return src.Module{}, false
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return src.Module{}, false
+	}
+	var m src.Module
+	if err := gob.NewDecoder(bytes.NewReader(b)).Decode(&m); err != nil {
+		return src.Module{}, false
+	}
+	if m.Packages == nil {
+		return src.Module{}, false
+	}
+	return m, true
+}
+
+func storeStdParsedCache(key string, m src.Module) {
+	path, err := stdParseCachePath(key)
+	if err != nil {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return
+	}
+	var buf bytes.Buffer
+	if err := gob.NewEncoder(&buf).Encode(m); err != nil {
+		return
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, buf.Bytes(), 0o644); err != nil {
+		return
+	}
+	_ = os.Rename(tmp, path)
+}
+
+func cloneModule(m src.Module) (src.Module, error) {
+	// shortcut: std AST is shared (no deep clone), safe while compiler stages treat std as read-only; add deep clone if a stage mutates std AST.
+	return m, nil
+}
 
 func (p Parser) ParseModules(
 	rawMods map[core.ModuleRef]compiler.RawModule,
@@ -24,15 +110,65 @@ func (p Parser) ParseModules(
 
 	for _, modRef := range sortedModRefs(rawMods) {
 		rawMod := rawMods[modRef]
+
+		if modRef.Path == "std" && modRef.Version == pkg.Version {
+			key := stdRawKey(modRef, rawMod)
+			stdParsedMu.Lock()
+			if stdParsedKey == key && stdParsedMod.Packages != nil {
+				cached, cloneErr := cloneModule(stdParsedMod)
+				stdParsedMu.Unlock()
+				if cloneErr != nil {
+					return nil, compiler.NewInternalError("clone cached std module: %v", cloneErr)
+				}
+				cached.Manifest = rawMod.Manifest
+				parsedMods[modRef] = cached
+				continue
+			}
+			stdParsedMu.Unlock()
+
+			if disk, ok := loadStdParsedCache(key); ok {
+				stdParsedMu.Lock()
+				stdParsedKey = key
+				stdParsedMod = disk
+				cached, cloneErr := cloneModule(stdParsedMod)
+				stdParsedMu.Unlock()
+				if cloneErr != nil {
+					return nil, compiler.NewInternalError("clone cached std module: %v", cloneErr)
+				}
+				cached.Manifest = rawMod.Manifest
+				parsedMods[modRef] = cached
+				continue
+			}
+		}
+
 		parsedPkgs, err := p.ParsePackages(modRef, rawMod.Packages)
 		if err != nil {
 			return nil, err
 		}
 
-		parsedMods[modRef] = src.Module{
+		parsedMod := src.Module{
 			Manifest: rawMod.Manifest,
 			Packages: parsedPkgs,
 		}
+
+		if modRef.Path == "std" && modRef.Version == pkg.Version {
+			key := stdRawKey(modRef, rawMod)
+			stdParsedMu.Lock()
+			if stdParsedKey != key || stdParsedMod.Packages == nil {
+				if clone, cloneErr := cloneModule(parsedMod); cloneErr == nil {
+					stdParsedKey = key
+					stdParsedMod = clone
+					stdParsedMu.Unlock()
+					storeStdParsedCache(key, clone)
+				} else {
+					stdParsedMu.Unlock()
+				}
+			} else {
+				stdParsedMu.Unlock()
+			}
+		}
+
+		parsedMods[modRef] = parsedMod
 	}
 
 	return parsedMods, nil
