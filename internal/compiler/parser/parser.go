@@ -52,12 +52,20 @@ func stdRawKey(modRef core.ModuleRef, raw compiler.RawModule) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-func stdParseCachePath(key string) (string, error) {
+var stdCacheBaseDir = func() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, "neva", "cache", "std_parse_"+key+".gob"), nil
+	return filepath.Join(home, "neva", "cache"), nil
+}
+
+func stdParseCachePath(key string) (string, error) {
+	dir, err := stdCacheBaseDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "std_parse_"+key+".gob"), nil
 }
 
 func loadStdParsedCache(key string) (src.Module, bool) {

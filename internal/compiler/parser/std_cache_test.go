@@ -10,7 +10,29 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func resetStdParseCache(t testing.TB) {
+	t.Helper()
+	stdParsedMu.Lock()
+	stdParsedKey = ""
+	stdParsedMod = src.Module{}
+	stdParsedMu.Unlock()
+	oldBase := stdCacheBaseDir
+	stdCacheBaseDir = func() (string, error) { return t.TempDir(), nil }
+	t.Cleanup(func() {
+		stdCacheBaseDir = oldBase
+		resetStdParseCacheState()
+	})
+}
+
+func resetStdParseCacheState() {
+	stdParsedMu.Lock()
+	stdParsedKey = ""
+	stdParsedMod = src.Module{}
+	stdParsedMu.Unlock()
+}
+
 func TestParser_ParseModules_StdCacheReturnsIndependentCopy(t *testing.T) {
+	resetStdParseCache(t)
 	p := New()
 	ref := core.ModuleRef{Path: "std", Version: pkg.Version}
 	raw := map[core.ModuleRef]compiler.RawModule{
@@ -18,16 +40,11 @@ func TestParser_ParseModules_StdCacheReturnsIndependentCopy(t *testing.T) {
 			Manifest: src.ModuleManifest{Deps: map[string]core.ModuleRef{}},
 			Packages: map[string]compiler.RawPackage{
 				"builtin": {
-					"core": []byte("pub def Add<T int>(a T, b T) (res T)\n"),
+					"core": []byte("pub def New<T>(sig any) (res T)\n"),
 				},
 			},
 		},
 	}
-
-	stdParsedMu.Lock()
-	stdParsedKey = ""
-	stdParsedMod = src.Module{}
-	stdParsedMu.Unlock()
 
 	got1, err := p.ParseModules(raw)
 	require.Nil(t, err)
@@ -35,12 +52,16 @@ func TestParser_ParseModules_StdCacheReturnsIndependentCopy(t *testing.T) {
 	require.Nil(t, err)
 
 	// same parsed content
-	require.Equal(t, got1[ref].Packages["builtin"]["core"].Entities["Add"].IsPublic, got2[ref].Packages["builtin"]["core"].Entities["Add"].IsPublic)
+	require.Equal(t, got1[ref].Packages["builtin"]["core"].Entities["New"].IsPublic, got2[ref].Packages["builtin"]["core"].Entities["New"].IsPublic)
 	require.Equal(t, len(got1[ref].Packages["builtin"]["core"].Entities), len(got2[ref].Packages["builtin"]["core"].Entities))
 }
 
 func BenchmarkParseModules_Std(b *testing.B) {
-	// Loads real std from repo to measure parse-vs-cache impact.
+	oldBase := stdCacheBaseDir
+	b.Cleanup(func() {
+		stdCacheBaseDir = oldBase
+		resetStdParseCacheState()
+	})
 	ref := core.ModuleRef{Path: "std", Version: pkg.Version}
 	pkgs := map[string]compiler.RawPackage{}
 	// minimal fake std-like module is enough to exercise cache path; real std is loaded in e2e/bench flows.
@@ -49,10 +70,8 @@ func BenchmarkParseModules_Std(b *testing.B) {
 
 	b.Run("uncached", func(b *testing.B) {
 		for i := 0; i < b.N; i++ {
-			stdParsedMu.Lock()
-			stdParsedKey = ""
-			stdParsedMod = src.Module{}
-			stdParsedMu.Unlock()
+			resetStdParseCacheState()
+			stdCacheBaseDir = func() (string, error) { return b.TempDir(), nil }
 			p := New()
 			_, err := p.ParseModules(raw)
 			if err != nil {
@@ -61,10 +80,8 @@ func BenchmarkParseModules_Std(b *testing.B) {
 		}
 	})
 	b.Run("cached", func(b *testing.B) {
-		stdParsedMu.Lock()
-		stdParsedKey = ""
-		stdParsedMod = src.Module{}
-		stdParsedMu.Unlock()
+		resetStdParseCacheState()
+		stdCacheBaseDir = func() (string, error) { return b.TempDir(), nil }
 		p := New()
 		if _, err := p.ParseModules(raw); err != nil {
 			b.Fatal(err)
