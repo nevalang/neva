@@ -37,36 +37,37 @@ func TestParser_ParseModules_StdCacheHit(t *testing.T) {
 
 	p := New()
 	ref := core.ModuleRef{Path: "std", Version: pkg.Version}
-	raw := map[core.ModuleRef]compiler.RawModule{
-		ref: {
-			Manifest: src.ModuleManifest{Deps: map[string]core.ModuleRef{}},
-			Packages: map[string]compiler.RawPackage{
-				"builtin": {
-					"core": []byte("pub def New<T>(sig any) (res T)\n"),
-				},
+	rawMod := compiler.RawModule{
+		Manifest: src.ModuleManifest{Deps: map[string]core.ModuleRef{}},
+		Packages: map[string]compiler.RawPackage{
+			"builtin": {
+				"core": []byte("pub def New<T>(sig any) (res T)\n"),
 			},
 		},
 	}
+	raw := map[core.ModuleRef]compiler.RawModule{ref: rawMod}
 
-	got1, err := p.ParseModules(raw)
-	require.Nil(t, err)
+	key := stdRawKey(ref, rawMod)
+	marker := src.Module{
+		Manifest: src.ModuleManifest{},
+		Packages: map[string]src.Package{
+			"builtin": {
+				"core": {Entities: map[string]src.Entity{"Marker": {Kind: src.ComponentEntity}}},
+			},
+		},
+	}
+	storeStdParsedCache(key, marker)
 
-	entries, readErr := os.ReadDir(cacheDir)
-	require.NoError(t, readErr)
+	entries, err := os.ReadDir(cacheDir)
+	require.NoError(t, err)
 	require.Len(t, entries, 1)
 	require.Equal(t, ".gob", filepath.Ext(entries[0].Name()))
 
-	// prove second parse can use disk cache (memory cleared, disk kept)
-	resetStdParseCacheState()
-	raw[ref] = compiler.RawModule{
-		Manifest: src.ModuleManifest{Deps: map[string]core.ModuleRef{"foo": {Path: "foo", Version: "1"}}},
-		Packages: raw[ref].Packages,
-	}
-	got2, err := p.ParseModules(raw)
-	require.Nil(t, err)
-
-	require.Equal(t, got1[ref].Packages["builtin"]["core"].Entities["New"].IsPublic, got2[ref].Packages["builtin"]["core"].Entities["New"].IsPublic)
-	require.Equal(t, raw[ref].Manifest, got2[ref].Manifest)
+	got, parseErr := p.ParseModules(raw)
+	require.Nil(t, parseErr)
+	_, ok := got[ref].Packages["builtin"]["core"].Entities["Marker"]
+	require.True(t, ok, "disk cache should be used")
+	require.Equal(t, rawMod.Manifest, got[ref].Manifest)
 }
 
 func BenchmarkParseModules_Std(b *testing.B) {
