@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/nevalang/neva/internal/compiler"
@@ -12,12 +14,9 @@ import (
 
 func resetStdParseCache(t testing.TB) {
 	t.Helper()
-	stdParsedMu.Lock()
-	stdParsedKey = ""
-	stdParsedMod = src.Module{}
-	stdParsedMu.Unlock()
 	oldBase := stdCacheBaseDir
 	stdCacheBaseDir = func() (string, error) { return t.TempDir(), nil }
+	resetStdParseCacheState()
 	t.Cleanup(func() {
 		stdCacheBaseDir = oldBase
 		resetStdParseCacheState()
@@ -31,8 +30,11 @@ func resetStdParseCacheState() {
 	stdParsedMu.Unlock()
 }
 
-func TestParser_ParseModules_StdCacheReturnsIndependentCopy(t *testing.T) {
+func TestParser_ParseModules_StdCacheHit(t *testing.T) {
 	resetStdParseCache(t)
+	cacheDir := t.TempDir()
+	stdCacheBaseDir = func() (string, error) { return cacheDir, nil }
+
 	p := New()
 	ref := core.ModuleRef{Path: "std", Version: pkg.Version}
 	raw := map[core.ModuleRef]compiler.RawModule{
@@ -48,12 +50,23 @@ func TestParser_ParseModules_StdCacheReturnsIndependentCopy(t *testing.T) {
 
 	got1, err := p.ParseModules(raw)
 	require.Nil(t, err)
+
+	entries, readErr := os.ReadDir(cacheDir)
+	require.NoError(t, readErr)
+	require.Len(t, entries, 1)
+	require.Equal(t, ".gob", filepath.Ext(entries[0].Name()))
+
+	// prove second parse can use disk cache (memory cleared, disk kept)
+	resetStdParseCacheState()
+	raw[ref] = compiler.RawModule{
+		Manifest: src.ModuleManifest{Deps: map[string]core.ModuleRef{"foo": {Path: "foo", Version: "1"}}},
+		Packages: raw[ref].Packages,
+	}
 	got2, err := p.ParseModules(raw)
 	require.Nil(t, err)
 
-	// same parsed content
 	require.Equal(t, got1[ref].Packages["builtin"]["core"].Entities["New"].IsPublic, got2[ref].Packages["builtin"]["core"].Entities["New"].IsPublic)
-	require.Equal(t, len(got1[ref].Packages["builtin"]["core"].Entities), len(got2[ref].Packages["builtin"]["core"].Entities))
+	require.Equal(t, raw[ref].Manifest, got2[ref].Manifest)
 }
 
 func BenchmarkParseModules_Std(b *testing.B) {

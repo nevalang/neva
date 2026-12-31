@@ -33,7 +33,8 @@ var (
 
 func stdRawKey(modRef core.ModuleRef, raw compiler.RawModule) string {
 	h := sha256.New()
-	h.Write([]byte("std-parse-cache-v2")) // bump if AST JSON shape changes
+	// bump if AST shape or parser logic changes
+	h.Write([]byte("std-parse-cache-v3"))
 	h.Write([]byte{0})
 	h.Write([]byte(modRef.Path))
 	h.Write([]byte{0})
@@ -92,18 +93,31 @@ func storeStdParsedCache(key string, m src.Module) {
 	if err != nil {
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return
 	}
 	var buf bytes.Buffer
 	if err := gob.NewEncoder(&buf).Encode(m); err != nil {
 		return
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, buf.Bytes(), 0o644); err != nil {
+	tmp, err := os.CreateTemp(dir, "std_parse_*.tmp")
+	if err != nil {
 		return
 	}
-	_ = os.Rename(tmp, path)
+	tmpName := tmp.Name()
+	if _, err := tmp.Write(buf.Bytes()); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
+		return
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		_ = os.Remove(tmpName)
+	}
 }
 
 func cloneModule(m src.Module) (src.Module, error) {
