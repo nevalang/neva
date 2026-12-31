@@ -132,11 +132,12 @@ func (p Parser) ParseModules(
 
 	for _, modRef := range sortedModRefs(rawMods) {
 		rawMod := rawMods[modRef]
-
-		if modRef.Path == "std" && modRef.Version == pkg.Version {
-			key := stdRawKey(modRef, rawMod)
+		isStd := modRef.Path == "std" && modRef.Version == pkg.Version
+		var stdKey string
+		if isStd {
+			stdKey = stdRawKey(modRef, rawMod)
 			stdParsedMu.Lock()
-			if stdParsedKey == key && stdParsedMod.Packages != nil {
+			if stdParsedKey == stdKey && stdParsedMod.Packages != nil {
 				cached, cloneErr := cloneModule(stdParsedMod)
 				stdParsedMu.Unlock()
 				if cloneErr != nil {
@@ -148,9 +149,9 @@ func (p Parser) ParseModules(
 			}
 			stdParsedMu.Unlock()
 
-			if disk, ok := loadStdParsedCache(key); ok {
+			if disk, ok := loadStdParsedCache(stdKey); ok {
 				stdParsedMu.Lock()
-				stdParsedKey = key
+				stdParsedKey = stdKey
 				stdParsedMod = disk
 				cached, cloneErr := cloneModule(stdParsedMod)
 				stdParsedMu.Unlock()
@@ -173,15 +174,14 @@ func (p Parser) ParseModules(
 			Packages: parsedPkgs,
 		}
 
-		if modRef.Path == "std" && modRef.Version == pkg.Version {
-			key := stdRawKey(modRef, rawMod)
+		if isStd {
 			stdParsedMu.Lock()
-			if stdParsedKey != key || stdParsedMod.Packages == nil {
+			if stdParsedKey != stdKey || stdParsedMod.Packages == nil {
 				if clone, cloneErr := cloneModule(parsedMod); cloneErr == nil {
-					stdParsedKey = key
+					stdParsedKey = stdKey
 					stdParsedMod = clone
 					stdParsedMu.Unlock()
-					storeStdParsedCache(key, clone)
+					storeStdParsedCache(stdKey, clone)
 				} else {
 					stdParsedMu.Unlock()
 				}

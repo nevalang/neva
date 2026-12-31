@@ -30,6 +30,33 @@ func resetStdParseCacheState() {
 	stdParsedMu.Unlock()
 }
 
+func TestParser_ParseModules_StdMemoryCacheHit(t *testing.T) {
+	resetStdParseCache(t)
+	cacheDir := t.TempDir()
+	stdCacheBaseDir = func() (string, error) { return cacheDir, nil }
+
+	p := New()
+	ref := core.ModuleRef{Path: "std", Version: pkg.Version}
+	rawMod := compiler.RawModule{
+		Manifest: src.ModuleManifest{Deps: map[string]core.ModuleRef{}},
+		Packages: map[string]compiler.RawPackage{
+			"builtin": {"core": []byte("pub def New<T>(sig any) (res T)\n")},
+		},
+	}
+	raw := map[core.ModuleRef]compiler.RawModule{ref: rawMod}
+
+	got1, err := p.ParseModules(raw)
+	require.Nil(t, err)
+
+	// break disk source; memory cache must still serve
+	stdCacheBaseDir = func() (string, error) { return filepath.Join(cacheDir, "missing"), nil }
+	require.NoError(t, os.RemoveAll(cacheDir))
+
+	got2, err := p.ParseModules(raw)
+	require.Nil(t, err)
+	require.Equal(t, got1[ref].Packages["builtin"]["core"].Entities["New"].IsPublic, got2[ref].Packages["builtin"]["core"].Entities["New"].IsPublic)
+}
+
 func TestParser_ParseModules_StdCacheHit(t *testing.T) {
 	resetStdParseCache(t)
 	cacheDir := t.TempDir()
