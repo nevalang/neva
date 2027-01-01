@@ -51,8 +51,8 @@ func (c fileOpen) handleFileMessage(
 ) bool {
 	file, err := os.Open(nameMsg.Str())
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), nameMsg)
 	}
 
-	return storeAndSendFileHandle(ctx, handles, file, resOut, errOut)
+	return storeAndSendFileHandle(ctx, handles, file, nameMsg, resOut, errOut)
 }

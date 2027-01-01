@@ -456,7 +456,7 @@ func TestStoreAndSendFileHandleCleansUpWhenContextIsCanceled(t *testing.T) {
 		"err": make(chan runtime.OrderedMsg),
 	}, "err")
 
-	ok := storeAndSendFileHandle(ctx, store, file, resOut, errOut)
+	ok := storeAndSendFileHandle(ctx, store, file, runtime.OrderedMsg{}, resOut, errOut)
 	if ok {
 		t.Fatal("storeAndSendFileHandle() returned true after context cancellation")
 	}
@@ -599,10 +599,7 @@ func mustSingleOutport(
 ) runtime.SingleOutport {
 	tb.Helper()
 
-	tracer := runtime.NewTracer()
-	port := runtime.NewSingleOutport(
-		tracer,
-		runtime.PortAddr{Path: "test/out", Port: name},
+	port := runtime.NewSingleOutport(runtime.PortAddr{Path: "test/out", Port: name},
 		runtime.NoEffectInterceptor{},
 		outChans[name],
 	)

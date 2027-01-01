@@ -87,12 +87,12 @@ def Mod5(num int) (then int, else int) {
 
 def ModHelper(num int, den int) (then int, else int) {
 	mod Mod
-	cond Cond<int>
+	if If<int>
 	eq Eq<int>
 	---
 	:num -> [
 		mod:left,
-		cond:data,
+		if:data,
 	]
 	:den -> mod:right
 
@@ -100,8 +100,8 @@ def ModHelper(num int, den int) (then int, else int) {
 		eq:left,
 		0 -> eq:right,
 	]
-	eq -> cond:if
+	eq -> if:cond
 
-	cond:then -> :then
-	cond:else -> :else
+	if:then -> :then
+	if:else -> :else
 }

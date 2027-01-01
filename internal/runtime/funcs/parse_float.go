@@ -47,13 +47,13 @@ func (p parseFloat) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Cont
 			parsedNum, err := messages.FloatFromString(dataMsg.Msg, bitsMsg.Msg)
 			if err != nil {
 				err = errors.New(strings.TrimPrefix(err.Error(), "strconv.ParseFloat: "))
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), dataMsg, bitsMsg) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, parsedNum) {
+			if !resOut.Send(ctx, parsedNum, dataMsg, bitsMsg) {
 				return
 			}
 		}

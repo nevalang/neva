@@ -35,7 +35,7 @@ func (streamJust) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context
 }
 
 func sendSingleItemStream(ctx context.Context, resOut runtime.SingleOutport, dataMsg runtime.OrderedMsg) bool {
-	return resOut.Send(ctx, messages.NewStreamOpenMsg()) &&
-		resOut.Send(ctx, messages.NewStreamDataMsg(dataMsg.Msg)) &&
-		resOut.Send(ctx, messages.NewStreamCloseMsg())
+	return resOut.Send(ctx, messages.NewStreamOpenMsg(), dataMsg) &&
+		resOut.Send(ctx, messages.NewStreamDataMsg(dataMsg.Msg), dataMsg) &&
+		resOut.Send(ctx, messages.NewStreamCloseMsg(), dataMsg)
 }

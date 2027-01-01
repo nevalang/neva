@@ -101,15 +101,15 @@ Now imagine we want to replace `Logger` with another component based on a condit
 
 ```neva
 def App(data any, prod bool) (sig any) {
-   cond Cond
+   if If
    businessLogic Logic
    prodLogger ProdLogger
    mockLogger MockLogger
    ---
-   :data -> businessLogic -> cond:data
-   :prod -> cond:if
-   cond:then -> prodLogger
-   cond:else -> mockLogger
+   :data -> businessLogic -> if:data
+   :prod -> if:cond
+   if:then -> prodLogger
+   if:else -> mockLogger
    [prodLogger, mockLogger] -> :sig
 }
 ```

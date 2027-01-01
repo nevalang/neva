@@ -42,7 +42,7 @@ func (httpGet) Create(funcIO runtime.IO, _ messages.Msg) (func(ctx context.Conte
 			// connection and the body read below.
 			req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlMsg.Str(), nil)
 			if err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), urlMsg) {
 					return
 				}
 				continue
@@ -54,7 +54,7 @@ func (httpGet) Create(funcIO runtime.IO, _ messages.Msg) (func(ctx context.Conte
 				if ctx.Err() != nil {
 					return
 				}
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), urlMsg) {
 					return
 				}
 				continue
@@ -66,13 +66,13 @@ func (httpGet) Create(funcIO runtime.IO, _ messages.Msg) (func(ctx context.Conte
 				return
 			}
 			if err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), urlMsg) {
 					return
 				}
 				continue
 			}
 			if closeErr != nil {
-				if !errOut.Send(ctx, errFromErr(closeErr)) {
+				if !errOut.Send(ctx, errFromErr(closeErr), urlMsg) {
 					return
 				}
 				continue
@@ -81,6 +81,7 @@ func (httpGet) Create(funcIO runtime.IO, _ messages.Msg) (func(ctx context.Conte
 			if !resOut.Send(
 				ctx,
 				respMsg(resp.StatusCode, body),
+				urlMsg,
 			) {
 				return
 			}

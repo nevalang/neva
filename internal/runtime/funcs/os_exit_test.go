@@ -11,19 +11,14 @@ import (
 func TestCall_ReturnsCustomExitCodeFromOSExit(t *testing.T) {
 	startToExit := make(chan runtime.OrderedMsg, 1)
 	stopChan := make(chan runtime.OrderedMsg)
-	tracer := runtime.NewTracer()
 	interceptor := runtime.NoEffectInterceptor{}
 
 	prog := runtime.Program{
-		Start: runtime.NewSingleOutport(
-			tracer,
-			runtime.PortAddr{Path: "prog", Port: "start"},
+		Start: runtime.NewSingleOutport(runtime.PortAddr{Path: "prog", Port: "start"},
 			interceptor,
 			startToExit,
 		),
-		Stop: runtime.NewSingleInport(
-			tracer,
-			stopChan,
+		Stop: runtime.NewSingleInport(stopChan,
 			runtime.PortAddr{Path: "prog", Port: "stop"},
 			interceptor,
 		),
@@ -34,9 +29,7 @@ func TestCall_ReturnsCustomExitCodeFromOSExit(t *testing.T) {
 					In: runtime.NewInports(map[string]runtime.Inport{
 						"code": runtime.NewInport(
 							nil,
-							runtime.NewSingleInport(
-								tracer,
-								startToExit,
+							runtime.NewSingleInport(startToExit,
 								runtime.PortAddr{Path: "os/exit/in", Port: "code"},
 								interceptor,
 							),

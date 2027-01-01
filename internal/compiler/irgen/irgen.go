@@ -10,7 +10,21 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
-type Generator struct{}
+// Options configures IR generation. The zero value produces a normal IR program
+// without NEVADEBUG metadata.
+type Options struct {
+	PortTypes bool
+}
+
+type Generator struct {
+	options Options
+}
+
+// WithOptions returns a copy of the generator configured with opts.
+func (g Generator) WithOptions(opts Options) Generator {
+	g.options = opts
+	return g
+}
 
 type (
 	nodeContext struct {
@@ -110,11 +124,18 @@ func (g Generator) GenerateForComponent(
 			pkgName,
 		),
 	}
+	if g.options.PortTypes {
+		result.PortTypes = map[ir.PortAddr]*ir.Message{}
+		if err := g.collectRootInportTypes(version, rootTypeArgs, scope.Relocate(loc), result); err != nil {
+			return nil, err
+		}
+	}
 
 	g.processNode(rootNodeCtx, scope, result)
 
 	return &ir.Program{
 		Connections: result.Connections,
+		PortTypes:   result.PortTypes,
 		Funcs:       result.Funcs,
 		Comment:     result.Comment,
 	}, nil
@@ -152,23 +173,16 @@ func (g Generator) processNode(
 	runtimeFuncRef, version := g.getFuncRef(components, nodeCtx.node)
 
 	if runtimeFuncRef != "" {
-		cfgMsg, err := g.getConfigMsg(
+		g.emitFuncCall(
+			runtimeFuncRef,
 			nodeCtx.node,
 			version,
+			inportAddrs,
+			outportAddrs,
 			scope,
 			scope.Relocate(location),
+			result,
 		)
-		if err != nil {
-			panic(err)
-		}
-		result.Funcs = append(result.Funcs, ir.FuncCall{
-			Ref: runtimeFuncRef,
-			IO: ir.FuncIO{
-				In:  inportAddrs,
-				Out: outportAddrs,
-			},
-			Msg: cfgMsg,
-		})
 		return
 	}
 
@@ -184,7 +198,7 @@ func (g Generator) processNode(
 
 	// Analyzed nodes refer to this component's type parameters symbolically.
 	// Instantiate them with the arguments of this concrete use of the component.
-	typeArgs := typeArgsByParam(version.TypeParams.Params, nodeCtx.node.TypeArgs)
+	typeArgs := typeArgsWithConstraints(version.TypeParams.Params, nodeCtx.node.TypeArgs)
 
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for subnodeName, subnode := range version.Nodes {

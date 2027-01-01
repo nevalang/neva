@@ -55,13 +55,13 @@ func (d dotenvLoadFrom) Create(rio runtime.IO, _ messages.Msg) (func(ctx context
 			}
 
 			if err := loadDotenvFile(filename, d.override); err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), filenameMsg) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, emptyStruct()) {
+			if !resOut.Send(ctx, emptyStruct(), filenameMsg) {
 				return
 			}
 		}
@@ -90,18 +90,19 @@ func (d dotenvLoad) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Con
 
 	return func(ctx context.Context) {
 		for {
-			if _, ok := sigIn.Receive(ctx); !ok {
+			sigMsg, ok := sigIn.Receive(ctx)
+			if !ok {
 				return
 			}
 
 			if err := loadDotenvFile(".env", d.override); err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), sigMsg) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, emptyStruct()) {
+			if !resOut.Send(ctx, emptyStruct(), sigMsg) {
 				return
 			}
 		}

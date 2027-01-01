@@ -50,12 +50,12 @@ func (c fileClose) handleFileMessage(
 ) bool {
 	handleID, err := parseFileHandleID(fileMsg.Msg)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
 	if err := handles.Close(handleID); err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
-	return resOut.Send(ctx, emptyStruct())
+	return resOut.Send(ctx, emptyStruct(), fileMsg)
 }

@@ -15,7 +15,6 @@ import (
 // newIO creates test IO with named single inports and outports.
 func newIO(inNames []string, outNames []string) (runtime.IO, map[string]chan runtime.OrderedMsg, map[string]chan runtime.OrderedMsg) {
 	interceptor := runtime.NoEffectInterceptor{}
-	tracer := runtime.NewTracer()
 	inports := make(map[string]runtime.Inport, len(inNames))
 	outports := make(map[string]runtime.Outport, len(outNames))
 	inChans := make(map[string]chan runtime.OrderedMsg, len(inNames))
@@ -24,14 +23,14 @@ func newIO(inNames []string, outNames []string) (runtime.IO, map[string]chan run
 	for _, name := range inNames {
 		ch := make(chan runtime.OrderedMsg)
 		inChans[name] = ch
-		port := runtime.NewSingleInport(tracer, ch, runtime.PortAddr{Path: "test/in", Port: name}, interceptor)
+		port := runtime.NewSingleInport(ch, runtime.PortAddr{Path: "test/in", Port: name}, interceptor)
 		inports[name] = runtime.NewInport(nil, port)
 	}
 
 	for _, name := range outNames {
 		ch := make(chan runtime.OrderedMsg, 1)
 		outChans[name] = ch
-		port := runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "test/out", Port: name}, interceptor, ch)
+		port := runtime.NewSingleOutport(runtime.PortAddr{Path: "test/out", Port: name}, interceptor, ch)
 		outports[name] = runtime.NewOutport(port, nil)
 	}
 
@@ -43,11 +42,10 @@ func newBinaryIO() (runtime.IO, chan runtime.OrderedMsg, chan runtime.OrderedMsg
 	leftIn := make(chan runtime.OrderedMsg)
 	rightIn := make(chan runtime.OrderedMsg)
 	resultOut := make(chan runtime.OrderedMsg, 1)
-	tracer := runtime.NewTracer()
 	interceptor := runtime.NoEffectInterceptor{}
-	leftPort := runtime.NewSingleInport(tracer, leftIn, runtime.PortAddr{Path: "test/in", Port: "left"}, interceptor)
-	rightPort := runtime.NewSingleInport(tracer, rightIn, runtime.PortAddr{Path: "test/in", Port: "right"}, interceptor)
-	resPort := runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "test/out", Port: "res"}, interceptor, resultOut)
+	leftPort := runtime.NewSingleInport(leftIn, runtime.PortAddr{Path: "test/in", Port: "left"}, interceptor)
+	rightPort := runtime.NewSingleInport(rightIn, runtime.PortAddr{Path: "test/in", Port: "right"}, interceptor)
+	resPort := runtime.NewSingleOutport(runtime.PortAddr{Path: "test/out", Port: "res"}, interceptor, resultOut)
 	inports := runtime.NewInports(map[string]runtime.Inport{
 		"left":  runtime.NewInport(nil, leftPort),
 		"right": runtime.NewInport(nil, rightPort),
@@ -63,10 +61,9 @@ func newBinaryIO() (runtime.IO, chan runtime.OrderedMsg, chan runtime.OrderedMsg
 func newUnaryIO() (runtime.IO, chan runtime.OrderedMsg, chan runtime.OrderedMsg) {
 	input := make(chan runtime.OrderedMsg, 1)
 	resultOut := make(chan runtime.OrderedMsg, 1)
-	tracer := runtime.NewTracer()
 	interceptor := runtime.NoEffectInterceptor{}
-	dataPort := runtime.NewSingleInport(tracer, input, runtime.PortAddr{Path: "test/in", Port: "data"}, interceptor)
-	resPort := runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "test/out", Port: "res"}, interceptor, resultOut)
+	dataPort := runtime.NewSingleInport(input, runtime.PortAddr{Path: "test/in", Port: "data"}, interceptor)
+	resPort := runtime.NewSingleOutport(runtime.PortAddr{Path: "test/out", Port: "res"}, interceptor, resultOut)
 	inports := runtime.NewInports(map[string]runtime.Inport{
 		"data": runtime.NewInport(nil, dataPort),
 	})
@@ -122,24 +119,27 @@ func assertOutputEquals(
 }
 
 // assertHopCauseIndexes checks exact parent hop indexes for output message.
-func assertHopCauseIndexes(t *testing.T, tracer *runtime.Tracer, msg runtime.OrderedMsg, expected []runtime.OrderedMsg) {
+func assertHopCauseIndexes(t *testing.T, msg runtime.OrderedMsg, expected []runtime.OrderedMsg) {
 	t.Helper()
 
-	hop, ok := tracer.HopByOrderedMsg(msg)
-	if !ok {
+	hop := msg.TraceHop()
+	if hop == nil {
 		t.Fatal("hop not found for ordered message")
 	}
 
 	want := make([]uint64, 0, len(expected))
 	for _, expectedCause := range expected {
-		causeHop, ok := tracer.HopByOrderedMsg(expectedCause)
-		if !ok {
+		causeHop := expectedCause.TraceHop()
+		if causeHop == nil {
 			t.Fatalf("cause hop not found for ordered message: %v", expectedCause)
 		}
-		want = append(want, causeHop.Index)
+		want = append(want, causeHop.Index())
 	}
 
-	got := append([]uint64(nil), hop.CauseIndexes...)
+	got := make([]uint64, 0, len(hop.Causes()))
+	for _, cause := range hop.Causes() {
+		got = append(got, cause.Index())
+	}
 	slices.Sort(got)
 	slices.Sort(want)
 
@@ -164,7 +164,6 @@ func runHandler(handler func(context.Context)) (context.CancelFunc, <-chan struc
 func sendTracked(
 	t *testing.T,
 	ctx context.Context,
-	tracer *runtime.Tracer,
 	addr runtime.PortAddr,
 	msg messages.Msg,
 	dst chan runtime.OrderedMsg,
@@ -172,7 +171,7 @@ func sendTracked(
 	t.Helper()
 
 	srcCh := make(chan runtime.OrderedMsg, 1)
-	srcOut := runtime.NewSingleOutport(tracer, addr, runtime.NoEffectInterceptor{}, srcCh)
+	srcOut := runtime.NewSingleOutport(addr, runtime.NoEffectInterceptor{}, srcCh)
 	forwarded := make(chan runtime.OrderedMsg, 1)
 
 	go func() {

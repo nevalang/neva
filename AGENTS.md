@@ -89,6 +89,9 @@ available instead.
 6. Prefer the change that minimizes total system complexity, even when it
    requires more work now. Do not retain transitional adapters, aliases, or
    duplicate paths solely to make the immediate change smaller.
+7. Comment non-obvious algorithmic choices, magic constants, and performance
+   invariants directly in code (e.g., amortized `2*TraceDepth` bounds,
+   parallel-slice memory layouts).
 
 ## Operating Standards
 
@@ -101,6 +104,10 @@ available instead.
   explicitly asks to work on an existing branch.
 - Never merge, enable auto-merge, or close a review PR without a direct user
   command in the current conversation.
+- Before telling the user a PR is ready for review or merge (or sharing its
+  link as ready), rebase or update the branch onto current `origin/main`,
+  confirm via `gh pr view` that it is `MERGEABLE` with no conflicts, and
+  confirm via `gh pr checks` that all required checks are green.
 - Split pull requests before review, following the
   [contributing guide](docs/developer/contributing.md#pull-requests): aim for
   at most ~200 changed lines of non-test code, and split above ~400 unless the
@@ -118,6 +125,8 @@ Prefer the smallest meaningful scope first, then widen only when needed.
 3. For runtime and standard-library behavior, run focused unit tests and e2e
    coverage; benchmarks do not replace behavior tests.
 4. Run broader `go test ./...` only when the blast radius warrants it.
+5. Verify actual GitHub CI status (`gh pr checks`) is green before telling the
+   user a PR is ready for review or merge.
 
 Each e2e directory is independently testable. Before pushing a behavior
 change, select and run the relevant `go test ./e2e/<case>` packages locally;

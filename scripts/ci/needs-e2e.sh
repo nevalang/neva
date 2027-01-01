@@ -11,15 +11,17 @@ needs=false
 while IFS= read -r path; do
 	[ -z "$path" ] && continue
 	case "$path" in
-	# Documentation and editor or agent configuration.
-	*.md | .codex/* | .vscode/* | assets/*) ;;
-	# Lint, formatting, and local tooling; the lint workflow covers them.
+	# Documentation, editor/agent configuration, and repo metadata.
+	*.md | .codex/* | .vscode/* | assets/* | .cursorignore | LICENSE | _typos.toml | .github/ISSUE_TEMPLATE/*) ;;
+	# Lint, formatting, fuzzing, and local tooling; covered by lint/local tools.
+	# Makefile is intentionally NOT skipped because e2e_tests runs `make test-e2e-race`.
 	.github/workflows/lint.yml | .github/workflows/fuzz.yml) ;;
-	Makefile | lefthook.yml | .golangci.yml | _typos.toml | .gitignore | .env.example) ;;
-	# Installers; covered by the installer tests.
+	lefthook.yml | .golangci.yml | .golangci-lint-version | .gitignore | .env.example) ;;
+	# Installers and local git hooks; covered by installer_tests or local tooling.
 	scripts/install* | scripts/china/* | scripts/hooks/*) ;;
-	# Go unit tests and their fixtures; covered by the unit job.
-	internal/*_test.go | pkg/*_test.go | cmd/*_test.go | internal/*/testdata/*) ;;
+	# Go unit tests and non-embedded fixtures; covered by unit_tests.
+	# internal/runtime is embedded via //go:embed, so only non-runtime testdata is skipped.
+	internal/*_test.go | pkg/*_test.go | cmd/*_test.go | internal/compiler/*/testdata/* | pkg/formatter/testdata/*) ;;
 	*) needs=true ;;
 	esac
 done

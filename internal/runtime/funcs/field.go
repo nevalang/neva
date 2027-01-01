@@ -41,7 +41,7 @@ func (s structField) Create(io runtime.IO, cfg messages.Msg) (func(ctx context.C
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StructGetPath(dataMsg.Msg, pathStrings)) {
+			if !resOut.Send(ctx, messages.StructGetPath(dataMsg.Msg, pathStrings), dataMsg) {
 				return
 			}
 		}

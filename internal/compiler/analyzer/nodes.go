@@ -12,9 +12,12 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
+// foundInterface pairs a resolved node interface with its defining location
+// and any node-specific metadata computed during node analysis.
 type foundInterface struct {
-	location core.Location
-	iface    src.Interface
+	fieldNode *fieldNodeInfo
+	location  core.Location
+	iface     src.Interface
 }
 
 func (a Analyzer) analyzeNodes(
@@ -242,6 +245,15 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		}
 	}
 
+	var fieldInfo *fieldNodeInfo
+	if isBuiltinFieldNode(&node, location) {
+		var err *compiler.Error
+		fieldInfo, err = a.analyzeFieldNode(name, &node, resolvedNodeArgs, scope)
+		if err != nil {
+			return src.Node{}, foundInterface{}, err
+		}
+	}
+
 	if dependency != nil {
 		candidateScope := scope.Relocate(location)
 		if err := a.checkDependencyInterface(dependency, &nodeIface, resolvedNodeArgs, &candidateScope); err != nil {
@@ -274,8 +286,9 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 			OverloadIndex: overloadIndex,
 			Meta:          node.Meta,
 		}, foundInterface{
-			iface:    nodeIface,
-			location: location,
+			iface:     nodeIface,
+			location:  location,
+			fieldNode: fieldInfo,
 		}, nil
 }
 
@@ -642,16 +655,12 @@ type nodeUsageConstraints struct {
 	outgoing map[string][]typesystem.Expr // for outports: types expected by connected receivers
 }
 
-// appendUniqueType appends t to dst only if an equivalent type is absent.
-// We use string form here because analyzer already treats typesystem.Expr.String()
-// as canonical identity (see typesMatchExactly).
+// appendUniqueType appends t to dst only if an equal type is absent.
 //
 //nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func appendUniqueType(dst *[]typesystem.Expr, t typesystem.Expr) {
-	s := t.String()
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for _, existing := range *dst {
-		if existing.String() == s {
+	for i := range *dst {
+		if (*dst)[i].Equal(t) {
 			return
 		}
 	}
@@ -667,19 +676,11 @@ func singleUnambiguousType(candidates []typesystem.Expr) (typesystem.Expr, bool)
 	}
 	first := candidates[0]
 	for i := 1; i < len(candidates); i++ {
-		if !aTypesMatchExactly(first, candidates[i]) {
+		if !first.Equal(candidates[i]) {
 			return typesystem.Expr{}, false
 		}
 	}
 	return first, true
-}
-
-// aTypesMatchExactly keeps type equivalence logic centralized for helpers that
-// are outside Analyzer methods.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func aTypesMatchExactly(type1, type2 typesystem.Expr) bool {
-	return type1.String() == type2.String()
 }
 
 // deriveNodeConstraintsFromNetwork inspects the network and extracts type constraints for the given node.
@@ -1286,7 +1287,7 @@ func (a Analyzer) doesNativeComponentMatchTypeArgs(component src.Component, reso
 
 				// check if the resolved type matches the port type
 				// for native components, we need exact type matching
-				if a.typesMatchExactly(resolvedType, portType) {
+				if resolvedType.Equal(portType) {
 					return true
 				}
 			}
@@ -1294,14 +1295,6 @@ func (a Analyzer) doesNativeComponentMatchTypeArgs(component src.Component, reso
 	}
 
 	return false
-}
-
-// typesMatchExactly checks if two types match exactly (for native component disambiguation)
-// uses string comparison as a simple and reliable equality check
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a Analyzer) typesMatchExactly(type1, type2 typesystem.Expr) bool {
-	return type1.String() == type2.String()
 }
 
 // resolvePortName resolves an empty port name to the actual port name by checking

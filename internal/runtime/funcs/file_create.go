@@ -52,8 +52,8 @@ func (c fileCreate) handleFileMessage(
 	// #nosec G304 -- filename is user-controlled by design.
 	file, err := os.OpenFile(nameMsg.Str(), os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0o644)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), nameMsg)
 	}
 
-	return storeAndSendFileHandle(ctx, handles, file, resOut, errOut)
+	return storeAndSendFileHandle(ctx, handles, file, nameMsg, resOut, errOut)
 }
