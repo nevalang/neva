@@ -29,7 +29,8 @@ documentation named by `AGENTS.md` before editing.
 - Never ignore errors, including assignment to `_`. Either return an error
   (wrapping when useful) or handle it locally; do not report an error and then
   continue as though it were handled.
-- Add doc comments for new exported Go functions and types.
+- Add at least 1-2 lines of doc comments to every Go function and exported type,
+  including test functions (`Test*`), explaining what it does or what it tests.
 - Start every new or non-trivial Go file with a 2-3 sentence header comment
   (before `package`, separated by a blank line so it is not treated as a
   package doc comment) explaining what the file owns and why.

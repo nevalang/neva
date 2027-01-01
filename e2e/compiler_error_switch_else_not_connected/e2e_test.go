@@ -7,6 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// Test verifies that a non-union Switch with an unconnected `:else` outport
+// fails compilation with the expected diagnostic, note, and help lines.
 func Test(t *testing.T) {
 	_, stderr := e2e.Run(t, []string{"run", "main"}, e2e.WithCode(1))
 	require.Contains(

@@ -27,6 +27,9 @@ func caseReceiver(idx uint8) src.ConnectionReceiver {
 	return src.ConnectionReceiver{PortAddr: &src.PortAddr{Node: "route", Port: "case", Idx: &idx}}
 }
 
+// TestSwitchCoveredTags checks that only a case slot wired from a single
+// tag-only union constant counts as covering that tag, while payloads and
+// fan-in senders do not.
 func TestSwitchCoveredTags(t *testing.T) {
 	start := src.ConnectionSender{PortAddr: &src.PortAddr{Node: "in", Port: "start"}}
 	payload := "draft"
@@ -51,6 +54,8 @@ func TestSwitchCoveredTags(t *testing.T) {
 	require.Equal(t, map[string]bool{"Created": true}, covered)
 }
 
+// TestSwitchElseNotConnectedErrorWording checks the diagnostic message, note,
+// and help lines for unconnected `:else` on both union and non-union switches.
 func TestSwitchElseNotConnectedErrorWording(t *testing.T) {
 	node := src.Node{Meta: metaAt(4)}
 	status := ts.Expr{Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "Status"}}}
