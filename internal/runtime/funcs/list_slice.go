@@ -53,7 +53,7 @@ func resolveListSlicePorts(
 		return runtime.SingleInport{}, runtime.SingleInport{}, runtime.SingleInport{}, runtime.SingleOutport{}, err
 	}
 
-	resOut, err := getSingleOutport(runtimeIO.Out, "res")
+	resOut, err := getResOutport(runtimeIO.Out)
 	if err != nil {
 		return runtime.SingleInport{}, runtime.SingleInport{}, runtime.SingleInport{}, runtime.SingleOutport{}, err
 	}

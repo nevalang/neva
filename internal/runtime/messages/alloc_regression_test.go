@@ -32,16 +32,32 @@ func TestScalarOpsAllocsRegression(t *testing.T) {
 	)
 
 	assertZeroAllocs(t, "IntAdd", func() {
-		intSink = IntAdd(intLeft, intRight).Int()
+		res, err := IntAdd(intLeft, intRight)
+		if err != nil {
+			t.Fatal(err)
+		}
+		intSink = res.Int()
 	})
 	assertZeroAllocs(t, "IntSubtract", func() {
-		intSink = IntSubtract(intLeft, intRight).Int()
+		res, err := IntSubtract(intLeft, intRight)
+		if err != nil {
+			t.Fatal(err)
+		}
+		intSink = res.Int()
 	})
 	assertZeroAllocs(t, "IntMultiply", func() {
-		intSink = IntMultiply(intLeft, intRight).Int()
+		res, err := IntMultiply(intLeft, intRight)
+		if err != nil {
+			t.Fatal(err)
+		}
+		intSink = res.Int()
 	})
 	assertZeroAllocs(t, "IntIncrement", func() {
-		intSink = IntIncrement(intLeft).Int()
+		res, err := IntIncrement(intLeft)
+		if err != nil {
+			t.Fatal(err)
+		}
+		intSink = res.Int()
 	})
 	assertZeroAllocs(t, "IntIsLesser", func() {
 		boolSink = IntIsLesser(intLeft, intRight).Bool()

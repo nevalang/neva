@@ -10,7 +10,5 @@ import (
 type intDiv struct{}
 
 func (intDiv) Create(io runtime.IO, _ messages.Msg) (func(context.Context), error) {
-	return createBinaryFuncConcurrent(io, func(left messages.Msg, right messages.Msg) messages.Msg {
-		return messages.IntDivide(left, right)
-	})
+	return createCheckedBinaryFunc(io, messages.IntDivide)
 }

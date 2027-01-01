@@ -1,0 +1,19 @@
+import {
+	fmt
+	runtime
+}
+
+// Main adds 1 to the largest int, which must panic instead of wrapping.
+def Main(start any) (stop any) {
+	add Add
+	println fmt.Println<int>
+	panic runtime.Panic
+	---
+	:start -> [
+		9223372036854775807 -> add:left,
+		1 -> add:right,
+	]
+	add -> println
+	println:res -> :stop
+	println:err -> panic
+}

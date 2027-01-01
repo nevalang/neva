@@ -64,6 +64,28 @@ defect into a public Neva `error` value.
 Use a public error output only for failures possible in a well-typed program,
 such as a missing dictionary key or an out-of-bounds list index.
 
+Some failures of a well-typed program are defined as program panics rather
+than error outputs: integer overflow, integer division by zero, a negative
+shift amount, and a float-to-int conversion of NaN, an infinity, or an
+out-of-range value. The `messages` operation returns an error, and the runtime
+function passes its text and the operand messages to `panicProgram`, which
+`runtime.Panic` also uses. It prints `panic: <message>` with each operand's
+dataflow trace and terminates the program with exit code 1. Never let such a
+failure reach a Go panic.
+
+Shifts are bit operations, not arithmetic, so they keep Go's defined results
+for every non-negative amount: bits shifted out are discarded and a shift by
+64 or more gives 0, or -1 for an arithmetic right shift of a negative value.
+This matches Swift's smart shifts `<<` and `>>` and Zig's `std.math.shl`.
+Rust's `<<` panics in debug builds and `checked_shl` returns `None` for an
+amount of 64 or more because release builds mask the amount and would compute
+`x << (n % 64)`; Go and Neva have no such masking, so a large amount already
+has a defined result. None of Go, Rust, or Swift treats a left shift that drops
+set bits as overflow (only Zig's separate `@shlExact` does), so treating an
+amount of 64 as overflow would be inconsistent with shifts by 63. A negative
+amount has no meaning and panics; Swift would shift the other way, but a
+negative amount is far more likely a bug than an intent.
+
 ## Typed Containers
 
 The public Neva values remain `list<T>` and `dict<T>`, but scalar containers
