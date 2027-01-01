@@ -121,7 +121,8 @@ pub def Pass<T>(data T) (res T) {
 // All you need to do, is to provide dependency node, that receives data and
 // sends a signal when finishes. Signal could be of any type, so no need for
 // dealing with locks manually. Handler can send error, in that case `Tap` will
-// propagate it up to parent node.
+// propagate it up to parent node and discard the original message without
+// sending it to res.
 //
 // @inport data Receives the message passed to the side-effect handler.
 //
