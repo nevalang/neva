@@ -1,10 +1,32 @@
-// Benchmarks builtin component `Pow` in one-shot mode.
+// Benchmarks builtin component `Pow` once per stream item.
+// Range, Map and Wait form the shared per-item loop; streams_map measures
+// that loop alone.
+import {
+	streams
+}
+
+const items int = 10000
+
 def Main(start any) (stop any) {
-	pow Pow
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
+	}
+	wait streams.Wait
 	---
 	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
+}
+
+def Op(data int) (res any) {
+	pow Pow
+	---
+	:data -> [
 		2 -> pow:left,
 		3 -> pow:right,
 	]
-	pow -> :stop
+	pow -> :res
 }

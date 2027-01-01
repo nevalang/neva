@@ -1,10 +1,32 @@
-// Benchmarks builtin component `Eq<int>` in one-shot mode.
+// Benchmarks builtin component `Eq<int>` once per stream item.
+// Range, Map and Wait form the shared per-item loop; streams_map measures
+// that loop alone.
+import {
+	streams
+}
+
+const items int = 10000
+
 def Main(start any) (stop any) {
-	eq Eq<int>
+	range streams.Range
+	map streams.Map<int, any>{
+		Op
+	}
+	wait streams.Wait
 	---
 	:start -> [
+		0 -> range:from,
+		$items -> range:to,
+	]
+	range -> map -> wait -> :stop
+}
+
+def Op(data int) (res any) {
+	eq Eq<int>
+	---
+	:data -> [
 		2 -> eq:left,
 		2 -> eq:right,
 	]
-	eq -> :stop
+	eq -> :res
 }
