@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -56,10 +57,8 @@ var (
 	ErrUnknownMsgType = errors.New("unknown msg type")
 )
 
-func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error {
-	// graph must not contain intermediate connections to be supported by runtime
-	prog.Connections = ir.GraphReduction(prog.Connections)
-	ir.CollapseTrivialNodes(prog)
+func (b Backend) EmitExecutable(dst string, program *ir.Program, trace bool) error {
+	prog := optimizeProgram(program)
 
 	addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 	funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
@@ -142,9 +141,7 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for _, export := range exports {
-		prog := export.Program
-		prog.Connections = ir.GraphReduction(prog.Connections)
-		ir.CollapseTrivialNodes(prog)
+		prog := optimizeProgram(export.Program)
 		addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 		funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
 		if err != nil {
@@ -310,6 +307,16 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 
 	//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	return pkgos.SaveFilesToDir(dst, files)
+}
+
+func optimizeProgram(prog *ir.Program) ir.Program {
+	optimized := *prog
+	// Reduction creates a new connection map. Collapse edits the function list
+	// and replaces port lists, so it needs its own function slice as well.
+	optimized.Connections = ir.GraphReduction(prog.Connections)
+	optimized.Funcs = slices.Clone(prog.Funcs)
+	ir.CollapseTrivialNodes(&optimized)
+	return optimized
 }
 
 //nolint:cyclop,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.

@@ -31,7 +31,9 @@ builder -> parser -> analyzer -> desugarer -> IR generator -> backend
 parses every module into an AST build. The analyzer validates that source build;
 the desugarer then lowers validated source constructs. Executable compilation
 generates IR rooted at `Main`. Library compilation generates a separate IR
-program for each interopable exported component.
+program for each interopable exported component. The compiler generates the IR
+once and passes it to each requested output target. For example, `neva run
+--emit-ir` serializes the same program it passes to the native backend.
 
 Analyze before desugaring. This keeps diagnostics in the user's source terms
 and prevents lowering unchecked constructs. IR generation consumes an analyzed,
@@ -143,7 +145,8 @@ IR generation. The content of those errors follows the
 The Go backend graph-reduces intermediate connections, assigns channel
 variables to the remaining port addresses, generates runtime-function calls,
 and writes a standalone Go module with the required runtime files. It supports
-both executable output and exported library wrappers.
+both executable output and exported library wrappers. Backends treat their IR
+input as read-only. The Go backend simplifies a local copy of the graph.
 
 For `native` and `wasm` targets, `neva build --pgo` forwards `-pgo` to
 `go build` to enable Go profile-guided optimization (PGO):
