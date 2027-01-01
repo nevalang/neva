@@ -178,15 +178,19 @@ checking it costs:
    corruption: checked integer arithmetic, division by zero, out-of-range
    float-to-int conversions, bounds checks, panic traces, and run-owned file
    cleanup. These checks cannot be disabled.
-2. **User-facing runtime sanitizers.** Heavier or heuristic runtime detectors
-   for mistakes user Neva code can make, such as port deadlocks or hand-crafted
-   stream protocol violations. They are off by default in production builds to
-   preserve performance, and are intended to be opt-in via a single user-facing
-   sanitizer switch (and potentially enabled by default in dev runs).
-3. **Tooling checks (`NEVADEBUG`).** Compiler and runtime developer checks for
-   invariants that valid user Neva code cannot violate on its own: generated
-   graph wiring, native function port types, message immutability, node
-   goroutine leaks, and cross-stage desugar/IR verifiers. They incur zero
+2. **User-facing runtime sanitizers (`--sanitize`, tracked in #1348).** Strictly
+   for ordinary Neva users checking their own graph behavior: heavier or
+   heuristic runtime detectors (`port_deadlock`, `stream_protocol`) for
+   mistakes user Neva code can make. They are off by default in production
+   builds to preserve performance and must be supported on both
+   `neva build --sanitize` and `neva run --sanitize`, so users can enable,
+   select, or disable sanitizers during `neva run`.
+3. **Tooling checks (`NEVADEBUG`).** Strictly for language, runtime, and `std`
+   developers as well as authors of `unsafe` `Neva -> Go` FFI, who operate on
+   the runtime side of the `unsafe` boundary (analogous to `GODEBUG`/`checkptr`
+   in Go or `miri` in Rust). These cover invariants that safe Neva code cannot
+   violate on its own (`graph_wiring`, `msg_immutability`, `goroutine_leaks`,
+   `port_types`, and cross-stage desugar/IR verifiers). They incur zero
    overhead when disabled and run in compiler and e2e test suites. See
    [Environment Variables](#environment-variables) for active `NEVADEBUG`
    settings.
