@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"context"
+	goruntime "runtime"
+	"slices"
 	"sync"
 	"testing"
 
@@ -13,16 +15,12 @@ func resetRuntimeTraceStateForTests() { counter.Store(0) }
 //nolint:gocyclo,cyclop // test intentionally validates full hop shape in one place.
 func TestTraceStore_Linear(t *testing.T) {
 	resetRuntimeTraceStateForTests()
-	tracer := NewTracer()
-
 	ch := make(chan OrderedMsg, 1)
-	out := NewSingleOutport(tracer,
-		PortAddr{Path: "producer/out", Port: "res"},
+	out := NewSingleOutport(PortAddr{Path: "producer/out", Port: "res"},
 		NoEffectInterceptor{},
 		ch,
 	)
-	in := NewSingleInport(tracer,
-		ch,
+	in := NewSingleInport(ch,
 		PortAddr{Path: "consumer/in", Port: "data"},
 		NoEffectInterceptor{},
 	)
@@ -41,46 +39,40 @@ func TestTraceStore_Linear(t *testing.T) {
 		t.Fatalf("expected ordered message index")
 	}
 
-	hop, ok := tracer.HopByOrderedMsg(got)
-	if !ok {
+	hop := got.TraceHop()
+	if hop == nil {
 		t.Fatalf("expected trace hop")
 	}
-	if len(hop.CauseIndexes) != 0 {
-		t.Fatalf("expected root hop parents to be empty, got %v", hop.CauseIndexes)
+	if len(hop.Causes()) != 0 {
+		t.Fatalf("expected root hop parents to be empty, got %v", hop.causeIndexes())
 	}
-	if hop.Sender == nil || hop.Sender.Path != "producer/out" || hop.Sender.Port != "res" {
-		t.Fatalf("unexpected sender hop: %#v", hop.Sender)
+	if sender := hop.Sender(); sender.Path != "producer/out" || sender.Port != "res" {
+		t.Fatalf("unexpected sender hop: %#v", sender)
 	}
-	if hop.Receiver == nil || hop.Receiver.Path != "consumer/in" || hop.Receiver.Port != "data" {
-		t.Fatalf("unexpected receiver hop: %#v", hop.Receiver)
+	if receiver, ok := hop.Receiver(); !ok || receiver.Path != "consumer/in" || receiver.Port != "data" {
+		t.Fatalf("unexpected receiver hop: %#v", receiver)
 	}
 }
 
 func TestTraceStore_ForwardedMessageTracksParent(t *testing.T) {
 	resetRuntimeTraceStateForTests()
-	tracer := NewTracer()
-
 	ctx := context.Background()
 	ch1 := make(chan OrderedMsg, 1)
 	ch2 := make(chan OrderedMsg, 1)
 
-	out1 := NewSingleOutport(tracer,
-		PortAddr{Path: "step1/out", Port: "res"},
+	out1 := NewSingleOutport(PortAddr{Path: "step1/out", Port: "res"},
 		NoEffectInterceptor{},
 		ch1,
 	)
-	in1 := NewSingleInport(tracer,
-		ch1,
+	in1 := NewSingleInport(ch1,
 		PortAddr{Path: "step2/in", Port: "data"},
 		NoEffectInterceptor{},
 	)
-	out2 := NewSingleOutport(tracer,
-		PortAddr{Path: "step2/out", Port: "res"},
+	out2 := NewSingleOutport(PortAddr{Path: "step2/out", Port: "res"},
 		NoEffectInterceptor{},
 		ch2,
 	)
-	in2 := NewSingleInport(tracer,
-		ch2,
+	in2 := NewSingleInport(ch2,
 		PortAddr{Path: "step3/in", Port: "data"},
 		NoEffectInterceptor{},
 	)
@@ -100,23 +92,15 @@ func TestTraceStore_ForwardedMessageTracksParent(t *testing.T) {
 		t.Fatalf("second receive failed")
 	}
 
-	hop, ok := tracer.HopByOrderedMsg(last)
-	if !ok {
+	hop := last.TraceHop()
+	if hop == nil {
 		t.Fatalf("expected trace hop")
 	}
-	if len(hop.CauseIndexes) != 1 {
-		t.Fatalf(
-			"expected one parent index for hop %d, got ids=%v",
-			hop.Index,
-			hop.CauseIndexes,
-		)
+	if len(hop.Causes()) != 1 {
+		t.Fatalf("expected one parent for hop %d, got ids=%v", hop.Index(), hop.causeIndexes())
 	}
-	parentHops := tracer.HopsByCauseIndexes(hop.CauseIndexes)
-	if len(parentHops) != 1 {
-		t.Fatalf("expected one resolved parent hop, got %d", len(parentHops))
-	}
-	if hop.CauseIndexes[0] != parentHops[0].Index {
-		t.Fatalf("expected parent link to parent hop index, got ids=%v parent=%d", hop.CauseIndexes, parentHops[0].Index)
+	if hop.Causes()[0] != mid.TraceHop() {
+		t.Fatalf("expected parent link to forwarded message hop, got ids=%v parent=%d", hop.causeIndexes(), mid.index)
 	}
 }
 
@@ -168,8 +152,6 @@ func (testFanInCreator) Create(io IO, _ messages.Msg) (func(context.Context), er
 //nolint:gocyclo,cyclop // test intentionally exercises multi-parent fan-in setup end to end.
 func TestTraceStore_FanInTracksAllParents(t *testing.T) {
 	resetRuntimeTraceStateForTests()
-	tracer := NewTracer()
-
 	baseCtx := context.Background()
 	handlerCtx := baseCtx
 	sendCtx := baseCtx
@@ -179,15 +161,15 @@ func TestTraceStore_FanInTracksAllParents(t *testing.T) {
 	thirdCh := make(chan OrderedMsg, 1)
 	resCh := make(chan OrderedMsg, 1)
 
-	firstOut := NewSingleOutport(tracer, PortAddr{Path: "first/out", Port: "res"}, NoEffectInterceptor{}, firstCh)
-	secondOut := NewSingleOutport(tracer, PortAddr{Path: "second/out", Port: "res"}, NoEffectInterceptor{}, secondCh)
-	thirdOut := NewSingleOutport(tracer, PortAddr{Path: "third/out", Port: "res"}, NoEffectInterceptor{}, thirdCh)
-	resIn := NewSingleInport(tracer, resCh, PortAddr{Path: "prog/out", Port: "stop"}, NoEffectInterceptor{})
+	firstOut := NewSingleOutport(PortAddr{Path: "first/out", Port: "res"}, NoEffectInterceptor{}, firstCh)
+	secondOut := NewSingleOutport(PortAddr{Path: "second/out", Port: "res"}, NoEffectInterceptor{}, secondCh)
+	thirdOut := NewSingleOutport(PortAddr{Path: "third/out", Port: "res"}, NoEffectInterceptor{}, thirdCh)
+	resIn := NewSingleInport(resCh, PortAddr{Path: "prog/out", Port: "stop"}, NoEffectInterceptor{})
 
-	firstIn := NewSingleInport(tracer, firstCh, PortAddr{Path: "fanin/in", Port: "first"}, NoEffectInterceptor{})
-	secondIn := NewSingleInport(tracer, secondCh, PortAddr{Path: "fanin/in", Port: "second"}, NoEffectInterceptor{})
-	thirdIn := NewSingleInport(tracer, thirdCh, PortAddr{Path: "fanin/in", Port: "third"}, NoEffectInterceptor{})
-	resOut := NewSingleOutport(tracer, PortAddr{Path: "fanin/out", Port: "res"}, NoEffectInterceptor{}, resCh)
+	firstIn := NewSingleInport(firstCh, PortAddr{Path: "fanin/in", Port: "first"}, NoEffectInterceptor{})
+	secondIn := NewSingleInport(secondCh, PortAddr{Path: "fanin/in", Port: "second"}, NoEffectInterceptor{})
+	thirdIn := NewSingleInport(thirdCh, PortAddr{Path: "fanin/in", Port: "third"}, NoEffectInterceptor{})
+	resOut := NewSingleOutport(PortAddr{Path: "fanin/out", Port: "res"}, NoEffectInterceptor{}, resCh)
 
 	handler, err := testFanInCreator{}.Create(IO{
 		In: NewInports(map[string]Inport{
@@ -219,22 +201,15 @@ func TestTraceStore_FanInTracksAllParents(t *testing.T) {
 		t.Fatalf("receive failed")
 	}
 
-	hop, ok := tracer.HopByOrderedMsg(last)
-	if !ok {
+	hop := last.TraceHop()
+	if hop == nil {
 		t.Fatalf("expected trace hop")
 	}
-	if len(hop.CauseIndexes) != 3 {
-		t.Fatalf("expected 3 parent indexes, got %v", hop.CauseIndexes)
+	if len(hop.Causes()) != 3 {
+		t.Fatalf("expected 3 parent indexes, got %v", hop.causeIndexes())
 	}
-	parentHops := tracer.HopsByCauseIndexes(hop.CauseIndexes)
-	if len(parentHops) != 3 {
-		t.Fatalf("expected 3 resolved parent hops, got %d", len(parentHops))
-	}
-	if hop.CauseIndexes[0] == 0 || hop.CauseIndexes[1] == 0 || hop.CauseIndexes[2] == 0 {
-		t.Fatalf("expected non-zero parent indexes, got %v", hop.CauseIndexes)
-	}
-	for _, parentHop := range parentHops {
-		if parentHop.Index == 0 {
+	for _, parentHop := range hop.Causes() {
+		if parentHop.Index() == 0 {
 			t.Fatalf("expected non-zero parent hop index")
 		}
 	}
@@ -242,19 +217,17 @@ func TestTraceStore_FanInTracksAllParents(t *testing.T) {
 
 func TestTraceStore_ExplicitSendCausesTrackSynthesizedOutput(t *testing.T) {
 	resetRuntimeTraceStateForTests()
-	tracer := NewTracer()
-
 	ctx := context.Background()
 	firstCh := make(chan OrderedMsg, 1)
 	secondCh := make(chan OrderedMsg, 1)
 	resCh := make(chan OrderedMsg, 1)
 
-	firstOut := NewSingleOutport(tracer, PortAddr{Path: "first/out", Port: "res"}, NoEffectInterceptor{}, firstCh)
-	secondOut := NewSingleOutport(tracer, PortAddr{Path: "second/out", Port: "res"}, NoEffectInterceptor{}, secondCh)
-	firstIn := NewSingleInport(tracer, firstCh, PortAddr{Path: "join/in", Port: "first"}, NoEffectInterceptor{})
-	secondIn := NewSingleInport(tracer, secondCh, PortAddr{Path: "join/in", Port: "second"}, NoEffectInterceptor{})
-	resOut := NewSingleOutport(tracer, PortAddr{Path: "join/out", Port: "res"}, NoEffectInterceptor{}, resCh)
-	resIn := NewSingleInport(tracer, resCh, PortAddr{Path: "prog/out", Port: "stop"}, NoEffectInterceptor{})
+	firstOut := NewSingleOutport(PortAddr{Path: "first/out", Port: "res"}, NoEffectInterceptor{}, firstCh)
+	secondOut := NewSingleOutport(PortAddr{Path: "second/out", Port: "res"}, NoEffectInterceptor{}, secondCh)
+	firstIn := NewSingleInport(firstCh, PortAddr{Path: "join/in", Port: "first"}, NoEffectInterceptor{})
+	secondIn := NewSingleInport(secondCh, PortAddr{Path: "join/in", Port: "second"}, NoEffectInterceptor{})
+	resOut := NewSingleOutport(PortAddr{Path: "join/out", Port: "res"}, NoEffectInterceptor{}, resCh)
+	resIn := NewSingleInport(resCh, PortAddr{Path: "prog/out", Port: "stop"}, NoEffectInterceptor{})
 
 	if !firstOut.Send(ctx, messages.NewStringMsg("a")) {
 		t.Fatalf("first send failed")
@@ -286,15 +259,109 @@ func TestTraceStore_ExplicitSendCausesTrackSynthesizedOutput(t *testing.T) {
 		t.Fatalf("result receive failed")
 	}
 
-	hop, ok := tracer.HopByOrderedMsg(last)
-	if !ok {
+	hop := last.TraceHop()
+	if hop == nil {
 		t.Fatalf("expected trace hop")
 	}
-	if len(hop.CauseIndexes) != 2 {
-		t.Fatalf("expected 2 explicit parents, got %v", hop.CauseIndexes)
+	want := []*TraceHop{firstOrdered.TraceHop(), secondOrdered.TraceHop()}
+	if !slices.Equal(hop.Causes(), want) {
+		t.Fatalf("expected 2 explicit parents in send order, got %v", hop.causeIndexes())
 	}
-	parentHops := tracer.HopsByCauseIndexes(hop.CauseIndexes)
-	if len(parentHops) != 2 {
-		t.Fatalf("expected 2 resolved parent hops, got %d", len(parentHops))
+}
+
+// sendCausalChain sends count messages where each one is caused by the
+// previous, as an accumulator loop does, and returns the last one received.
+func sendCausalChain(t *testing.T, count int) OrderedMsg {
+	t.Helper()
+
+	ch := make(chan OrderedMsg, 1)
+	out := NewSingleOutport(PortAddr{Path: "acc/out", Port: "cur"}, NoEffectInterceptor{}, ch)
+	in := NewSingleInport(ch, PortAddr{Path: "acc/in", Port: "upd"}, NoEffectInterceptor{})
+	ctx := context.Background()
+
+	var prev OrderedMsg
+	for i := range count {
+		if !out.Send(ctx, messages.NewIntMsg(int64(i)), prev) {
+			t.Fatalf("send %d failed", i)
+		}
+		received, ok := in.Receive(ctx)
+		if !ok {
+			t.Fatalf("receive %d failed", i)
+		}
+		prev = received
+	}
+	return prev
+}
+
+// TestTraceHop_LoopChainIsCapped checks that a message at the end of a long
+// causal chain keeps at least TraceDepth levels and at most twice as many.
+func TestTraceHop_LoopChainIsCapped(t *testing.T) {
+	last := sendCausalChain(t, 10*TraceDepth+7)
+
+	levels := 0
+	var bottom *TraceHop
+	for hop := last.TraceHop(); hop != nil; levels++ {
+		if _, ok := hop.Receiver(); !ok {
+			t.Fatalf("hop at level %d lost its receiver", levels+1)
+		}
+		bottom = hop
+		causes := hop.Causes()
+		if len(causes) > 1 {
+			t.Fatalf("chain hop at level %d has %d causes", levels+1, len(causes))
+		}
+		hop = nil
+		if len(causes) == 1 {
+			hop = causes[0]
+		}
+	}
+
+	if levels < TraceDepth || levels > 2*TraceDepth {
+		t.Fatalf("retained %d levels, want between %d and %d", levels, TraceDepth, 2*TraceDepth)
+	}
+	if !bottom.Truncated() {
+		t.Fatalf("expected the oldest retained hop to be marked truncated")
+	}
+}
+
+// TestTraceHop_CapSharesDiamonds checks that cutting a graph where two causes
+// share an ancestor copies that ancestor once.
+func TestTraceHop_CapSharesDiamonds(t *testing.T) {
+	sender := &PortSlotAddr{Path: "n", Port: "out"}
+	// The chain is 2*TraceDepth-1 levels deep, so left and right stay under
+	// the cap and join is the first hop to exceed it.
+	chain := OrderedMsg{hop: newTraceHop(1, sender, nil)}
+	for i := range 2*TraceDepth - 2 {
+		chain = OrderedMsg{hop: newTraceHop(uint64(i+2), sender, []OrderedMsg{chain})}
+	}
+	left := OrderedMsg{hop: newTraceHop(1000, sender, []OrderedMsg{chain})}
+	right := OrderedMsg{hop: newTraceHop(1001, sender, []OrderedMsg{chain})}
+	join := newTraceHop(1002, sender, []OrderedMsg{left, right})
+
+	if join.depth > TraceDepth {
+		t.Fatalf("join depth = %d, want at most %d", join.depth, TraceDepth)
+	}
+	if join.Causes()[0].Causes()[0] != join.Causes()[1].Causes()[0] {
+		t.Fatalf("expected the shared ancestor to be copied once")
+	}
+}
+
+// TestTraceHop_LoopMemoryIsBounded checks that a long-running loop does not
+// grow the heap with every message it has ever sent.
+func TestTraceHop_LoopMemoryIsBounded(t *testing.T) {
+	heapAfter := func(count int) uint64 {
+		last := sendCausalChain(t, count)
+		goruntime.GC()
+		var stats goruntime.MemStats
+		goruntime.ReadMemStats(&stats)
+		goruntime.KeepAlive(last)
+		return stats.HeapAlloc
+	}
+
+	small := heapAfter(10_000)
+	large := heapAfter(200_000)
+	// An unbounded trace keeps about 100 bytes per message, 19 MB here.
+	const allowedGrowth = 2 << 20
+	if large > small+allowedGrowth {
+		t.Fatalf("heap grew from %d to %d bytes after 190000 more messages", small, large)
 	}
 }

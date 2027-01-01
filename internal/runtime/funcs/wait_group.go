@@ -45,13 +45,18 @@ func (waitGroup) Handle(
 				return
 			}
 
+			causes := [2]runtime.OrderedMsg{n}
+			causeCount := 1
 			for range n.Int() {
-				if _, ok := sigIn.Receive(ctx); !ok {
+				sigMsg, ok := sigIn.Receive(ctx)
+				if !ok {
 					return
 				}
+				causes[1] = sigMsg
+				causeCount = 2
 			}
 
-			if !sigOut.Send(ctx, emptyStruct()) {
+			if !sigOut.Send(ctx, emptyStruct(), causes[:causeCount]...) {
 				return
 			}
 		}

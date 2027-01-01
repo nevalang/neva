@@ -24,11 +24,8 @@ func TestStringLenKeepsTheInputCause(t *testing.T) {
 
 	cancel, done := runHandler(handler)
 	ctx := context.Background()
-	tracer := runtime.TracerFromIO(io)
-	cause := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "data"}, messages.NewStringMsg("héllo"), dataIn)
+	cause := sendTracked(t, ctx, runtime.PortAddr{Path: "src/out", Port: "data"}, messages.NewStringMsg("héllo"), dataIn)
 
-	// The send records its trace hop after it hands the message over, so the
-	// handler is stopped before the trace is read.
 	var out runtime.OrderedMsg
 	select {
 	case out = <-resOut:
@@ -42,7 +39,7 @@ func TestStringLenKeepsTheInputCause(t *testing.T) {
 	if !messages.Equal(out.Msg, messages.NewIntMsg(5)) {
 		t.Fatalf("payload = %v, want 5", out)
 	}
-	assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{cause})
+	assertHopCauseIndexes(t, out, []runtime.OrderedMsg{cause})
 }
 
 func TestMapLenKeepsTheInputCause(t *testing.T) {
@@ -56,8 +53,7 @@ func TestMapLenKeepsTheInputCause(t *testing.T) {
 
 	cancel, done := runHandler(handler)
 	ctx := context.Background()
-	tracer := runtime.TracerFromIO(io)
-	cause := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "data"},
+	cause := sendTracked(t, ctx, runtime.PortAddr{Path: "src/out", Port: "data"},
 		messages.NewDictMsg(map[string]messages.Msg{"a": messages.NewIntMsg(1), "b": messages.NewIntMsg(2)}), dataIn)
 
 	var out runtime.OrderedMsg
@@ -73,5 +69,5 @@ func TestMapLenKeepsTheInputCause(t *testing.T) {
 	if !messages.Equal(out.Msg, messages.NewIntMsg(2)) {
 		t.Fatalf("payload = %v, want 2", out)
 	}
-	assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{cause})
+	assertHopCauseIndexes(t, out, []runtime.OrderedMsg{cause})
 }

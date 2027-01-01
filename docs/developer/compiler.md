@@ -62,6 +62,12 @@ directives such as `#extern`, `#bind`, and `#autoports` require analysis that
 cannot be expressed solely in Neva source. Keep that knowledge explicit and
 narrowly scoped; do not disguise it as a component-specific language exception.
 
+Builtin `If` is one such contract. An unconnected node outport is normally
+legal, and the desugarer discards it with `Del`. For `If` that would silently
+drop every message taking the unwired branch, so `analyzer/if_branches.go`
+requires both `:then` and `:else` to be connected (an explicit `Del` is
+allowed).
+
 The analyzer also rejects unused imports and unused private entities
 (`analyzer/unused.go`). It runs per package after every entity has been
 analyzed, walks the source AST rather than resolved types, and mirrors the
@@ -105,7 +111,15 @@ A `std/reflect.Type` message is a finite graph. Its builder gives a named type
 an index before it expands the type's declaration, so a recursive reference
 becomes a back-edge. It looks up each reference in the package where that
 reference was written, because instantiation combines expressions from several
-packages into one type.
+packages into one type. For the same reason, a named type's key is built from
+the declarations its name and type arguments resolve to, not from their
+spelling: `Box<Error>` written in two packages can mean two types.
+
+`typesystem.Expr.String` is for diagnostics only. Compare types with
+`Expr.Equal`, which compares kinds, references with their arguments, struct
+fields and union tags with their payloads, and ignores source positions. On
+resolved expressions, which is where the analyzer compares types, a remaining
+reference is a base type, a type parameter or a recursive back-edge.
 
 ## IR Generation
 
@@ -130,6 +144,17 @@ The Go backend graph-reduces intermediate connections, assigns channel
 variables to the remaining port addresses, generates runtime-function calls,
 and writes a standalone Go module with the required runtime files. It supports
 both executable output and exported library wrappers.
+
+For `native` and `wasm` targets, `neva build --pgo` forwards `-pgo` to
+`go build` to enable Go profile-guided optimization (PGO):
+
+```shell
+neva build --pgo=cpu.pprof my_awesome_project/src
+```
+
+`--pgo` accepts a path to a `.pprof` / `.pgo` CPU profile file, `auto`, or
+`off`. For `--target=go`, pass `-pgo` directly when running `go build` on the
+generated Go module.
 
 The IR backend is an inspection backend, not a separate lowering path: it
 serializes the same `ir.Program` as JSON, YAML, DOT, Mermaid, or ThreeJS. Use it
@@ -174,9 +199,14 @@ as a flag or a separate variable.
 
 | Setting | Effect |
 | --- | --- |
-| `validation=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It prints a `[DEBUG]` line to stdout for every channel that has a sender without a receiver or a receiver without a sender. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
+| `graph_wiring=1` | The Go backend emits `runtime/debug_validation.go` and calls `runtime.DebugValidation` before the program starts. It checks strict 1-to-1 channel wiring (no nil channels, no duplicate senders or receivers on a channel, no unconnected channels, and no duplicate port addresses) and panics with diagnostics if any invariant is violated. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
+| `msg_immutability=1` | Hashes composite messages (`list`, `dict`, `struct`, `union`, `bytes`) on `Send` and verifies the hash on `Receive` via `runtime.Interceptor`. Panics with a `[DEBUG]` diagnostic if any backing storage was mutated in transit. |
+| `goroutine_leaks=1` | After program cancellation, waits up to `runtime.DefaultLeakGracePeriod` for all node goroutines to exit and fails with a `[DEBUG]` report listing any leaked node paths and function refs. |
+| `port_types=1` | IR generation lowers every non-`any` outport's declared Neva type into a `std/reflect.Type` descriptor and the Go backend calls `runtime.EnablePortTypeValidation` before the program starts. Every `Send` checks the dynamic `messages.Msg` value against its port's declared type and panics with the port address, expected type, and actual type on mismatch. Applies to `neva run`, `neva build` (`go`, `native`, and `wasm` targets), and `neva install`. |
 
-For example: `NEVADEBUG=validation=1 neva run src`.
+All `NEVADEBUG` checks are opt-in at compile time: when disabled (the default `NEVADEBUG=""`), the Go backend emits no debug monitor, wrapper, port type descriptors, or checks, so normal builds incur zero runtime overhead.
+
+For example: `NEVADEBUG=graph_wiring=1,msg_immutability=1,goroutine_leaks=1,port_types=1 neva run src`.
 
 The CLI also reads these environment variables:
 

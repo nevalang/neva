@@ -5,15 +5,12 @@ on:
     branches:
       - main
   pull_request:
-    paths-ignore:
-      - '**.md'
-      - '.codex/**'
-      - '.vscode/**'
-      - 'assets/**'
 
 jobs:
 
   installer_tests:
+    needs: [changes]
+    if: needs.changes.outputs.installer == 'true'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
@@ -21,6 +18,8 @@ jobs:
       run: bash scripts/install_test.sh
 
   unit_tests:
+    needs: [changes]
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
@@ -37,29 +36,62 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
+      go: ${{ steps.filter.outputs.go }}
       e2e: ${{ steps.filter.outputs.e2e }}
+      installer: ${{ steps.filter.outputs.installer }}
     steps:
     - uses: actions/checkout@v5
       with:
         fetch-depth: 0
-    - name: decide whether e2e is needed
+    - name: test CI path filters
+      run: bash scripts/ci/filters_test.sh
+    - name: decide which test suites are needed
       id: filter
       env:
         EVENT: ${{ github.event_name }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      # Pushes to main always run e2e; pull requests skip it when every change
-      # is covered by other jobs (see scripts/ci/needs-e2e.sh).
+      # Pushes to main always run all suites; pull requests run only the suites
+      # affected by the changed paths (see scripts/ci/needs-*.sh).
       run: |
         if [ "$EVENT" != "pull_request" ]; then
+          echo "go=true" >> "$GITHUB_OUTPUT"
           echo "e2e=true" >> "$GITHUB_OUTPUT"
+          echo "installer=true" >> "$GITHUB_OUTPUT"
           exit 0
         fi
-        git diff --name-only "$BASE_SHA...$HEAD_SHA" | tee changed.txt
+        git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" | tee changed.txt
+        echo "go=$(bash scripts/ci/needs-go.sh < changed.txt)" >> "$GITHUB_OUTPUT"
         echo "e2e=$(bash scripts/ci/needs-e2e.sh < changed.txt)" >> "$GITHUB_OUTPUT"
+        echo "installer=$(bash scripts/ci/needs-installer.sh < changed.txt)" >> "$GITHUB_OUTPUT"
 
-  e2e_tests:
-    needs: [unit_tests, changes]
+  e2e_shard:
+    needs: [changes]
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+    - uses: actions/checkout@v5
+    - name: setup go
+      uses: actions/setup-go@v6
+      with:
+        go-version: '1.27.5'
+    - name: test (e2e, examples, and benchmark compilation — shard ${{ matrix.shard }}/4)
+      # Run with default Go package parallelism; isolation hardening is tracked in #1064.
+      # ./benchmarks runs only TestBenchmarksCompile here; timed runs need -bench.
+      run: |
+        pkgs=$(go list ./e2e/... ./examples/... ./benchmarks/... | LC_ALL=C sort | awk -v s="${{ matrix.shard }}" -v n=4 '(NR - 1) % n == s')
+        if [ -z "$pkgs" ]; then
+          echo "shard ${{ matrix.shard }} matched no packages" >&2
+          exit 1
+        fi
+        printf '%s\n' "$pkgs" | xargs -r go test -v
+
+  e2e_race:
+    needs: [changes]
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -68,9 +100,22 @@ jobs:
       uses: actions/setup-go@v6
       with:
         go-version: '1.27.5'
-    - name: test (e2e, examples, and benchmark compilation)
-      # Run with default Go package parallelism; isolation hardening is tracked in #1064.
-      # ./benchmarks runs only TestBenchmarksCompile here; timed runs need -bench.
-      run: go test -v ./e2e/... ./examples/... ./benchmarks/...
     - name: test generated programs with the race detector
       run: make test-e2e-race
+
+  e2e_tests:
+    needs: [changes, e2e_shard, e2e_race]
+    # Preserves the required status check name `e2e_tests` and skips cleanly on
+    # docs-only PRs (when `e2e == 'false'`), while failing if `changes`, any
+    # shard, or `e2e_race` did not succeed.
+    if: >-
+      always() && !cancelled() &&
+      (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true')
+    runs-on: ubuntu-latest
+    steps:
+    - name: verify e2e shards and race suite
+      run: |
+        if [ "${{ needs.changes.result }}" != "success" ] || [ "${{ needs.e2e_shard.result }}" != "success" ] || [ "${{ needs.e2e_race.result }}" != "success" ]; then
+          echo "changes=${{ needs.changes.result }} e2e_shard=${{ needs.e2e_shard.result }} e2e_race=${{ needs.e2e_race.result }}" >&2
+          exit 1
+        fi

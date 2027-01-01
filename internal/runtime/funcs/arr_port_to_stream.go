@@ -31,10 +31,6 @@ func (arrayPortToStream) Create(
 		items := make([]runtime.OrderedMsg, portLen)
 
 		for {
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg()) {
-				return
-			}
-
 			if !portIn.ReceiveAll(ctx, func(idx int, msg runtime.OrderedMsg) bool {
 				items[idx] = msg
 				return true
@@ -42,13 +38,17 @@ func (arrayPortToStream) Create(
 				return
 			}
 
+			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), items...) {
+				return
+			}
+
 			for idx := range portLen {
-				if !resOut.Send(ctx, messages.NewStreamDataMsg(items[idx].Msg)) {
+				if !resOut.Send(ctx, messages.NewStreamDataMsg(items[idx].Msg), items[idx]) {
 					return
 				}
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamCloseMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamCloseMsg(), items...) {
 				return
 			}
 		}

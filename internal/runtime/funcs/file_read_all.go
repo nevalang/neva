@@ -42,7 +42,7 @@ func (c fileReadAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Co
 			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 			f, err := os.Open(name.Str())
 			if err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), name) {
 					return
 				}
 				continue
@@ -53,20 +53,20 @@ func (c fileReadAll) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Co
 				if closeErr := f.Close(); closeErr != nil {
 					err = fmt.Errorf("read file: %w; close file: %w", err, closeErr)
 				}
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), name) {
 					return
 				}
 				continue
 			}
 
 			if err := f.Close(); err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), name) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, messages.NewBytesMsg(data)) {
+			if !resOut.Send(ctx, messages.NewBytesMsg(data), name) {
 				return
 			}
 		}

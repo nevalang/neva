@@ -124,11 +124,12 @@ func (Terminator) getLast3AndSwap(cur Trace) Trace {
 	return Trace{prev: &t2, cur: cur.prev.cur}
 }
 
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+// sameRefs reports whether two references are spelled with the same package
+// and name, wherever they are written.
+//
+//nolint:gocritic // EntityRef is a value object throughout the type system.
 func sameRefs(cur, prev core.EntityRef) bool {
-	a := cur.String()
-	b := prev.String()
-	return a == b
+	return cur.Pkg == prev.Pkg && cur.Name == prev.Name
 }
 
 // isRecursiveWrapper recognizes the built-in recursive wrapper even when its

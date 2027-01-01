@@ -35,17 +35,17 @@ func (c listToStream) Create(
 			}
 
 			list := messages.ListToMessageSlice(data.List())
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), data) {
 				return
 			}
 
 			for idx := range list {
-				if !resOut.Send(ctx, messages.NewStreamDataMsg(list[idx])) {
+				if !resOut.Send(ctx, messages.NewStreamDataMsg(list[idx]), data) {
 					return
 				}
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamCloseMsg()) {
+			if !resOut.Send(ctx, messages.NewStreamCloseMsg(), data) {
 				return
 			}
 		}

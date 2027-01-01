@@ -53,13 +53,13 @@ func (p parseInt) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Contex
 			parsedNum, err := messages.IntFromStringBase(dataMsg.Msg, baseMsg.Msg, bitsMsg.Msg)
 			if err != nil {
 				err = errors.New(strings.TrimPrefix(err.Error(), "strconv.Atoi: "))
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), dataMsg, baseMsg, bitsMsg) {
 					return
 				}
 				continue
 			}
 
-			if !resOut.Send(ctx, parsedNum) {
+			if !resOut.Send(ctx, parsedNum, dataMsg, baseMsg, bitsMsg) {
 				return
 			}
 		}

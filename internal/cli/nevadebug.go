@@ -1,9 +1,16 @@
+// File nevadebug.go parses the NEVADEBUG environment variable for compiler and
+// runtime developer diagnostics into golang.NevaDebug without duplicating the
+// configuration struct across CLI and backend packages.
+
 package cli
 
 import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/nevalang/neva/internal/compiler/backend/golang"
+	"github.com/nevalang/neva/internal/compiler/irgen"
 )
 
 // nevaDebugEnv holds developer switches for the compiler. Like GODEBUG, it is a
@@ -11,15 +18,14 @@ import (
 // variable instead of adding a CLI flag.
 const nevaDebugEnv = "NEVADEBUG"
 
-// nevaDebug is the parsed NEVADEBUG value. The zero value disables every switch.
-type nevaDebug struct {
-	// validation makes the Go backend emit runtime.DebugValidation, which checks
-	// that the generated program graph is fully connected before it runs.
-	validation bool
+// irgenOptionsFromNevaDebug maps NEVADEBUG switches to IR generator options.
+func irgenOptionsFromNevaDebug(d golang.NevaDebug) irgen.Options {
+	return irgen.Options{
+		PortTypes: d.PortTypes,
+	}
 }
-
 // nevaDebugFromEnv reads and parses NEVADEBUG for a command that compiles.
-func nevaDebugFromEnv() (nevaDebug, error) {
+func nevaDebugFromEnv() (golang.NevaDebug, error) {
 	return parseNevaDebug(os.Getenv(nevaDebugEnv))
 }
 
@@ -27,8 +33,8 @@ func nevaDebugFromEnv() (nevaDebug, error) {
 // entries are skipped and a later setting overrides an earlier one, as in
 // GODEBUG. Unlike GODEBUG, an unknown key is an error, so a typo cannot
 // silently leave a check disabled.
-func parseNevaDebug(value string) (nevaDebug, error) {
-	var settings nevaDebug
+func parseNevaDebug(value string) (golang.NevaDebug, error) {
+	var settings golang.NevaDebug
 
 	for entry := range strings.SplitSeq(value, ",") {
 		entry = strings.TrimSpace(entry)
@@ -38,7 +44,7 @@ func parseNevaDebug(value string) (nevaDebug, error) {
 
 		key, rawValue, found := strings.Cut(entry, "=")
 		if !found {
-			return nevaDebug{}, fmt.Errorf("%s: setting %q must have the form key=value", nevaDebugEnv, entry)
+			return golang.NevaDebug{}, fmt.Errorf("%s: setting %q must have the form key=value", nevaDebugEnv, entry)
 		}
 
 		var enabled bool
@@ -47,16 +53,35 @@ func parseNevaDebug(value string) (nevaDebug, error) {
 		case "1":
 			enabled = true
 		default:
-			return nevaDebug{}, fmt.Errorf("%s: setting %q must be 0 or 1, got %q", nevaDebugEnv, key, rawValue)
+			return golang.NevaDebug{}, fmt.Errorf("%s: setting %q must be 0 or 1, got %q", nevaDebugEnv, key, rawValue)
 		}
 
-		switch key {
-		case "validation":
-			settings.validation = enabled
-		default:
-			return nevaDebug{}, fmt.Errorf("%s: unknown setting %q (known settings: validation)", nevaDebugEnv, key)
+		if err := applyNevaDebugSetting(&settings, key, enabled); err != nil {
+			return golang.NevaDebug{}, err
 		}
 	}
 
 	return settings, nil
+}
+
+// applyNevaDebugSetting updates the matching field on settings for one parsed
+// NEVADEBUG key, returning an error for unknown keys.
+func applyNevaDebugSetting(settings *golang.NevaDebug, key string, enabled bool) error {
+	switch key {
+	case "graph_wiring":
+		settings.GraphWiring = enabled
+	case "msg_immutability":
+		settings.MsgImmutability = enabled
+	case "goroutine_leaks":
+		settings.GoroutineLeaks = enabled
+	case "port_types":
+		settings.PortTypes = enabled
+	default:
+		return fmt.Errorf(
+			"%s: unknown setting %q (known settings: graph_wiring, msg_immutability, goroutine_leaks, port_types)",
+			nevaDebugEnv,
+			key,
+		)
+	}
+	return nil
 }

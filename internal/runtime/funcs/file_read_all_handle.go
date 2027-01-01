@@ -57,25 +57,25 @@ func (c fileReadAllHandle) handleFileMessage(
 ) bool {
 	handleID, err := parseFileHandleID(fileMsg.Msg)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
 	file, err := handles.Get(handleID)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
 	data, err := io.ReadAll(file)
 	if err != nil {
-		if !handleOut.Send(ctx, messages.NewIntMsg(handleID)) {
+		if !handleOut.Send(ctx, messages.NewIntMsg(handleID), fileMsg) {
 			return false
 		}
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
-	if !resOut.Send(ctx, messages.NewBytesMsg(data)) {
+	if !resOut.Send(ctx, messages.NewBytesMsg(data), fileMsg) {
 		return false
 	}
 
-	return handleOut.Send(ctx, messages.NewIntMsg(handleID))
+	return handleOut.Send(ctx, messages.NewIntMsg(handleID), fileMsg)
 }

@@ -33,16 +33,17 @@ func storeAndSendFileHandle(
 	ctx context.Context,
 	handles *runtime.FileHandles,
 	file *os.File,
+	cause runtime.OrderedMsg,
 	resOut runtime.SingleOutport,
 	errOut runtime.SingleOutport,
 ) bool {
 	handleID := handles.Add(file)
-	if resOut.Send(ctx, messages.NewIntMsg(handleID)) {
+	if resOut.Send(ctx, messages.NewIntMsg(handleID), cause) {
 		return true
 	}
 
 	if err := handles.Close(handleID); err != nil {
-		errOut.Send(ctx, errFromErr(err))
+		errOut.Send(ctx, errFromErr(err), cause)
 	}
 	return false
 }
