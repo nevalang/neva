@@ -48,12 +48,13 @@ Each `e2e/` package is an independent Neva module. Run focused e2e packages
 while iterating; use a broader e2e run when the change crosses module or
 standard-library boundaries.
 
-`e2e.Run` executes the CLI with `NEVADEBUG=graph_wiring=1`, so every e2e and
-example program also checks that its generated graph is fully connected. A
-dangling channel prints a `[DEBUG]` line to stdout and fails tests that assert
-the output. A test that sets `NEVADEBUG` itself, for example with
-`t.Setenv`, overrides the default. Benchmarks always build with `NEVADEBUG`
-empty, because the check changes the measured program.
+`e2e.Run` executes the CLI with
+`NEVADEBUG=graph_wiring=1,msg_immutability=1,goroutine_leaks=1,port_types=1`,
+so every e2e and example program also verifies graph wiring, message
+immutability, goroutine leak cleanup, and port type invariants. Any violation
+panics and fails the test. A test that sets `NEVADEBUG` itself, for example
+with `t.Setenv`, overrides the default. Benchmarks always build with
+`NEVADEBUG` empty, because the checks change the measured program.
 
 `examples/` is one module. A single example run still requires all examples to
 compile, so examples must remain readable, deterministic where their topology
