@@ -68,7 +68,7 @@ func (s SubtypeChecker) checkInstSubtype(expr, constr *Expr, params *TerminatorP
 		return nil // we sure that 'parent' (e.g. list) is same for previous recursive call
 	}
 
-	if expr.Inst.Ref.String() != constr.Inst.Ref.String() {
+	if !sameRefs(expr.Inst.Ref, constr.Inst.Ref) {
 		return &Error{Kind: ErrDiffRefs, Got: expr, Want: constr}
 	}
 

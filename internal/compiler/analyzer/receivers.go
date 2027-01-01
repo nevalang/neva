@@ -188,6 +188,19 @@ func (a Analyzer) analyzePortAddrReceiver(
 		}
 	}
 
+	// Field:data is a special receiver: validate the bound field path and type against Field<T>.
+	if fieldInfo := fieldDataReceiverInfo(&resolvedPortAddr, nodesIfaces); fieldInfo != nil {
+		if err := a.validateFieldDataReceiverPort(
+			&portAddr,
+			analyzedSenders,
+			resolvedSenderTypes,
+			fieldInfo,
+			scope,
+		); err != nil {
+			return err
+		}
+	}
+
 	// sometimes port name is omitted and we need to resolve it first
 	// but it's important not to return it, so syntax sugar remains untouched
 	// otherwise desugarer won't be able to properly desugar such port-addresses
@@ -322,13 +335,25 @@ func (a Analyzer) analyzeChainedConnectionReceiver(
 	}
 
 	// Chain head is a receiver for the outer senders; recursive analysis treats it as sender,
-	// so we must validate Union:data here to avoid skipping the receiver-side check.
+	// so we must validate Union:data and Field:data here to avoid skipping receiver-side checks.
 	if chainHeadSender.PortAddr != nil && isUnionDataReceiver(*chainHeadSender.PortAddr, unionTags) {
 		if err := a.validateUnionDataReceiverPort(
 			*chainHeadSender.PortAddr,
 			analyzedSenders,
 			resolvedSenderTypes,
 			unionTags,
+			scope,
+		); err != nil {
+			return src.Connection{}, err
+		}
+	}
+
+	if fieldInfo := fieldDataReceiverInfo(chainHeadSender.PortAddr, nodesIfaces); fieldInfo != nil {
+		if err := a.validateFieldDataReceiverPort(
+			chainHeadSender.PortAddr,
+			analyzedSenders,
+			resolvedSenderTypes,
+			fieldInfo,
 			scope,
 		); err != nil {
 			return src.Connection{}, err

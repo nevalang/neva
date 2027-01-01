@@ -146,6 +146,82 @@ func (expr *Expr) stringInst() string {
 	return str.String()
 }
 
+// Equal reports whether expr and other are the same type expression. Unlike
+// their String forms, it tells a tag-only union member from one whose payload
+// type is spelled like the tag. Source positions are ignored. A reference
+// left in a resolved expression is a base type, a type parameter or a
+// recursive back-edge; it is compared by package and name.
+//
+//nolint:gocritic // Expr is a value object throughout the type system.
+func (expr Expr) Equal(other Expr) bool {
+	if expr.Inst != nil || other.Inst != nil {
+		return expr.Inst != nil && other.Inst != nil && expr.Inst.equal(other.Inst)
+	}
+	return expr.Lit.equal(other.Lit)
+}
+
+// equal compares instantiations by reference and by each type argument.
+func (inst *InstExpr) equal(other *InstExpr) bool {
+	if !sameRefs(inst.Ref, other.Ref) || len(inst.Args) != len(other.Args) {
+		return false
+	}
+	for i := range inst.Args {
+		if !inst.Args[i].Equal(other.Args[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// equal compares literals of the same kind: structs by field name and type,
+// unions by tag and payload.
+func (lit *LitExpr) equal(other *LitExpr) bool {
+	if lit.Type() != other.Type() {
+		return false
+	}
+	switch lit.Type() {
+	case StructLitType:
+		return structFieldsEqual(lit.Struct, other.Struct)
+	case UnionLitType:
+		return unionTagsEqual(lit.Union, other.Union)
+	case EmptyLitType:
+	}
+	return true
+}
+
+// structFieldsEqual reports whether two structs have the same field names with
+// equal field types, whatever order the fields were written in.
+func structFieldsEqual(fields, other map[string]Expr) bool {
+	if len(fields) != len(other) {
+		return false
+	}
+	for name := range fields {
+		otherField, ok := other[name]
+		if !ok || !fields[name].Equal(otherField) {
+			return false
+		}
+	}
+	return true
+}
+
+// unionTagsEqual reports whether two unions have the same tags with equal
+// payloads. A tag without payload differs from a tag with one.
+func unionTagsEqual(tags, other map[string]*Expr) bool {
+	if len(tags) != len(other) {
+		return false
+	}
+	for tag, payload := range tags {
+		otherPayload, ok := other[tag]
+		if !ok || (payload == nil) != (otherPayload == nil) {
+			return false
+		}
+		if payload != nil && !payload.Equal(*otherPayload) {
+			return false
+		}
+	}
+	return true
+}
+
 func sortedKeysFromUnion(union map[string]*Expr) []string {
 	tags := make([]string, 0, len(union))
 	for tag := range union {
