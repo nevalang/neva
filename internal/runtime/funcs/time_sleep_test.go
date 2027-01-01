@@ -14,7 +14,7 @@ import (
 func TestTimeAfterSignalsAfterDuration(t *testing.T) {
 	t.Parallel()
 
-	ports, inChans, outChans := newIO([]string{"dur"}, []string{"sig"})
+	ports, inChans, outChans := newIO([]string{"dur"}, []string{"res"})
 	handler, err := (timeAfter{}).Create(ports, nil)
 	require.NoError(t, err)
 	cancel, done := runHandler(handler)
@@ -23,7 +23,7 @@ func TestTimeAfterSignalsAfterDuration(t *testing.T) {
 	inChans["dur"] <- runtime.OrderedMsg{Msg: messages.NewIntMsg(int64(time.Millisecond))}
 
 	select {
-	case <-outChans["sig"]:
+	case <-outChans["res"]:
 	case <-time.After(time.Second):
 		t.Fatal("no signal after the duration elapsed")
 	}
@@ -34,7 +34,7 @@ func TestTimeAfterSignalsAfterDuration(t *testing.T) {
 func TestTimeAfterStopsOnCancel(t *testing.T) {
 	t.Parallel()
 
-	ports, inChans, outChans := newIO([]string{"dur"}, []string{"sig"})
+	ports, inChans, outChans := newIO([]string{"dur"}, []string{"res"})
 	handler, err := (timeAfter{}).Create(ports, nil)
 	require.NoError(t, err)
 	cancel, done := runHandler(handler)
@@ -42,7 +42,7 @@ func TestTimeAfterStopsOnCancel(t *testing.T) {
 	inChans["dur"] <- runtime.OrderedMsg{Msg: messages.NewIntMsg(int64(time.Hour))}
 
 	waitForHandler(t, cancel, done)
-	require.Empty(t, outChans["sig"])
+	require.Empty(t, outChans["res"])
 }
 
 // TestTimeDelayForwardsDataAfterDuration checks the normal path: the data

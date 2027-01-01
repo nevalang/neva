@@ -13,9 +13,9 @@ pub const hour Duration = 3600000000000
 //
 // @inport dur Receives the duration that starts one timer.
 //
-// @outport sig Sends a completion signal after that timer expires.
+// @outport res Sends a completion signal after that timer expires.
 #extern(time_after)
-pub def After(dur Duration) (sig any)
+pub def After(dur Duration) (res any)
 
 // Delay waits for a duration and a message, then forwards that message later.
 // The timer starts only after both ports receive messages. Use After when only

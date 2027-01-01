@@ -23,42 +23,42 @@ type ParseEntityRefOutput struct {
 
 func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRefOutput, error) {
 	var (
-		__fan_out__1_out_data_5_to___newv2__4_in_sig = make(chan runtime.OrderedMsg)
-		split_out_res_to___fan_out__2_in_data = make(chan runtime.OrderedMsg)
-		__fan_out__1_out_data_2_to___newv2__1_in_sig = make(chan runtime.OrderedMsg)
-		at_name_1_at_out_err_to_at_name_1_panic_in_data = make(chan runtime.OrderedMsg)
-		__fan_out__3_out_data_0_to_at_pkg_2_at_in_data = make(chan runtime.OrderedMsg)
-		__newv2__6_out_res_to_at_name_1_at_in_idx = make(chan runtime.OrderedMsg)
-		__newv2__5_out_res_to_lock_empty_pkg_in_data = make(chan runtime.OrderedMsg)
-		__fan_out__1_out_data_7_to___newv2__6_in_sig = make(chan runtime.OrderedMsg)
-		at_name_2_at_out_res_to_fan_in_name_in_data_0 = make(chan runtime.OrderedMsg)
-		__fan_out__1_out_data_0_to_split_in_data = make(chan runtime.OrderedMsg)
-		at_pkg_2_at_out_res_to_fan_in_pkg_in_data_0 = make(chan runtime.OrderedMsg)
-		in_ref_to___fan_out__1_in_data = make(chan runtime.OrderedMsg)
-		__fan_out__1_out_data_1_to_builder_in_metaText = make(chan runtime.OrderedMsg)
-		__fan_out__2_out_data_1_to_if_in_data = make(chan runtime.OrderedMsg)
-		len_out_res_to_eq_in_left = make(chan runtime.OrderedMsg)
-		fan_in_pkg_out_res_to_builder_in_pkg = make(chan runtime.OrderedMsg)
-		__fan_out__1_out_data_3_to___newv2__2_in_sig = make(chan runtime.OrderedMsg)
-		__newv2__2_out_res_to_eq_in_right = make(chan runtime.OrderedMsg)
-		__newv2__3_out_res_to_at_pkg_2_at_in_idx = make(chan runtime.OrderedMsg)
+		__fan_out__29_out_data_1_to_at_name_1_at_in_items = make(chan runtime.OrderedMsg)
+		__fan_out__28_out_data_1_to_at_name_2_at_in_items = make(chan runtime.OrderedMsg)
+		__fan_out__26_out_data_7_to___newv2__26_in_sig = make(chan runtime.OrderedMsg)
+		__fan_out__27_out_data_1_to_if_in_data = make(chan runtime.OrderedMsg)
 		fan_in_name_out_res_to_builder_in_name = make(chan runtime.OrderedMsg)
-		__newv2__4_out_res_to_at_name_2_at_in_idx = make(chan runtime.OrderedMsg)
-		__fan_out__4_out_data_0_to_lock_empty_pkg_in_sig = make(chan runtime.OrderedMsg)
-		at_name_2_at_out_err_to_at_name_2_panic_in_data = make(chan runtime.OrderedMsg)
-		at_pkg_2_at_out_err_to_at_pkg_2_panic_in_data = make(chan runtime.OrderedMsg)
-		if_out_else_to___fan_out__4_in_data = make(chan runtime.OrderedMsg)
-		__fan_out__1_out_data_6_to___newv2__5_in_sig = make(chan runtime.OrderedMsg)
-		__newv2__1_out_res_to_split_in_delim = make(chan runtime.OrderedMsg)
-		__fan_out__2_out_data_0_to_len_in_data = make(chan runtime.OrderedMsg)
-		__fan_out__1_out_data_4_to___newv2__3_in_sig = make(chan runtime.OrderedMsg)
-		__fan_out__4_out_data_1_to_at_name_1_at_in_data = make(chan runtime.OrderedMsg)
-		eq_out_res_to_if_in_cond = make(chan runtime.OrderedMsg)
 		lock_empty_pkg_out_res_to_fan_in_pkg_in_data_1 = make(chan runtime.OrderedMsg)
-		if_out_then_to___fan_out__3_in_data = make(chan runtime.OrderedMsg)
-		at_name_1_at_out_res_to_fan_in_name_in_data_1 = make(chan runtime.OrderedMsg)
+		__fan_out__28_out_data_0_to_at_pkg_2_at_in_items = make(chan runtime.OrderedMsg)
+		at_name_2_at_out_res_to_fan_in_name_in_data_0 = make(chan runtime.OrderedMsg)
+		__fan_out__26_out_data_1_to_builder_in_metaText = make(chan runtime.OrderedMsg)
+		at_pkg_2_at_out_res_to_fan_in_pkg_in_data_0 = make(chan runtime.OrderedMsg)
+		__fan_out__26_out_data_2_to___newv2__21_in_sig = make(chan runtime.OrderedMsg)
+		__fan_out__27_out_data_0_to_len_in_data = make(chan runtime.OrderedMsg)
+		__newv2__26_out_res_to_at_name_1_at_in_idx = make(chan runtime.OrderedMsg)
 		builder_out_res_to_out_res = make(chan runtime.OrderedMsg)
-		__fan_out__3_out_data_1_to_at_name_2_at_in_data = make(chan runtime.OrderedMsg)
+		at_name_1_at_out_res_to_fan_in_name_in_data_1 = make(chan runtime.OrderedMsg)
+		__fan_out__26_out_data_5_to___newv2__24_in_sig = make(chan runtime.OrderedMsg)
+		__fan_out__26_out_data_6_to___newv2__25_in_sig = make(chan runtime.OrderedMsg)
+		__fan_out__26_out_data_4_to___newv2__23_in_sig = make(chan runtime.OrderedMsg)
+		__fan_out__26_out_data_3_to___newv2__22_in_sig = make(chan runtime.OrderedMsg)
+		len_out_res_to_eq_in_left = make(chan runtime.OrderedMsg)
+		in_ref_to___fan_out__26_in_data = make(chan runtime.OrderedMsg)
+		if_out_else_to___fan_out__29_in_data = make(chan runtime.OrderedMsg)
+		at_pkg_2_at_out_err_to_at_pkg_2_panic_in_data = make(chan runtime.OrderedMsg)
+		__newv2__23_out_res_to_at_pkg_2_at_in_idx = make(chan runtime.OrderedMsg)
+		__fan_out__29_out_data_0_to_lock_empty_pkg_in_sig = make(chan runtime.OrderedMsg)
+		at_name_2_at_out_err_to_at_name_2_panic_in_data = make(chan runtime.OrderedMsg)
+		eq_out_res_to_if_in_cond = make(chan runtime.OrderedMsg)
+		__newv2__25_out_res_to_lock_empty_pkg_in_data = make(chan runtime.OrderedMsg)
+		fan_in_pkg_out_res_to_builder_in_pkg = make(chan runtime.OrderedMsg)
+		if_out_then_to___fan_out__28_in_data = make(chan runtime.OrderedMsg)
+		__newv2__22_out_res_to_eq_in_right = make(chan runtime.OrderedMsg)
+		__fan_out__26_out_data_0_to_split_in_data = make(chan runtime.OrderedMsg)
+		__newv2__21_out_res_to_split_in_delim = make(chan runtime.OrderedMsg)
+		__newv2__24_out_res_to_at_name_2_at_in_idx = make(chan runtime.OrderedMsg)
+		at_name_1_at_out_err_to_at_name_1_panic_in_data = make(chan runtime.OrderedMsg)
+		split_out_res_to___fan_out__27_in_data = make(chan runtime.OrderedMsg)
 	)
 
 	interceptor, close, err := runtime.NewInterceptor(
@@ -75,7 +75,7 @@ func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRef
 	var (
 		startPort = runtime.NewSingleOutport(runtime.PortAddr{Path: "in", Port: "start"},
 			interceptor,
-			in_ref_to___fan_out__1_in_data,
+			in_ref_to___fan_out__26_in_data,
 		)
 		stopPort = runtime.NewSingleInport(builder_out_res_to_out_res,
 			runtime.PortAddr{Path: "out", Port: "stop"},
@@ -85,52 +85,25 @@ func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRef
 
 	funcCalls := []runtime.FuncCall{
 		{
-			Ref: "new",
+			Ref: "fan_in",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__1_out_data_6_to___newv2__5_in_sig, runtime.PortAddr{Path: "__newv2__5/in", Port: "sig"}, interceptor)),
+					"data": runtime.NewInport(runtime.NewArrayInport([]<-chan runtime.OrderedMsg{at_pkg_2_at_out_res_to_fan_in_pkg_in_data_0, lock_empty_pkg_out_res_to_fan_in_pkg_in_data_1}, runtime.PortAddr{Path: "fan_in_pkg/in", Port: "data"}, interceptor), nil),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__5/out", Port: "res"}, interceptor, __newv2__5_out_res_to_lock_empty_pkg_in_data), nil),
-				}),
-			},
-			Config: messages.NewStringMsg(""),
-		},
-		{
-			Ref: "fan_out",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(in_ref_to___fan_out__1_in_data, runtime.PortAddr{Path: "__fan_out__1/in", Port: "data"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"data": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "__fan_out__1/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{__fan_out__1_out_data_0_to_split_in_data, __fan_out__1_out_data_1_to_builder_in_metaText, __fan_out__1_out_data_2_to___newv2__1_in_sig, __fan_out__1_out_data_3_to___newv2__2_in_sig, __fan_out__1_out_data_4_to___newv2__3_in_sig, __fan_out__1_out_data_5_to___newv2__4_in_sig, __fan_out__1_out_data_6_to___newv2__5_in_sig, __fan_out__1_out_data_7_to___newv2__6_in_sig})),
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "fan_in_pkg/out", Port: "res"}, interceptor, fan_in_pkg_out_res_to_builder_in_pkg), nil),
 				}),
 			},
 			Config: nil,
 		},
 		{
-			Ref: "eq",
+			Ref: "list_len",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"left": runtime.NewInport(nil, runtime.NewSingleInport(len_out_res_to_eq_in_left, runtime.PortAddr{Path: "eq/in", Port: "left"}, interceptor)),
-					"right": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__2_out_res_to_eq_in_right, runtime.PortAddr{Path: "eq/in", Port: "right"}, interceptor)),
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__27_out_data_0_to_len_in_data, runtime.PortAddr{Path: "len/in", Port: "data"}, interceptor)),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "eq/out", Port: "res"}, interceptor, eq_out_res_to_if_in_cond), nil),
-				}),
-			},
-			Config: nil,
-		},
-		{
-			Ref: "if_router",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"cond": runtime.NewInport(nil, runtime.NewSingleInport(eq_out_res_to_if_in_cond, runtime.PortAddr{Path: "if/in", Port: "cond"}, interceptor)),
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__2_out_data_1_to_if_in_data, runtime.PortAddr{Path: "if/in", Port: "data"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"else": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "if/out", Port: "else"}, interceptor, if_out_else_to___fan_out__4_in_data), nil),
-					"then": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "if/out", Port: "then"}, interceptor, if_out_then_to___fan_out__3_in_data), nil),
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "len/out", Port: "res"}, interceptor, len_out_res_to_eq_in_left), nil),
 				}),
 			},
 			Config: nil,
@@ -148,87 +121,74 @@ func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRef
 			Config: nil,
 		},
 		{
+			Ref: "fan_out",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(split_out_res_to___fan_out__27_in_data, runtime.PortAddr{Path: "__fan_out__27/in", Port: "data"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"data": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "__fan_out__27/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{__fan_out__27_out_data_0_to_len_in_data, __fan_out__27_out_data_1_to_if_in_data})),
+				}),
+			},
+			Config: nil,
+		},
+		{
+			Ref: "fan_out",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(if_out_then_to___fan_out__28_in_data, runtime.PortAddr{Path: "__fan_out__28/in", Port: "data"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"data": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "__fan_out__28/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{__fan_out__28_out_data_0_to_at_pkg_2_at_in_items, __fan_out__28_out_data_1_to_at_name_2_at_in_items})),
+				}),
+			},
+			Config: nil,
+		},
+		{
 			Ref: "new",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__1_out_data_5_to___newv2__4_in_sig, runtime.PortAddr{Path: "__newv2__4/in", Port: "sig"}, interceptor)),
+					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__26_out_data_3_to___newv2__22_in_sig, runtime.PortAddr{Path: "__newv2__22/in", Port: "sig"}, interceptor)),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__4/out", Port: "res"}, interceptor, __newv2__4_out_res_to_at_name_2_at_in_idx), nil),
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__22/out", Port: "res"}, interceptor, __newv2__22_out_res_to_eq_in_right), nil),
+				}),
+			},
+			Config: messages.NewIntMsg(2),
+		},
+		{
+			Ref: "new",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__26_out_data_6_to___newv2__25_in_sig, runtime.PortAddr{Path: "__newv2__25/in", Port: "sig"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__25/out", Port: "res"}, interceptor, __newv2__25_out_res_to_lock_empty_pkg_in_data), nil),
+				}),
+			},
+			Config: messages.NewStringMsg(""),
+		},
+		{
+			Ref: "new",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__26_out_data_5_to___newv2__24_in_sig, runtime.PortAddr{Path: "__newv2__24/in", Port: "sig"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__24/out", Port: "res"}, interceptor, __newv2__24_out_res_to_at_name_2_at_in_idx), nil),
 				}),
 			},
 			Config: messages.NewIntMsg(1),
 		},
 		{
-			Ref: "fan_out",
+			Ref: "lock",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(if_out_else_to___fan_out__4_in_data, runtime.PortAddr{Path: "__fan_out__4/in", Port: "data"}, interceptor)),
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__25_out_res_to_lock_empty_pkg_in_data, runtime.PortAddr{Path: "lock_empty_pkg/in", Port: "data"}, interceptor)),
+					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__29_out_data_0_to_lock_empty_pkg_in_sig, runtime.PortAddr{Path: "lock_empty_pkg/in", Port: "sig"}, interceptor)),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"data": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "__fan_out__4/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{__fan_out__4_out_data_0_to_lock_empty_pkg_in_sig, __fan_out__4_out_data_1_to_at_name_1_at_in_data})),
-				}),
-			},
-			Config: nil,
-		},
-		{
-			Ref: "new",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__1_out_data_4_to___newv2__3_in_sig, runtime.PortAddr{Path: "__newv2__3/in", Port: "sig"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__3/out", Port: "res"}, interceptor, __newv2__3_out_res_to_at_pkg_2_at_in_idx), nil),
-				}),
-			},
-			Config: messages.NewIntMsg(0),
-		},
-		{
-			Ref: "list_at",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__4_out_data_1_to_at_name_1_at_in_data, runtime.PortAddr{Path: "at_name_1/at/in", Port: "data"}, interceptor)),
-					"idx": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__6_out_res_to_at_name_1_at_in_idx, runtime.PortAddr{Path: "at_name_1/at/in", Port: "idx"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"err": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_name_1/at/out", Port: "err"}, interceptor, at_name_1_at_out_err_to_at_name_1_panic_in_data), nil),
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_name_1/at/out", Port: "res"}, interceptor, at_name_1_at_out_res_to_fan_in_name_in_data_1), nil),
-				}),
-			},
-			Config: nil,
-		},
-		{
-			Ref: "panic",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(at_name_1_at_out_err_to_at_name_1_panic_in_data, runtime.PortAddr{Path: "at_name_1/panic/in", Port: "data"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-				}),
-			},
-			Config: nil,
-		},
-		{
-			Ref: "fan_out",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(split_out_res_to___fan_out__2_in_data, runtime.PortAddr{Path: "__fan_out__2/in", Port: "data"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"data": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "__fan_out__2/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{__fan_out__2_out_data_0_to_len_in_data, __fan_out__2_out_data_1_to_if_in_data})),
-				}),
-			},
-			Config: nil,
-		},
-		{
-			Ref: "strings_split",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__1_out_data_0_to_split_in_data, runtime.PortAddr{Path: "split/in", Port: "data"}, interceptor)),
-					"delim": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__1_out_res_to_split_in_delim, runtime.PortAddr{Path: "split/in", Port: "delim"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "split/out", Port: "res"}, interceptor, split_out_res_to___fan_out__2_in_data), nil),
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "lock_empty_pkg/out", Port: "res"}, interceptor, lock_empty_pkg_out_res_to_fan_in_pkg_in_data_1), nil),
 				}),
 			},
 			Config: nil,
@@ -237,8 +197,8 @@ func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRef
 			Ref: "list_at",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__3_out_data_1_to_at_name_2_at_in_data, runtime.PortAddr{Path: "at_name_2/at/in", Port: "data"}, interceptor)),
-					"idx": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__4_out_res_to_at_name_2_at_in_idx, runtime.PortAddr{Path: "at_name_2/at/in", Port: "idx"}, interceptor)),
+					"idx": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__24_out_res_to_at_name_2_at_in_idx, runtime.PortAddr{Path: "at_name_2/at/in", Port: "idx"}, interceptor)),
+					"items": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__28_out_data_1_to_at_name_2_at_in_items, runtime.PortAddr{Path: "at_name_2/at/in", Port: "items"}, interceptor)),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
 					"err": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_name_2/at/out", Port: "err"}, interceptor, at_name_2_at_out_err_to_at_name_2_panic_in_data), nil),
@@ -259,60 +219,14 @@ func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRef
 			Config: nil,
 		},
 		{
-			Ref: "fan_in",
+			Ref: "eq",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(runtime.NewArrayInport([]<-chan runtime.OrderedMsg{at_pkg_2_at_out_res_to_fan_in_pkg_in_data_0, lock_empty_pkg_out_res_to_fan_in_pkg_in_data_1}, runtime.PortAddr{Path: "fan_in_pkg/in", Port: "data"}, interceptor), nil),
+					"left": runtime.NewInport(nil, runtime.NewSingleInport(len_out_res_to_eq_in_left, runtime.PortAddr{Path: "eq/in", Port: "left"}, interceptor)),
+					"right": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__22_out_res_to_eq_in_right, runtime.PortAddr{Path: "eq/in", Port: "right"}, interceptor)),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "fan_in_pkg/out", Port: "res"}, interceptor, fan_in_pkg_out_res_to_builder_in_pkg), nil),
-				}),
-			},
-			Config: nil,
-		},
-		{
-			Ref: "new",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__1_out_data_7_to___newv2__6_in_sig, runtime.PortAddr{Path: "__newv2__6/in", Port: "sig"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__6/out", Port: "res"}, interceptor, __newv2__6_out_res_to_at_name_1_at_in_idx), nil),
-				}),
-			},
-			Config: messages.NewIntMsg(0),
-		},
-		{
-			Ref: "fan_out",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(if_out_then_to___fan_out__3_in_data, runtime.PortAddr{Path: "__fan_out__3/in", Port: "data"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"data": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "__fan_out__3/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{__fan_out__3_out_data_0_to_at_pkg_2_at_in_data, __fan_out__3_out_data_1_to_at_name_2_at_in_data})),
-				}),
-			},
-			Config: nil,
-		},
-		{
-			Ref: "new",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__1_out_data_3_to___newv2__2_in_sig, runtime.PortAddr{Path: "__newv2__2/in", Port: "sig"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__2/out", Port: "res"}, interceptor, __newv2__2_out_res_to_eq_in_right), nil),
-				}),
-			},
-			Config: messages.NewIntMsg(2),
-		},
-		{
-			Ref: "panic",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(at_pkg_2_at_out_err_to_at_pkg_2_panic_in_data, runtime.PortAddr{Path: "at_pkg_2/panic/in", Port: "data"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "eq/out", Port: "res"}, interceptor, eq_out_res_to_if_in_cond), nil),
 				}),
 			},
 			Config: nil,
@@ -321,37 +235,23 @@ func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRef
 			Ref: "list_at",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__3_out_data_0_to_at_pkg_2_at_in_data, runtime.PortAddr{Path: "at_pkg_2/at/in", Port: "data"}, interceptor)),
-					"idx": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__3_out_res_to_at_pkg_2_at_in_idx, runtime.PortAddr{Path: "at_pkg_2/at/in", Port: "idx"}, interceptor)),
+					"idx": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__26_out_res_to_at_name_1_at_in_idx, runtime.PortAddr{Path: "at_name_1/at/in", Port: "idx"}, interceptor)),
+					"items": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__29_out_data_1_to_at_name_1_at_in_items, runtime.PortAddr{Path: "at_name_1/at/in", Port: "items"}, interceptor)),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"err": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_pkg_2/at/out", Port: "err"}, interceptor, at_pkg_2_at_out_err_to_at_pkg_2_panic_in_data), nil),
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_pkg_2/at/out", Port: "res"}, interceptor, at_pkg_2_at_out_res_to_fan_in_pkg_in_data_0), nil),
+					"err": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_name_1/at/out", Port: "err"}, interceptor, at_name_1_at_out_err_to_at_name_1_panic_in_data), nil),
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_name_1/at/out", Port: "res"}, interceptor, at_name_1_at_out_res_to_fan_in_name_in_data_1), nil),
 				}),
 			},
 			Config: nil,
 		},
 		{
-			Ref: "list_len",
+			Ref: "panic",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__2_out_data_0_to_len_in_data, runtime.PortAddr{Path: "len/in", Port: "data"}, interceptor)),
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(at_name_1_at_out_err_to_at_name_1_panic_in_data, runtime.PortAddr{Path: "at_name_1/panic/in", Port: "data"}, interceptor)),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "len/out", Port: "res"}, interceptor, len_out_res_to_eq_in_left), nil),
-				}),
-			},
-			Config: nil,
-		},
-		{
-			Ref: "lock",
-			IO: runtime.IO{
-				In: runtime.NewInports(map[string]runtime.Inport{
-					"data": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__5_out_res_to_lock_empty_pkg_in_data, runtime.PortAddr{Path: "lock_empty_pkg/in", Port: "data"}, interceptor)),
-					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__4_out_data_0_to_lock_empty_pkg_in_sig, runtime.PortAddr{Path: "lock_empty_pkg/in", Port: "sig"}, interceptor)),
-				}),
-				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "lock_empty_pkg/out", Port: "res"}, interceptor, lock_empty_pkg_out_res_to_fan_in_pkg_in_data_1), nil),
 				}),
 			},
 			Config: nil,
@@ -360,7 +260,7 @@ func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRef
 			Ref: "struct_builder",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"metaText": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__1_out_data_1_to_builder_in_metaText, runtime.PortAddr{Path: "builder/in", Port: "metaText"}, interceptor)),
+					"metaText": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__26_out_data_1_to_builder_in_metaText, runtime.PortAddr{Path: "builder/in", Port: "metaText"}, interceptor)),
 					"name": runtime.NewInport(nil, runtime.NewSingleInport(fan_in_name_out_res_to_builder_in_name, runtime.PortAddr{Path: "builder/in", Port: "name"}, interceptor)),
 					"pkg": runtime.NewInport(nil, runtime.NewSingleInport(fan_in_pkg_out_res_to_builder_in_pkg, runtime.PortAddr{Path: "builder/in", Port: "pkg"}, interceptor)),
 				}),
@@ -374,13 +274,113 @@ func ParseEntityRef(ctx context.Context, in ParseEntityRefInput) (ParseEntityRef
 			Ref: "new",
 			IO: runtime.IO{
 				In: runtime.NewInports(map[string]runtime.Inport{
-					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__1_out_data_2_to___newv2__1_in_sig, runtime.PortAddr{Path: "__newv2__1/in", Port: "sig"}, interceptor)),
+					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__26_out_data_7_to___newv2__26_in_sig, runtime.PortAddr{Path: "__newv2__26/in", Port: "sig"}, interceptor)),
 				}),
 				Out: runtime.NewOutports(map[string]runtime.Outport{
-					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__1/out", Port: "res"}, interceptor, __newv2__1_out_res_to_split_in_delim), nil),
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__26/out", Port: "res"}, interceptor, __newv2__26_out_res_to_at_name_1_at_in_idx), nil),
+				}),
+			},
+			Config: messages.NewIntMsg(0),
+		},
+		{
+			Ref: "if_router",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"cond": runtime.NewInport(nil, runtime.NewSingleInport(eq_out_res_to_if_in_cond, runtime.PortAddr{Path: "if/in", Port: "cond"}, interceptor)),
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__27_out_data_1_to_if_in_data, runtime.PortAddr{Path: "if/in", Port: "data"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"else": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "if/out", Port: "else"}, interceptor, if_out_else_to___fan_out__29_in_data), nil),
+					"then": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "if/out", Port: "then"}, interceptor, if_out_then_to___fan_out__28_in_data), nil),
+				}),
+			},
+			Config: nil,
+		},
+		{
+			Ref: "strings_split",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__26_out_data_0_to_split_in_data, runtime.PortAddr{Path: "split/in", Port: "data"}, interceptor)),
+					"delim": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__21_out_res_to_split_in_delim, runtime.PortAddr{Path: "split/in", Port: "delim"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "split/out", Port: "res"}, interceptor, split_out_res_to___fan_out__27_in_data), nil),
+				}),
+			},
+			Config: nil,
+		},
+		{
+			Ref: "new",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__26_out_data_2_to___newv2__21_in_sig, runtime.PortAddr{Path: "__newv2__21/in", Port: "sig"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__21/out", Port: "res"}, interceptor, __newv2__21_out_res_to_split_in_delim), nil),
 				}),
 			},
 			Config: messages.NewStringMsg("."),
+		},
+		{
+			Ref: "new",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"sig": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__26_out_data_4_to___newv2__23_in_sig, runtime.PortAddr{Path: "__newv2__23/in", Port: "sig"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "__newv2__23/out", Port: "res"}, interceptor, __newv2__23_out_res_to_at_pkg_2_at_in_idx), nil),
+				}),
+			},
+			Config: messages.NewIntMsg(0),
+		},
+		{
+			Ref: "list_at",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"idx": runtime.NewInport(nil, runtime.NewSingleInport(__newv2__23_out_res_to_at_pkg_2_at_in_idx, runtime.PortAddr{Path: "at_pkg_2/at/in", Port: "idx"}, interceptor)),
+					"items": runtime.NewInport(nil, runtime.NewSingleInport(__fan_out__28_out_data_0_to_at_pkg_2_at_in_items, runtime.PortAddr{Path: "at_pkg_2/at/in", Port: "items"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"err": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_pkg_2/at/out", Port: "err"}, interceptor, at_pkg_2_at_out_err_to_at_pkg_2_panic_in_data), nil),
+					"res": runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: "at_pkg_2/at/out", Port: "res"}, interceptor, at_pkg_2_at_out_res_to_fan_in_pkg_in_data_0), nil),
+				}),
+			},
+			Config: nil,
+		},
+		{
+			Ref: "panic",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(at_pkg_2_at_out_err_to_at_pkg_2_panic_in_data, runtime.PortAddr{Path: "at_pkg_2/panic/in", Port: "data"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+				}),
+			},
+			Config: nil,
+		},
+		{
+			Ref: "fan_out",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(in_ref_to___fan_out__26_in_data, runtime.PortAddr{Path: "__fan_out__26/in", Port: "data"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"data": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "__fan_out__26/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{__fan_out__26_out_data_0_to_split_in_data, __fan_out__26_out_data_1_to_builder_in_metaText, __fan_out__26_out_data_2_to___newv2__21_in_sig, __fan_out__26_out_data_3_to___newv2__22_in_sig, __fan_out__26_out_data_4_to___newv2__23_in_sig, __fan_out__26_out_data_5_to___newv2__24_in_sig, __fan_out__26_out_data_6_to___newv2__25_in_sig, __fan_out__26_out_data_7_to___newv2__26_in_sig})),
+				}),
+			},
+			Config: nil,
+		},
+		{
+			Ref: "fan_out",
+			IO: runtime.IO{
+				In: runtime.NewInports(map[string]runtime.Inport{
+					"data": runtime.NewInport(nil, runtime.NewSingleInport(if_out_else_to___fan_out__29_in_data, runtime.PortAddr{Path: "__fan_out__29/in", Port: "data"}, interceptor)),
+				}),
+				Out: runtime.NewOutports(map[string]runtime.Outport{
+					"data": runtime.NewOutport(nil, runtime.NewArrayOutport(runtime.PortAddr{Path: "__fan_out__29/out", Port: "data"}, interceptor, []chan<- runtime.OrderedMsg{__fan_out__29_out_data_0_to_lock_empty_pkg_in_sig, __fan_out__29_out_data_1_to_at_name_1_at_in_items})),
+				}),
+			},
+			Config: nil,
 		},
 	}
 

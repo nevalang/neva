@@ -79,7 +79,7 @@ def MustAt(data list<string>, idx int) (res string) {
 	at lists.At<string>
 	panic runtime.Panic
 	---
-	:data -> at:data
+	:data -> at:items
 	:idx -> at:idx
 	at:err -> panic
 	at:res -> :res

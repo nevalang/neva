@@ -71,8 +71,8 @@ func openAndLeakProgram() runtime.Program {
 				Ref: "file_open",
 				IO: runtime.IO{
 					In: runtime.NewInports(map[string]runtime.Inport{
-						"filename": runtime.NewInport(nil, runtime.NewSingleInport(
-							startToOpen, runtime.PortAddr{Path: "open/in", Port: "filename"}, interceptor,
+						"path": runtime.NewInport(nil, runtime.NewSingleInport(
+							startToOpen, runtime.PortAddr{Path: "open/in", Port: "path"}, interceptor,
 						)),
 					}),
 					Out: runtime.NewOutports(map[string]runtime.Outport{

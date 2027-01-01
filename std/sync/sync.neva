@@ -4,14 +4,14 @@
 // @inport count Receives the initial number of completion signals required.
 // @inport sig Receives each signal that decrements the current count.
 //
-// @outport sig Sends one signal when the counter reaches zero.
+// @outport res Sends one signal when the counter reaches zero.
 //
 // @example :start -> 2 -> wg:count
 // @example task1 -> true -> wg:sig
 // @example task2 -> true -> wg:sig
 // @example wg -> :stop
 #extern(wait_group)
-pub def WaitGroup(count int, sig any) (sig any)
+pub def WaitGroup(count int, sig any) (res any)
 
 // Turn is Lock's sibling with a slightly different release rule.
 //
@@ -29,35 +29,36 @@ pub def Turn<T>(data T, done any) (res T)
 // Sync runs a side-effecting handler sequentially.
 //
 // It does not start the next handler invocation until the current handler
-// emits either res or err. The res outport forwards the original input after
-// that completion signal, so downstream work observes the same order.
+// emits either res or err. When the handler succeeds, res forwards the original
+// input so downstream work observes the same order. When the handler fails,
+// only err is emitted while the next input is still allowed to proceed.
 //
 // @inport data Messages to process with handler.
 //
-// @outport res Original input after handler completion.
-// @outport err Error emitted by handler. The input is still acknowledged so
-// the synchronization session can make progress.
+// @outport res Original input after the handler succeeds.
+// @outport err Error emitted by the handler instead of `res`.
 pub def Sync<T>(data T) (res T, err error) {
 	turn Turn<T>
-	lock Lock<T>
+	race Race<T>
 	fan_in FanIn<any>
 	handler ISyncHandler<T>
 	---
 	:data -> turn:data
 	turn -> [
-		lock:data,
+		race:data,
 		handler,
 	]
-	handler:res -> fan_in:data[0]
-	handler:err -> [
-		fan_in:data[1],
-		:err,
-	]
-	fan_in -> lock:sig
-	lock -> [
-		turn:done,
+	handler:res -> race:case[0]
+	race:case[0] -> [
+		fan_in:data[0],
 		:res,
 	]
+	handler:err -> [
+		race:case[1],
+		:err,
+	]
+	race:case[1] -> fan_in:data[1]
+	fan_in -> turn:done
 }
 
 // ISyncHandler completes one sequential unit of work for Sync.

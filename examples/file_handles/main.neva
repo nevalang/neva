@@ -37,9 +37,9 @@ def WriteExample(start any) (stop any, err error) {
 	close io.Close
 	---
 	:start -> fan_out
-	fan_out:data[0] -> 'file_handles_example.txt' -> create:filename
+	fan_out:data[0] -> 'file_handles_example.txt' -> create:path
 	fan_out:data[1] -> 'Hello, io.File!' -> from_string:data
-	from_string:res -> write_all_file:data
+	from_string:res -> write_all_file:content
 	create:res -> write_all_file:file
 	write_all_file:res -> close:file
 	close:res -> :stop
@@ -56,7 +56,7 @@ def ReadExample(start any) (res string, closed any, err error) {
 	from_bytes strings.FromBytes
 	close io.Close
 	---
-	:start -> 'file_handles_example.txt' -> open:filename
+	:start -> 'file_handles_example.txt' -> open:path
 	open:res -> read_all_file:file
 	read_all_file:res -> from_bytes:data
 	from_bytes:res -> :res

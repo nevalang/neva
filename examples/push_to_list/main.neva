@@ -13,7 +13,7 @@ def Main(start any) (stop any) {
 	panic runtime.Panic
 	---
 	:start -> [
-		$l -> append:lst,
+		$l -> append:items,
 		$f -> append:data,
 	]
 	append -> println:data

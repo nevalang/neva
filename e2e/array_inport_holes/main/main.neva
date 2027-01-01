@@ -11,7 +11,7 @@ def Main(start any) (stop any) {
 		3 -> printf:args[2],
 	]
 	[
-		printf:sig,
+		printf:res,
 		printf:err,
 	] -> :stop
 }

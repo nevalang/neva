@@ -26,10 +26,10 @@ pub def Print<T>(data T) (res T, err error)
 // @inport tpl Receives the template whose placeholders select arguments.
 // @inport args Receives the indexed messages substituted into the template.
 //
-// @outport sig Sends a completion signal after the formatted text is written.
-// @outport err Sends a template or output error instead of `sig` on failure.
+// @outport res Sends a completion signal after the formatted text is written.
+// @outport err Sends a template or output error instead of `res` on failure.
 #extern(printf)
-pub def Printf(tpl string, [args] any) (sig any, err error)
+pub def Printf(tpl string, [args] any) (res any, err error)
 
 // Scanln reads one line from standard input.
 //
