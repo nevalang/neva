@@ -13,6 +13,7 @@ import (
 )
 
 type Backend struct {
+	pgo    string
 	golang backendgolang.Backend
 }
 
@@ -52,7 +53,7 @@ func (b Backend) buildExecutable(gomodule, output string) error {
 	//nolint:noctx // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	cmd := exec.Command(
 		"go",
-		golang.ReleaseBuildArgs(filepath.Join(output, fileName), ".")...,
+		golang.ReleaseBuildArgs(filepath.Join(output, fileName), ".", golang.BuildOptions{PGO: b.pgo})...,
 	)
 	cmd.Dir = gomodule
 	cmd.Stdout = os.Stdout
@@ -62,8 +63,9 @@ func (b Backend) buildExecutable(gomodule, output string) error {
 	return cmd.Run()
 }
 
-func NewBackend(golangBackend backendgolang.Backend) Backend {
+func NewBackend(golangBackend backendgolang.Backend, pgo string) Backend {
 	return Backend{
 		golang: golangBackend,
+		pgo:    pgo,
 	}
 }

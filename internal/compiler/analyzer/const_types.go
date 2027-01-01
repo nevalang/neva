@@ -49,10 +49,15 @@ func (a Analyzer) checkConstValue(value *src.ConstValue, want *ts.Expr, scope *s
 	kindName, _ := getConstBaseTypeName(want)
 	kind, supported := constKinds[kindName]
 	if !supported || !kind.present(msg) {
-		return &compiler.Error{
+		result := &compiler.Error{
 			Message: fmt.Sprintf("%#q can't be a constant value of type %#q", cmp.Or(msg.Meta.Text, value.String()), want.String()),
+			Help:    floatLiteralHelp(msg, kindName),
 			Meta:    &msg.Meta,
 		}
+		if supported {
+			result.Note = fmt.Sprintf("A constant value of type %#q must be %s.", want.String(), kind.requirement)
+		}
+		return result
 	}
 
 	return a.checkConstLiteralContents(msg, want, scope, kindName)

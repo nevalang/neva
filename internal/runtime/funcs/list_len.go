@@ -32,7 +32,7 @@ func (p listlen) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context
 
 			l := messages.ListLen(dataMsg.List())
 
-			if !resOut.Send(ctx, messages.NewIntMsg(int64(l))) {
+			if !resOut.Send(ctx, messages.NewIntMsg(int64(l)), dataMsg) {
 				return
 			}
 		}

@@ -38,12 +38,17 @@ pub def Lock<T>(sig any, data T) (res T)
 //
 // @outport res Sends held data after a true condition opens the gate.
 pub def Gate<T>(data T, if bool) (res T) {
-	if If<T>
+	if If<any>
 	lock Lock<T>
+	del Del
 	---
 	:data -> lock:data
-	:if -> if
+	:if -> [
+		if:data,
+		if:cond,
+	]
 	if:then -> lock:sig
+	if:else -> del
 	lock -> :res
 }
 
@@ -75,10 +80,9 @@ pub def FanOut<T>(data T) ([data] T)
 pub def Struct<T struct {}>() (res T)
 
 // Field is used to access fields of structures.
-// You prefer dot notation `-> .<field> ->` instead.
-// Dot notation is a syntax sugar for Field.
-// Field is unsafe in terms of types because the type system is not sound enough
-// to express "each struct with at least these fields".
+// Prefer dot notation `-> .<field> ->` instead, which is syntax sugar for Field.
+// The compiler validates the `#bind` field path and checks that the selected
+// field's type is compatible with `T`.
 //
 // @inport data Receives the structure whose selected field is read.
 //
@@ -117,7 +121,8 @@ pub def Pass<T>(data T) (res T) {
 // All you need to do, is to provide dependency node, that receives data and
 // sends a signal when finishes. Signal could be of any type, so no need for
 // dealing with locks manually. Handler can send error, in that case `Tap` will
-// propagate it up to parent node.
+// propagate it up to parent node and discard the original message without
+// sending it to res.
 //
 // @inport data Receives the message passed to the side-effect handler.
 //

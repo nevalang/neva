@@ -40,6 +40,8 @@ linters:
     - lll # Long lines (e.g., 200+ char string/struct tag).
     - maintidx # enforce function maintainability floor
     - makezero # detect suboptimal non-zero slice initialization
+    - mirror # detect unnecessary bytes/strings conversions
+    - modernize # suggest modern Go stdlib/language simplifications (e.g., reflect.TypeAssert)
     - nakedret # Naked returns in large funcs (e.g., return without values).
     - nestif # detect overly nested if chains
     - nilerr # Returning nil error after err != nil check.
@@ -72,6 +74,18 @@ linters:
       enabled-tags: # rule tags to enable
         - diagnostic # bug-finding rules only
         - performance # performance-focused rules
+    perfsprint:
+      int-conversion: true
+      err-error: true
+      errorf: true
+      sprintf1: true
+      strconcat: true
+      concat-loop: true
+      loop-other-ops: true
+    prealloc:
+      simple: true
+      range-loops: true
+      for-loops: true
     gocognit:
       min-complexity: 15 # tighter cognitive complexity threshold
     gocyclo:

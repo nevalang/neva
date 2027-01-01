@@ -17,6 +17,7 @@ import (
 	"github.com/nevalang/neva/internal/compiler/backend/golang/native"
 	ir_backend "github.com/nevalang/neva/internal/compiler/backend/ir"
 	"github.com/nevalang/neva/internal/compiler/desugarer"
+	"github.com/nevalang/neva/internal/compiler/irgen"
 )
 
 //nolint:cyclop,funlen,gocognit,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -26,7 +27,7 @@ func newRunCmd(
 	parser compiler.Parser,
 	desugarer *desugarer.Desugarer,
 	analyzer compiler.Analyzer,
-	irgen compiler.Irgen,
+	irgen irgen.Generator,
 ) *cli.Command {
 	return &cli.Command{
 		Name:  "run",
@@ -36,10 +37,6 @@ func newRunCmd(
 			&cli.BoolFlag{
 				Name:  "emit-trace",
 				Usage: "Write real-time trace to a file",
-			},
-			&cli.BoolFlag{
-				Name:  "debug-runtime-validation",
-				Usage: "Enable compiler runtime port validation (language developers only)",
 			},
 			&cli.BoolFlag{
 				Name:  "emit-ir",
@@ -76,6 +73,11 @@ func newRunCmd(
 				return fmt.Errorf("unknown emit-ir-format: %s", emitIRFormat)
 			}
 
+			debug, err := nevaDebugFromEnv()
+			if err != nil {
+				return err
+			}
+
 			// we need to always set GOOS for compiler backend
 			prevGOOS := os.Getenv("GOOS")
 			if err := os.Setenv("GOOS", runtime.GOOS); err != nil {
@@ -106,6 +108,8 @@ func newRunCmd(
 				}
 				defer os.RemoveAll(tempExecDir)
 
+				irgen := irgen.WithOptions(irgenOptionsFromNevaDebug(debug))
+
 				if emitIR {
 					irCompiler := compiler.New(
 						bldr,
@@ -128,7 +132,8 @@ func newRunCmd(
 					analyzer,
 					irgen,
 					native.NewBackend(
-						golang.NewBackend("", cliCtx.Bool("debug-runtime-validation")),
+						golang.NewBackend("", debug),
+						"",
 					),
 				)
 

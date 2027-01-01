@@ -5,9 +5,22 @@ type templateData struct {
 	TraceComment       string
 	ChanVarNames       []string
 	FuncCalls          []templateFuncCall
+	PortTypeDefs       []templatePortTypeDef
+	PortTypeEntries    []templatePortTypeEntry
+	NevaDebug          NevaDebug
 	UsesConfigMessages bool
 	Trace              bool
-	DebugValidation    bool
+}
+
+type templatePortTypeDef struct {
+	VarName string
+	Expr    string
+}
+
+type templatePortTypeEntry struct {
+	Path    string
+	Port    string
+	VarName string
 }
 
 type templateFuncCall struct {
@@ -29,15 +42,18 @@ type libraryTemplateData struct {
 }
 
 type exportTemplateData struct {
-	Name          string
-	TraceComment  string
-	StartPortChan string
-	StopPortChan  string
-	InFields      []fieldTemplateData
-	OutFields     []fieldTemplateData
-	ChanVarNames  []string
-	FuncCalls     []templateFuncCall
-	Trace         bool
+	Name            string
+	TraceComment    string
+	StartPortChan   string
+	StopPortChan    string
+	InFields        []fieldTemplateData
+	OutFields       []fieldTemplateData
+	ChanVarNames    []string
+	FuncCalls       []templateFuncCall
+	PortTypeDefs    []templatePortTypeDef
+	PortTypeEntries []templatePortTypeEntry
+	NevaDebug       NevaDebug
+	Trace           bool
 }
 
 type fieldTemplateData struct {
@@ -86,14 +102,20 @@ func main() {
         }
     }()
 
-    tracer := runtime.NewTracer()
+    {{- if .NevaDebug.HasRuntimeChecks }}
 
+    nevaDebug := runtime.NewNevaDebugMonitor(runtime.NevaDebugConfig{
+        MsgImmutability: {{.NevaDebug.MsgImmutability}},
+        GoroutineLeaks:  {{.NevaDebug.GoroutineLeaks}},
+    })
+    interceptor = nevaDebug.WrapInterceptor(interceptor)
+    {{- end }}
     var (
-        startPort = runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "in", Port: "start"},
+        startPort = runtime.NewSingleOutport(runtime.PortAddr{Path: "in", Port: "start"},
             interceptor,
             {{getPortChanNameByAddr "in" "start"}},
         )
-        stopPort = runtime.NewSingleInport(tracer, {{getPortChanNameByAddr "out" "stop"}},
+        stopPort = runtime.NewSingleInport({{getPortChanNameByAddr "out" "stop"}},
             runtime.PortAddr{Path: "out", Port: "stop"},
             interceptor,
         )
@@ -126,11 +148,29 @@ func main() {
         FuncCalls: funcCalls,
     }
     
-    {{- if .DebugValidation }}
+    {{- if .NevaDebug.GraphWiring }}
     runtime.DebugValidation(rprog)
     {{- end }}
+    {{- if .NevaDebug.PortTypes }}
+    {{- if .PortTypeEntries }}
+    {{- range .PortTypeDefs }}
+    {{.VarName}} := runtime.MustDecodeReflectType({{.Expr}})
+    {{- end }}
+    runtime.EnablePortTypeValidation(rprog, map[runtime.PortAddr]messages.ReflectType{
+        {{- range .PortTypeEntries }}
+        {Path: {{printf "%q" .Path}}, Port: {{printf "%q" .Port}}}: {{.VarName}},
+        {{- end }}
+    })
+    {{- else }}
+    runtime.EnablePortTypeValidation(rprog, nil)
+    {{- end }}
+    {{- end }}
 
+	{{- if .NevaDebug.HasRuntimeChecks }}
+	exitCode, err := runtime.RunWithNevaDebug(context.Background(), rprog, funcs.NewRegistry(), nevaDebug)
+	{{- else }}
 	exitCode, err := runtime.Run(context.Background(), rprog, funcs.NewRegistry())
+	{{- end }}
 	if err != nil {
 		panic(err)
 	}
@@ -141,122 +181,6 @@ func main() {
 
 `
 
-const debugValidationGoTemplate = `package runtime
-
-import "fmt"
-
-// DebugValidation verifies that the program graph is fully connected.
-// It is intended for language developers debugging the compiler output.
-func DebugValidation(prog Program) {
-	type info struct {
-		PortSlotAddr
-		FuncRef string
-		Chan    any
-	}
-
-	receivers := map[string]info{}
-	senders := map[string]info{}
-
-	for _, call := range prog.FuncCalls {
-		for _, inport := range call.IO.In.ports {
-			if inport.single != nil {
-				k := fmt.Sprint(inport.single.ch)
-				receivers[k] = info{
-					PortSlotAddr: PortSlotAddr{PortAddr: inport.single.addr},
-					FuncRef:      call.Ref,
-					Chan:         inport.single.ch,
-				}
-			} else if inport.array != nil {
-				for i, ch := range inport.array.chans {
-					k := fmt.Sprint(ch)
-					idx := uint8(i)
-					receivers[k] = info{
-						PortSlotAddr: PortSlotAddr{PortAddr: inport.array.addr, Index: &idx},
-						FuncRef:      call.Ref,
-						Chan:         ch,
-					}
-				}
-			} else {
-				panic("empty func call!")
-			}
-		}
-
-		for _, outport := range call.IO.Out.ports {
-			if outport.single != nil {
-				k := fmt.Sprint(outport.single.ch)
-				senders[k] = info{
-					PortSlotAddr: PortSlotAddr{PortAddr: outport.single.addr},
-					FuncRef:      call.Ref,
-					Chan:         outport.single.ch,
-				}
-			} else if outport.array != nil {
-				for i, ch := range outport.array.slots {
-					k := fmt.Sprint(ch)
-					idx := uint8(i)
-					senders[k] = info{
-						PortSlotAddr: PortSlotAddr{PortAddr: outport.array.addr, Index: &idx},
-						FuncRef:      call.Ref,
-						Chan:         ch,
-					}
-				}
-			} else {
-				panic("empty func call!")
-			}
-		}
-	}
-
-	senders[fmt.Sprint(prog.Start.ch)] = info{
-		PortSlotAddr: PortSlotAddr{PortAddr: PortAddr{Path: "prog", Port: "Start"}},
-		FuncRef:      "Program",
-		Chan:         prog.Start.ch,
-	}
-
-	receivers[fmt.Sprint(prog.Stop.ch)] = info{
-		PortSlotAddr: PortSlotAddr{PortAddr: PortAddr{Path: "prog", Port: "Stop"}},
-		FuncRef:      "Program",
-		Chan:         prog.Stop.ch,
-	}
-
-	if len(senders) != len(receivers) {
-		fmt.Printf(
-			"[DEBUG] ===\nWARNING: len(senders)!=len(receivers), senders=%d, receivers=%d\n===\n\n",
-			len(senders),
-			len(receivers),
-		)
-	}
-
-	formatSlotIndex := func(idx *uint8) string {
-		if idx != nil {
-			return fmt.Sprintf("[%d]", *idx)
-		}
-		return ""
-	}
-
-	for senderChanString, sInfo := range senders {
-		if _, ok := receivers[senderChanString]; !ok {
-			fmt.Printf(
-				"[DEBUG] Unconnected Sender: %v | %v:%v%s -> ???\n",
-				senderChanString,
-				sInfo.PortSlotAddr.Path,
-				sInfo.PortSlotAddr.Port,
-				formatSlotIndex(sInfo.PortSlotAddr.Index),
-			)
-		}
-	}
-
-	for rChStr, rInfo := range receivers {
-		if _, ok := senders[rChStr]; !ok {
-			fmt.Printf(
-				"[DEBUG] Unconnected Receiver: %v | ??? -> %v:%v%s\n",
-				rChStr,
-				rInfo.PortSlotAddr.Path,
-				rInfo.PortSlotAddr.Port,
-				formatSlotIndex(rInfo.PortSlotAddr.Index),
-			)
-		}
-	}
-}
-`
 
 const libraryGoTemplate = `// Code generated by Neva v{{.CompilerVersion}}. DO NOT EDIT.
 package {{.PackageName}}
@@ -309,14 +233,12 @@ func {{.Name}}(ctx context.Context, in {{.Name}}Input) ({{.Name}}Output, error) 
 		_ = close()
 	}()
 
-	tracer := runtime.NewTracer()
-
 	var (
-		startPort = runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: "in", Port: "start"},
+		startPort = runtime.NewSingleOutport(runtime.PortAddr{Path: "in", Port: "start"},
 			interceptor,
 			{{.StartPortChan}},
 		)
-		stopPort = runtime.NewSingleInport(tracer, {{.StopPortChan}},
+		stopPort = runtime.NewSingleInport({{.StopPortChan}},
 			runtime.PortAddr{Path: "out", Port: "stop"},
 			interceptor,
 		)
@@ -348,6 +270,20 @@ func {{.Name}}(ctx context.Context, in {{.Name}}Input) ({{.Name}}Output, error) 
 		Stop: stopPort,
 		FuncCalls: funcCalls,
 	}
+	{{- if .NevaDebug.PortTypes }}
+	{{- if .PortTypeEntries }}
+	{{- range .PortTypeDefs }}
+	{{.VarName}} := runtime.MustDecodeReflectType({{.Expr}})
+	{{- end }}
+	runtime.EnablePortTypeValidation(rprog, map[runtime.PortAddr]messages.ReflectType{
+		{{- range .PortTypeEntries }}
+		{Path: {{printf "%q" .Path}}, Port: {{printf "%q" .Port}}}: {{.VarName}},
+		{{- end }}
+	})
+	{{- else }}
+	runtime.EnablePortTypeValidation(rprog, nil)
+	{{- end }}
+	{{- end }}
 
 	{{- if eq (len .InFields) 1}}
 	{{- $field := index .InFields 0}}

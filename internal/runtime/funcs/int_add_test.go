@@ -29,16 +29,15 @@ func TestIntAddSendsTwoCauses(t *testing.T) {
 
 	cancel, done := runHandler(handler)
 	ctx := context.Background()
-	tracer := runtime.TracerFromIO(io)
-	leftCause := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "left"}, messages.NewIntMsg(20), leftInput)
-	rightCause := sendTracked(t, ctx, tracer, runtime.PortAddr{Path: "src/out", Port: "right"}, messages.NewIntMsg(22), rightInput)
+	leftCause := sendTracked(t, ctx, runtime.PortAddr{Path: "src/out", Port: "left"}, messages.NewIntMsg(20), leftInput)
+	rightCause := sendTracked(t, ctx, runtime.PortAddr{Path: "src/out", Port: "right"}, messages.NewIntMsg(22), rightInput)
 
 	select {
 	case out := <-resultOutput:
 		if !messages.Equal(out.Msg, messages.NewIntMsg(42)) {
 			t.Fatalf("payload = %v, want %v", out, messages.NewIntMsg(42))
 		}
-		assertHopCauseIndexes(t, tracer, out, []runtime.OrderedMsg{leftCause, rightCause})
+		assertHopCauseIndexes(t, out, []runtime.OrderedMsg{leftCause, rightCause})
 	case <-time.After(time.Second):
 		t.Fatal("timeout waiting result")
 	}

@@ -63,7 +63,11 @@ func collectStream(
 			res, size := batch.publish()
 			capacity = min(lastSize, size)
 			lastSize = size
-			if !resOut.Send(ctx, res) {
+			// The Close frame is the cause of the published collection: it
+			// triggers publication, and its trace leads back to the producer
+			// of the stream. Data frames are left out so that a trace through
+			// an N-item collection does not fan out into N branches.
+			if !resOut.Send(ctx, res, msg) {
 				return
 			}
 		}

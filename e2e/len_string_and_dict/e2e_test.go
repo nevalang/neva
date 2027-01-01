@@ -9,9 +9,5 @@ import (
 
 func Test(t *testing.T) {
 	out, _ := e2e.Run(t, []string{"run", "main"})
-	require.Equal(
-		t,
-		"",
-		out,
-	)
+	require.Equal(t, "5\n", out)
 }

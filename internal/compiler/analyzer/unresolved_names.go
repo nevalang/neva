@@ -149,8 +149,9 @@ func entityLookupError(
 
 	switch lookupErr.Kind {
 	case src.LookupUnknownImport:
-		aliases := make([]string, 0, len(lookupErr.Candidates))
-		for _, candidate := range lookupErr.Candidates {
+		candidates := lookupErr.Candidates()
+		aliases := make([]string, 0, len(candidates))
+		for _, candidate := range candidates {
 			aliases = append(aliases, candidate.Name)
 		}
 		return &compiler.Error{
@@ -188,7 +189,7 @@ func entityLookupError(
 		}
 		return &compiler.Error{
 			Message: message,
-			Help:    similarEntityHelp(ref.Name, lookupErr.Candidates, wantKinds),
+			Help:    similarEntityHelp(ref.Name, lookupErr.Candidates(), wantKinds),
 			Meta:    &nameMeta,
 		}
 	}

@@ -1,7 +1,12 @@
 // Benchmarks builtin component `If` in one-shot mode.
 def Main(start any) (stop any) {
-	if_router If<any>
+	if_router If<int>
+	del Del
 	---
-	:start -> true -> if_router:data
+	:start -> [
+		42 -> if_router:data,
+		true -> if_router:cond,
+	]
 	if_router:then -> :stop
+	if_router:else -> del
 }

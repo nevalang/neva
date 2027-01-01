@@ -2,6 +2,7 @@ package funcs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/nevalang/neva/internal/runtime"
@@ -20,14 +21,12 @@ func (p printf) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context)
 
 	argsIn, err := io.In.Array("args")
 	if err != nil {
-		//nolint:perfsprint // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		return nil, fmt.Errorf("missing required input port 'args'")
+		return nil, errors.New("missing required input port 'args'")
 	}
 
 	sigOut, err := io.Out.Single("sig")
 	if err != nil {
-		//nolint:perfsprint // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		return nil, fmt.Errorf("missing required output port 'args'")
+		return nil, errors.New("missing required output port 'args'")
 	}
 
 	errOut, err := io.Out.Single("err")
@@ -36,14 +35,13 @@ func (p printf) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context)
 		return nil, err
 	}
 
-	return p.handle(tplIn, argsIn, errOut, sigOut)
+	return p.handle(tplIn, &argsIn, errOut, sigOut)
 }
 
 //nolint:gocognit // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func (printf) handle(
 	tplIn runtime.SingleInport,
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	argsIn runtime.ArrayInport,
+	argsIn *runtime.ArrayInport,
 	errOut runtime.SingleOutport,
 	sigOut runtime.SingleOutport,
 ) (func(ctx context.Context), error) {
@@ -54,7 +52,7 @@ func (printf) handle(
 				return
 			}
 
-			args, causes, received := receivePrintfArgs(ctx, &argsIn)
+			args, causes, received := receivePrintfArgs(ctx, argsIn)
 			if !received {
 				return
 			}

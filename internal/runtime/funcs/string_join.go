@@ -65,6 +65,9 @@ func runStringJoin(
 	var (
 		joined joinedStream
 		hasSep bool
+		// sep is the separator message of the current stream; with Close it
+		// causes the joined string, like the Close frame of a collected list.
+		sep runtime.OrderedMsg
 	)
 
 	for {
@@ -75,6 +78,7 @@ func runStringJoin(
 				return
 			}
 			joined.sep = sepMsg.Str()
+			sep = sepMsg
 			hasSep = true
 			msg = dataMsg
 		} else {
@@ -91,7 +95,7 @@ func runStringJoin(
 		case messages.IsStreamData(msg.Msg):
 			joined.add(messages.StreamDataValue(msg.Msg).Str())
 		case messages.IsStreamClose(msg.Msg):
-			if !resOut.Send(ctx, messages.NewStringMsg(joined.builder.String())) {
+			if !resOut.Send(ctx, messages.NewStringMsg(joined.builder.String()), sep, msg) {
 				return
 			}
 			joined.reset()

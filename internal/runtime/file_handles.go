@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"sync"
@@ -15,10 +16,12 @@ const (
 
 // FileHandles owns process files that Neva code addresses through opaque IDs.
 //
-// The generated Go runtime keeps one FileHandles table in the stdlib registry
-// and shares it between all file-related extern functions. The table only
-// protects handle lookup and lifecycle bookkeeping; actual file I/O happens on
-// the returned *os.File after Get releases the lock.
+// Every Run or Call creates its own table, passes it to runtime functions
+// through the run context, and closes the files still open when the run ends.
+// A handle therefore never outlives the run that opened it, and concurrent
+// runs cannot see or close each other's files. The table only protects handle
+// lookup and lifecycle bookkeeping; actual file I/O happens on the returned
+// *os.File after Get releases the lock.
 //
 // This intentionally starts with one simple table instead of sharding. Get uses
 // a read lock, so concurrent reads/writes through already-open handles do not
@@ -63,8 +66,9 @@ func NewFileHandles() *FileHandles {
 
 // Add stores file and returns a new opaque runtime handle ID.
 //
-// The caller transfers lifecycle ownership to FileHandles. User code must close
-// the returned ID through the file_close extern when it is done with the file.
+// The caller transfers lifecycle ownership to FileHandles. User code should close
+// the returned ID through the file_close extern when it is done with the file;
+// otherwise the file stays open until the run ends.
 func (handles *FileHandles) Add(file *os.File) int64 {
 	handles.mu.Lock()
 	defer handles.mu.Unlock()
@@ -121,4 +125,47 @@ func (handles *FileHandles) Close(handleID int64) error {
 		return fmt.Errorf("close file handle %d: %w", handleID, err)
 	}
 	return nil
+}
+
+// closeRemaining closes every non-stdio file still open when the run ends.
+//
+// It runs after all node goroutines have returned, so no runtime function can
+// still use these files. Close errors are dropped: no node is left to receive
+// them, and closing at process exit drops them the same way.
+func (handles *FileHandles) closeRemaining() {
+	handles.mu.Lock()
+	remaining := make([]*os.File, 0, len(handles.files))
+	for handleID, file := range handles.files {
+		if _, isStdio := handles.stdioHandleIDs[handleID]; isStdio {
+			continue
+		}
+		remaining = append(remaining, file)
+		delete(handles.files, handleID)
+	}
+	handles.mu.Unlock()
+
+	for _, file := range remaining {
+		_ = file.Close()
+	}
+}
+
+// fileHandlesKey stores the run's FileHandles table in the run context.
+type fileHandlesKey struct{}
+
+// contextWithFileHandles attaches the run's file table to ctx.
+func contextWithFileHandles(ctx context.Context, handles *FileHandles) context.Context {
+	return context.WithValue(ctx, fileHandlesKey{}, handles)
+}
+
+// FileHandlesFromContext returns the file table of the run that owns ctx.
+//
+// Runtime functions call it with the context their handler receives. Run and
+// Call always attach a table, so a missing one is a runtime invariant
+// violation.
+func FileHandlesFromContext(ctx context.Context) *FileHandles {
+	handles, ok := ctx.Value(fileHandlesKey{}).(*FileHandles)
+	if !ok || handles == nil {
+		panic("runtime invariant: run file handles are missing")
+	}
+	return handles
 }

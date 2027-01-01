@@ -4,6 +4,16 @@ pub type Error struct {
 	code int
 }
 
+// Box is generic so that its instances can be spelled alike in two packages.
+pub type Box<T> struct {
+	item T
+}
+
+// Holder spells Box<Error> here, where Error is lib.Error.
+pub type Holder struct {
+	box Box<Error>
+}
+
 #extern(int_inc)
 #bind_type(T)
 pub def Trace<T int>(data T) (res T)

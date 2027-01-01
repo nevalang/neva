@@ -45,14 +45,18 @@ func (waitGroup) Handle(
 				return
 			}
 
-			//nolint:intrange // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for i := int64(0); i < n.Int(); i++ {
-				if _, ok := sigIn.Receive(ctx); !ok {
+			causes := [2]runtime.OrderedMsg{n}
+			causeCount := 1
+			for range n.Int() {
+				sigMsg, ok := sigIn.Receive(ctx)
+				if !ok {
 					return
 				}
+				causes[1] = sigMsg
+				causeCount = 2
 			}
 
-			if !sigOut.Send(ctx, emptyStruct()) {
+			if !sigOut.Send(ctx, emptyStruct(), causes[:causeCount]...) {
 				return
 			}
 		}

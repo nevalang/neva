@@ -23,11 +23,12 @@ func (fileStdin) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Contex
 
 	return func(ctx context.Context) {
 		for {
-			if _, ok := sigIn.Receive(ctx); !ok {
+			sigMsg, ok := sigIn.Receive(ctx)
+			if !ok {
 				return
 			}
 
-			if !resOut.Send(ctx, messages.NewIntMsg(runtime.StdinFileHandleID)) {
+			if !resOut.Send(ctx, messages.NewIntMsg(runtime.StdinFileHandleID), sigMsg) {
 				return
 			}
 		}
@@ -49,11 +50,12 @@ func (fileStdout) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Conte
 
 	return func(ctx context.Context) {
 		for {
-			if _, ok := sigIn.Receive(ctx); !ok {
+			sigMsg, ok := sigIn.Receive(ctx)
+			if !ok {
 				return
 			}
 
-			if !resOut.Send(ctx, messages.NewIntMsg(runtime.StdoutFileHandleID)) {
+			if !resOut.Send(ctx, messages.NewIntMsg(runtime.StdoutFileHandleID), sigMsg) {
 				return
 			}
 		}
@@ -75,11 +77,12 @@ func (fileStderr) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Conte
 
 	return func(ctx context.Context) {
 		for {
-			if _, ok := sigIn.Receive(ctx); !ok {
+			sigMsg, ok := sigIn.Receive(ctx)
+			if !ok {
 				return
 			}
 
-			if !resOut.Send(ctx, messages.NewIntMsg(runtime.StderrFileHandleID)) {
+			if !resOut.Send(ctx, messages.NewIntMsg(runtime.StderrFileHandleID), sigMsg) {
 				return
 			}
 		}

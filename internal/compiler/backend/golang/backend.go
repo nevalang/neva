@@ -21,9 +21,34 @@ import (
 	pkgos "github.com/nevalang/neva/pkg/os"
 )
 
+// NevaDebug controls optional language-developer checks configured via
+// NEVADEBUG. The zero value disables every check and emits no debug code.
+type NevaDebug struct {
+	// GraphWiring makes the Go backend emit runtime/debug_validation.go and
+	// invoke runtime.DebugValidation, which enforces strict 1-to-1 channel wiring
+	// on the generated program graph before starting the program.
+	GraphWiring bool
+	// MsgImmutability hashes composite messages on Send and verifies on Receive
+	// that no code mutated the payload in transit.
+	MsgImmutability bool
+	// GoroutineLeaks verifies that all node goroutines exit within a short grace
+	// period after program cancellation.
+	GoroutineLeaks bool
+	// PortTypes makes the Go backend emit ReflectType descriptors and call
+	// runtime.EnablePortTypeValidation to validate every sent message against
+	// its outport's declared Neva type.
+	PortTypes bool
+}
+
+// HasRuntimeChecks reports whether any NevaDebugMonitor runtime check
+// (msg_immutability or goroutine_leaks) is enabled.
+func (d NevaDebug) HasRuntimeChecks() bool {
+	return d.MsgImmutability || d.GoroutineLeaks
+}
+
 type Backend struct {
 	externalRuntimePath string
-	debugValidation     bool
+	nevaDebug           NevaDebug
 }
 
 var (
@@ -34,6 +59,7 @@ var (
 func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error {
 	// graph must not contain intermediate connections to be supported by runtime
 	prog.Connections = ir.GraphReduction(prog.Connections)
+	ir.CollapseTrivialNodes(prog)
 
 	addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 	funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
@@ -58,14 +84,25 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 		return err
 	}
 
+	var portTypeDefs []templatePortTypeDef
+	var portTypeEntries []templatePortTypeEntry
+	if b.nevaDebug.PortTypes {
+		portTypeDefs, portTypeEntries, err = b.buildPortTypeData(prog.PortTypes)
+		if err != nil {
+			return err
+		}
+	}
+
 	tplData := templateData{
 		CompilerVersion:    pkg.Version,
 		ChanVarNames:       chanVarNames,
 		FuncCalls:          funcCalls,
-		UsesConfigMessages: usesConfigMessages(funcCalls),
+		PortTypeDefs:       portTypeDefs,
+		PortTypeEntries:    portTypeEntries,
+		UsesConfigMessages: usesConfigMessages(funcCalls) || len(portTypeEntries) > 0,
 		Trace:              trace,
 		TraceComment:       prog.Comment,
-		DebugValidation:    b.debugValidation,
+		NevaDebug:          b.nevaDebug,
 	}
 
 	var buf bytes.Buffer
@@ -80,9 +117,6 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 
 	if err := b.insertRuntimeFiles(files, nil); err != nil {
 		return err
-	}
-	if b.debugValidation {
-		files["runtime/debug_validation.go"] = []byte(debugValidationGoTemplate)
 	}
 
 	//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
@@ -110,6 +144,7 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 	for _, export := range exports {
 		prog := export.Program
 		prog.Connections = ir.GraphReduction(prog.Connections)
+		ir.CollapseTrivialNodes(prog)
 		addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 		funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
 		if err != nil {
@@ -143,16 +178,28 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 			return fmt.Errorf("stop port chan not found for %s (port: %s)", export.Name, outPortName)
 		}
 
+		var portTypeDefs []templatePortTypeDef
+		var portTypeEntries []templatePortTypeEntry
+		if b.nevaDebug.PortTypes {
+			portTypeDefs, portTypeEntries, err = b.buildPortTypeData(prog.PortTypes)
+			if err != nil {
+				return err
+			}
+		}
+
 		exportList = append(exportList, exportTemplateData{
-			Name:          export.Name,
-			InFields:      inFields,
-			OutFields:     outFields,
-			ChanVarNames:  chanVarNames,
-			FuncCalls:     funcCalls,
-			Trace:         trace,
-			TraceComment:  prog.Comment,
-			StartPortChan: startChan,
-			StopPortChan:  stopChan,
+			Name:            export.Name,
+			InFields:        inFields,
+			OutFields:       outFields,
+			ChanVarNames:    chanVarNames,
+			FuncCalls:       funcCalls,
+			PortTypeDefs:    portTypeDefs,
+			PortTypeEntries: portTypeEntries,
+			Trace:           trace,
+			TraceComment:    prog.Comment,
+			StartPortChan:   startChan,
+			StopPortChan:    stopChan,
+			NevaDebug:       b.nevaDebug,
 		})
 	}
 
@@ -356,7 +403,7 @@ func (b Backend) buildFuncCalls(
 				})
 			} else {
 				funcInports[irAddr.Port] = fmt.Sprintf(
-					"runtime.NewInport(nil, runtime.NewSingleInport(tracer, %s, runtime.PortAddr{Path: %q, Port: %q}, interceptor))",
+					"runtime.NewInport(nil, runtime.NewSingleInport(%s, runtime.PortAddr{Path: %q, Port: %q}, interceptor))",
 					chanVar,
 					irAddr.Path,
 					irAddr.Port,
@@ -383,7 +430,7 @@ func (b Backend) buildFuncCalls(
 				})
 			} else {
 				funcOutports[irAddr.Port] = fmt.Sprintf(
-					"runtime.NewOutport(runtime.NewSingleOutport(tracer, runtime.PortAddr{Path: %q, Port: %q}, interceptor, %s), nil)",
+					"runtime.NewOutport(runtime.NewSingleOutport(runtime.PortAddr{Path: %q, Port: %q}, interceptor, %s), nil)",
 					irAddr.Path,
 					irAddr.Port,
 					chanVar,
@@ -403,7 +450,7 @@ func (b Backend) buildFuncCalls(
 			}
 
 			funcInports[addr.Port] = fmt.Sprintf(
-				"runtime.NewInport(runtime.NewArrayInport(tracer, []<-chan runtime.OrderedMsg{%s}, "+
+				"runtime.NewInport(runtime.NewArrayInport([]<-chan runtime.OrderedMsg{%s}, "+
 					"runtime.PortAddr{Path: %q, Port: %q}, interceptor), nil)",
 				strings.Join(chans, ", "),
 				addr.Path,
@@ -423,7 +470,7 @@ func (b Backend) buildFuncCalls(
 			}
 
 			funcOutports[addr.Port] = fmt.Sprintf(
-				"runtime.NewOutport(nil, runtime.NewArrayOutport(tracer, "+
+				"runtime.NewOutport(nil, runtime.NewArrayOutport("+
 					"runtime.PortAddr{Path: %q, Port: %q}, "+
 					"interceptor, []chan<- runtime.OrderedMsg{%s}))",
 				addr.Path,
@@ -643,6 +690,10 @@ func (b Backend) insertRuntimeFiles(files map[string][]byte, replacements map[st
 			if dirEntry.IsDir() {
 				return nil
 			}
+			if !b.nevaDebug.GraphWiring &&
+				(path == "runtime/debug_validation.go" || path == "runtime/debug_validation_test.go") {
+				return nil
+			}
 
 			//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 			bb, err := internal.Efs.ReadFile(path)
@@ -715,9 +766,57 @@ func (b Backend) chanVarNameFromPortAddr(addr ir.PortAddr) string {
 	return handleSpecialChars(s)
 }
 
-func NewBackend(runtimeImportPath string, debugValidation bool) Backend {
+func (b Backend) buildPortTypeData(
+	portTypes map[ir.PortAddr]*ir.Message,
+) ([]templatePortTypeDef, []templatePortTypeEntry, error) {
+	if len(portTypes) == 0 {
+		return nil, nil, nil
+	}
+
+	addrs := make([]ir.PortAddr, 0, len(portTypes))
+	for addr := range portTypes {
+		addrs = append(addrs, addr)
+	}
+	sort.Slice(addrs, func(i, j int) bool {
+		if addrs[i].Path != addrs[j].Path {
+			return addrs[i].Path < addrs[j].Path
+		}
+		return addrs[i].Port < addrs[j].Port
+	})
+
+	exprToVar := make(map[string]string, len(addrs))
+	defs := make([]templatePortTypeDef, 0, len(addrs))
+	entries := make([]templatePortTypeEntry, 0, len(addrs))
+
+	for _, addr := range addrs {
+		expr, err := b.getMessageString(portTypes[addr])
+		if err != nil {
+			return nil, nil, fmt.Errorf("emit port type for %s: %w", addr.String(), err)
+		}
+		varName, exists := exprToVar[expr]
+		if !exists {
+			varName = fmt.Sprintf("portType%d", len(defs))
+			exprToVar[expr] = varName
+			defs = append(defs, templatePortTypeDef{
+				VarName: varName,
+				Expr:    expr,
+			})
+		}
+		entries = append(entries, templatePortTypeEntry{
+			Path:    addr.Path,
+			Port:    addr.Port,
+			VarName: varName,
+		})
+	}
+
+	return defs, entries, nil
+}
+
+// NewBackend constructs a Go code-generation backend with optional external
+// runtime import path and NEVADEBUG instrumentation settings.
+func NewBackend(runtimeImportPath string, nevaDebug NevaDebug) Backend {
 	return Backend{
 		externalRuntimePath: runtimeImportPath,
-		debugValidation:     debugValidation,
+		nevaDebug:           nevaDebug,
 	}
 }

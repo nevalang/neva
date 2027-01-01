@@ -39,7 +39,7 @@ func (formatInt) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.StringFromIntBase(data.Msg, base.Msg)) {
+			if !resOut.Send(ctx, messages.StringFromIntBase(data.Msg, base.Msg), data, base) {
 				return
 			}
 		}

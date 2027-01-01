@@ -206,7 +206,8 @@ Integer is a 64-bit signed number.
 
 ### `float`
 
-Float is 64-bit floating point number.
+Float is 64-bit floating point number. A float value needs a decimal point:
+write `1.0`, because `1` is always an `int`.
 
 ### `string`
 

@@ -2,7 +2,6 @@ package funcs
 
 import (
 	"context"
-	"sync"
 
 	"github.com/nevalang/neva/internal/runtime"
 	"github.com/nevalang/neva/internal/runtime/messages"
@@ -32,26 +31,12 @@ func (l lock) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Context), 
 
 	return func(ctx context.Context) {
 		for {
-			var (
-				//nolint:varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-				wg            sync.WaitGroup
-				data          messages.Msg
-				dataOk, sigOk bool
-			)
-
-			wg.Go(func() {
-				data, dataOk = dataIn.Receive(ctx)
-			})
-			wg.Go(func() {
-				_, sigOk = sigIn.Receive(ctx)
-			})
-			wg.Wait()
-
-			if !dataOk || !sigOk {
+			data, sig, received := receive2(ctx, dataIn, sigIn)
+			if !received {
 				return
 			}
 
-			if !resOut.Send(ctx, data) {
+			if !resOut.Send(ctx, data.Msg, data, sig) {
 				return
 			}
 		}

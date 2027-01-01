@@ -38,10 +38,23 @@ func (httpGet) Create(funcIO runtime.IO, _ messages.Msg) (func(ctx context.Conte
 				return
 			}
 
-			//nolint:noctx // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			resp, err := http.Get(urlMsg.Str())
+			// The request carries ctx, so cancellation aborts both the
+			// connection and the body read below.
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlMsg.Str(), nil)
 			if err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), urlMsg) {
+					return
+				}
+				continue
+			}
+
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				// A request aborted by a stopping program is not a user-visible error.
+				if ctx.Err() != nil {
+					return
+				}
+				if !errOut.Send(ctx, errFromErr(err), urlMsg) {
 					return
 				}
 				continue
@@ -49,14 +62,17 @@ func (httpGet) Create(funcIO runtime.IO, _ messages.Msg) (func(ctx context.Conte
 
 			body, err := io.ReadAll(resp.Body)
 			closeErr := resp.Body.Close()
+			if ctx.Err() != nil {
+				return
+			}
 			if err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), urlMsg) {
 					return
 				}
 				continue
 			}
 			if closeErr != nil {
-				if !errOut.Send(ctx, errFromErr(closeErr)) {
+				if !errOut.Send(ctx, errFromErr(closeErr), urlMsg) {
 					return
 				}
 				continue
@@ -65,6 +81,7 @@ func (httpGet) Create(funcIO runtime.IO, _ messages.Msg) (func(ctx context.Conte
 			if !resOut.Send(
 				ctx,
 				respMsg(resp.StatusCode, body),
+				urlMsg,
 			) {
 				return
 			}

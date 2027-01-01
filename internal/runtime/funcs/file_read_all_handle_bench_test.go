@@ -28,7 +28,7 @@ func BenchmarkFileReadAllHandle(b *testing.B) {
 		}
 		b.StartTimer()
 
-		if !(fileReadAllHandle{handles: store}).handleFileMessage(context.Background(), msg, resOut, handleOut, errOut) {
+		if !(fileReadAllHandle{}).handleFileMessage(context.Background(), store, msg, resOut, handleOut, errOut) {
 			b.Fatal("handleFileMessage() returned false")
 		}
 		assertBenchmarkOutput(b, outChans, "res")

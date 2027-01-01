@@ -19,7 +19,7 @@ func BenchmarkFileCreateHandle(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		if !(fileCreate{handles: store}).handleFileMessage(context.Background(), msg, resOut, errOut) {
+		if !(fileCreate{}).handleFileMessage(context.Background(), store, msg, resOut, errOut) {
 			b.Fatal("handleFileMessage() returned false")
 		}
 		handleID := receiveIntResOutput(b, outChans)

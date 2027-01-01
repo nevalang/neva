@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // --- STRING ---
@@ -75,6 +76,9 @@ func StringSlice(value Msg, from, to int64) StringMsg {
 func StringSplit(value Msg, delimiter Msg) Msg {
 	return NewListStringMsg(strings.Split(value.Str(), delimiter.Str()))
 }
+
+// StringLen returns the number of Unicode code points in value.
+func StringLen(value Msg) int { return utf8.RuneCountInString(value.Str()) }
 
 // StringToLower returns the Unicode lowercase form of value.
 func StringToLower(value Msg) StringMsg { return NewStringMsg(strings.ToLower(value.Str())) }

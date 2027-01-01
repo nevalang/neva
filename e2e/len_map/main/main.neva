@@ -1,0 +1,17 @@
+import {
+	fmt
+	runtime
+}
+
+const sample dict<int> = { a: 1, b: 2 }
+
+def Main(start any) (stop any) {
+	println fmt.Println<int>
+	len Len
+	panic runtime.Panic
+	---
+	:start -> $sample -> len:data
+	len:res -> println:data
+	println:res -> :stop
+	println:err -> panic
+}

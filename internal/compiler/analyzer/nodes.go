@@ -12,9 +12,12 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
+// foundInterface pairs a resolved node interface with its defining location
+// and any node-specific metadata computed during node analysis.
 type foundInterface struct {
-	location core.Location
-	iface    src.Interface
+	fieldNode *fieldNodeInfo
+	location  core.Location
+	iface     src.Interface
 }
 
 func (a Analyzer) analyzeNodes(
@@ -234,10 +237,19 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 		)
 	}
 
-	if a.isUnionNode(node) {
+	if a.isUnionNode(node, scope) {
 		firstResolvedNodeArg := resolvedNodeArgs[0]
 		if firstResolvedNodeArg.Lit == nil || firstResolvedNodeArg.Lit.Union == nil {
 			return src.Node{}, foundInterface{}, unionTypeArgError(&node, &firstResolvedNodeArg)
+		}
+	}
+
+	var fieldInfo *fieldNodeInfo
+	if isBuiltinFieldNode(&node, location) {
+		var err *compiler.Error
+		fieldInfo, err = a.analyzeFieldNode(name, &node, resolvedNodeArgs, scope)
+		if err != nil {
+			return src.Node{}, foundInterface{}, err
 		}
 	}
 
@@ -273,8 +285,9 @@ func (a Analyzer) analyzeNode( //nolint:cyclop,funlen,gocognit,lll,maintidx // T
 			OverloadIndex: overloadIndex,
 			Meta:          node.Meta,
 		}, foundInterface{
-			iface:    nodeIface,
-			location: location,
+			iface:     nodeIface,
+			location:  location,
+			fieldNode: fieldInfo,
 		}, nil
 }
 
@@ -641,16 +654,12 @@ type nodeUsageConstraints struct {
 	outgoing map[string][]typesystem.Expr // for outports: types expected by connected receivers
 }
 
-// appendUniqueType appends t to dst only if an equivalent type is absent.
-// We use string form here because analyzer already treats typesystem.Expr.String()
-// as canonical identity (see typesMatchExactly).
+// appendUniqueType appends t to dst only if an equal type is absent.
 //
 //nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 func appendUniqueType(dst *[]typesystem.Expr, t typesystem.Expr) {
-	s := t.String()
-	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-	for _, existing := range *dst {
-		if existing.String() == s {
+	for i := range *dst {
+		if (*dst)[i].Equal(t) {
 			return
 		}
 	}
@@ -666,19 +675,11 @@ func singleUnambiguousType(candidates []typesystem.Expr) (typesystem.Expr, bool)
 	}
 	first := candidates[0]
 	for i := 1; i < len(candidates); i++ {
-		if !aTypesMatchExactly(first, candidates[i]) {
+		if !first.Equal(candidates[i]) {
 			return typesystem.Expr{}, false
 		}
 	}
 	return first, true
-}
-
-// aTypesMatchExactly keeps type equivalence logic centralized for helpers that
-// are outside Analyzer methods.
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func aTypesMatchExactly(type1, type2 typesystem.Expr) bool {
-	return type1.String() == type2.String()
 }
 
 // deriveNodeConstraintsFromNetwork inspects the network and extracts type constraints for the given node.
@@ -726,8 +727,8 @@ func (a Analyzer) deriveNodeConstraintsFromNetwork( //nolint:cyclop,funlen,gocog
 				continue
 			}
 			port := a.resolvePortName(nodeName, nodes, scope, false, sender.PortAddr.Port)
-			// derive expected types from all receivers
-			recvPortAddrs := a.flattenReceiversPortAddrs(conn.Receivers)
+			// derive expected types from the direct receivers only
+			recvPortAddrs := directReceiverPortAddrs(conn.Receivers)
 			//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 			for _, rpa := range recvPortAddrs {
 				// parent out
@@ -753,42 +754,6 @@ func (a Analyzer) deriveNodeConstraintsFromNetwork( //nolint:cyclop,funlen,gocog
 					list := c.outgoing[port]
 					appendUniqueType(&list, t)
 					c.outgoing[port] = list
-				}
-			}
-
-			// also check chained connections for outgoing constraints
-			//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			for _, receiver := range conn.Receivers {
-				//nolint:nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-				if receiver.ChainedConnection != nil {
-					// this is a chained connection, look at the receivers within the chain
-					chainedRecvPortAddrs := a.flattenReceiversPortAddrs(receiver.ChainedConnection.Receivers)
-					//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-					for _, rpa := range chainedRecvPortAddrs {
-						// parent out
-						if rpa.Node == "out" {
-							if p, ok := resolvedParentIface.IO.Out[rpa.Port]; ok {
-								if resolved, err := a.resolver.ResolveExprWithFrame(p.TypeExpr, parentFrame, scope); err == nil {
-									list := c.outgoing[port]
-									appendUniqueType(&list, resolved)
-									c.outgoing[port] = list
-								}
-							}
-							continue
-						}
-						// other node inport
-						recvNode, ok := nodes[rpa.Node]
-						if !ok {
-							continue
-						}
-						if t, ok := singleUnambiguousType(
-							a.getPossibleNodePortTypes(scope, parentFrame, recvNode, true, rpa.Port),
-						); ok {
-							list := c.outgoing[port]
-							appendUniqueType(&list, t)
-							c.outgoing[port] = list
-						}
-					}
 				}
 			}
 		}
@@ -834,9 +799,9 @@ func (a Analyzer) deriveNodeConstraintsFromNetwork( //nolint:cyclop,funlen,gocog
 							}
 						}
 
-						// collect outgoing constraints from the chained connection's receivers
+						// collect outgoing constraints from the chained connection's direct receivers
 						port := a.resolvePortName(nodeName, nodes, scope, false, sender.PortAddr.Port)
-						chainedRecvPortAddrs := a.flattenReceiversPortAddrs(receiver.ChainedConnection.Receivers)
+						chainedRecvPortAddrs := directReceiverPortAddrs(receiver.ChainedConnection.Receivers)
 						//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 						for _, rpa := range chainedRecvPortAddrs {
 							if rpa.Node == "out" {
@@ -903,34 +868,35 @@ func (a Analyzer) deriveNodeConstraintsFromNetwork( //nolint:cyclop,funlen,gocog
 	return c
 }
 
-// flattenReceiversPortAddrs extracts all receiver port addresses from nested receiver trees,
-// ignoring which sender feeds each receiver. It is useful for coarse "who can receive" scans.
+// directReceiverPortAddrs returns the port addresses that directly consume a sender's output.
+// For a chained connection like `a -> b -> c`, the message from `a` goes to `b`, so the chain
+// head sender (`b`) is a direct receiver; `c` only constrains `b`.
 //
 // Examples:
 //
 //	:a -> b -> :c
-//	  => returns [:c] (not paired with b)
+//	  => returns [b]
 //
 //	:x -> [y, z]
 //	  => returns [y, z]
-//
-// Note: use collectReceiverSenderPairs when sender/receiver pairing matters.
-func (a Analyzer) flattenReceiversPortAddrs(receivers []src.ConnectionReceiver) []src.PortAddr {
+func directReceiverPortAddrs(receivers []src.ConnectionReceiver) []src.PortAddr {
 	var res []src.PortAddr
-	var visit func(recs []src.ConnectionReceiver)
-	visit = func(recs []src.ConnectionReceiver) {
-		//nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-		for _, r := range recs {
-			if r.PortAddr != nil {
-				res = append(res, *r.PortAddr)
-			}
-			if r.ChainedConnection != nil {
-				// only the head receiver is relevant as a consumer of our sender
-				visit(r.ChainedConnection.Receivers)
+	//nolint:gocritic,varnamelen // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+	for _, r := range receivers {
+		if r.PortAddr != nil {
+			res = append(res, *r.PortAddr)
+			continue
+		}
+		if r.ChainedConnection == nil {
+			continue
+		}
+		//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+		for _, chainHead := range r.ChainedConnection.Senders {
+			if chainHead.PortAddr != nil {
+				res = append(res, *chainHead.PortAddr)
 			}
 		}
 	}
-	visit(receivers)
 	return res
 }
 
@@ -1071,7 +1037,7 @@ func (a Analyzer) getPossibleSenderTypes( //nolint:cyclop,funlen,gocognit,lll //
 		// Because it might be connected to a node that needs overloading resolution.
 		// Example: `switch:case[0] -> add:left`. Without type inference (this compiler magic) output type could be union and not int,
 		// Which means compiler won't be able to resolve overloading for `Add` and will throw an error that no overloading is found.
-		if isSwitchCasePort(*sender.PortAddr, nodes) {
+		if isSwitchCasePort(*sender.PortAddr, nodes, scope) {
 			typeExpr, err := a.getSwitchCaseOutportType(*sender.PortAddr, nodes, scope, net)
 			if err != nil {
 				// We do not return an error from this helper because this path is
@@ -1320,7 +1286,7 @@ func (a Analyzer) doesNativeComponentMatchTypeArgs(component src.Component, reso
 
 				// check if the resolved type matches the port type
 				// for native components, we need exact type matching
-				if a.typesMatchExactly(resolvedType, portType) {
+				if resolvedType.Equal(portType) {
 					return true
 				}
 			}
@@ -1328,14 +1294,6 @@ func (a Analyzer) doesNativeComponentMatchTypeArgs(component src.Component, reso
 	}
 
 	return false
-}
-
-// typesMatchExactly checks if two types match exactly (for native component disambiguation)
-// uses string comparison as a simple and reliable equality check
-//
-//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (a Analyzer) typesMatchExactly(type1, type2 typesystem.Expr) bool {
-	return type1.String() == type2.String()
 }
 
 // resolvePortName resolves an empty port name to the actual port name by checking

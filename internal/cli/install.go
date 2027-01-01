@@ -13,6 +13,7 @@ import (
 	"github.com/nevalang/neva/internal/compiler"
 	backendgolang "github.com/nevalang/neva/internal/compiler/backend/golang"
 	"github.com/nevalang/neva/internal/compiler/desugarer"
+	"github.com/nevalang/neva/internal/compiler/irgen"
 	"github.com/nevalang/neva/pkg/golang"
 )
 
@@ -23,7 +24,7 @@ func newInstallCmd(
 	parser compiler.Parser,
 	desugarer *desugarer.Desugarer,
 	analyzer compiler.Analyzer,
-	irgen compiler.Irgen,
+	irgen irgen.Generator,
 ) *cli.Command {
 	return &cli.Command{
 		Name:      "install",
@@ -49,6 +50,11 @@ func newInstallCmd(
 			binName := filepath.Base(pkgBase)
 			if binName == string(filepath.Separator) || binName == "." || binName == "" {
 				return fmt.Errorf("cannot determine binary name for %s", absPkg)
+			}
+
+			debug, err := nevaDebugFromEnv()
+			if err != nil {
+				return err
 			}
 
 			// Ensure GOOS/GOARCH match runtime to build for current platform
@@ -83,8 +89,8 @@ func newInstallCmd(
 				parser,
 				desugarer,
 				analyzer,
-				irgen,
-				backendgolang.NewBackend("", false),
+				irgen.WithOptions(irgenOptionsFromNevaDebug(debug)),
+				backendgolang.NewBackend("", debug),
 			)
 
 			if _, err := compilerToGo.Compile(cliCtx.Context, compiler.CompilerInput{
@@ -136,7 +142,7 @@ func newInstallCmd(
 			// This avoids silent drift in artifact reproducibility/size behavior over time.
 			// #nosec G204 -- command args are constructed internally from known values
 			//nolint:noctx // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			cmd := exec.Command("go", golang.ReleaseBuildArgs(targetPath, ".")...)
+			cmd := exec.Command("go", golang.ReleaseBuildArgs(targetPath, ".", golang.BuildOptions{})...)
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 

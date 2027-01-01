@@ -4,38 +4,65 @@ on:
     branches:
       - main
   pull_request:
-    paths-ignore:
-      - '**.md'
-      - '.codex/**'
-      - '.vscode/**'
-      - 'assets/**'
 
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.filter.outputs.go }}
+      neva: ${{ steps.filter.outputs.neva }}
+      deps: ${{ steps.filter.outputs.deps }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: decide which lint checks are needed
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # Pushes to main always run all lint checks; pull requests run only the
+        # checks affected by the changed paths (see scripts/ci/needs-*.sh).
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            echo "neva=true" >> "$GITHUB_OUTPUT"
+            echo "deps=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" | tee changed.txt
+          echo "go=$(bash scripts/ci/needs-go.sh < changed.txt)" >> "$GITHUB_OUTPUT"
+          echo "neva=$(bash scripts/ci/needs-neva.sh < changed.txt)" >> "$GITHUB_OUTPUT"
+          echo "deps=$(bash scripts/ci/needs-deps.sh < changed.txt)" >> "$GITHUB_OUTPUT"
+
   neva_fmt_check:
     name: neva-fmt-check
+    needs: [changes]
+    if: needs.changes.outputs.neva == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version: '1.27.5'
-          cache: false
       - name: neva-fmt-check
         run: make neva-fmt-check
 
   gofix_check:
     name: gofix-check
+    needs: [changes]
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version: '1.27.5'
-          cache: false
       - name: gofix-check
         run: |
           go fix ./...
@@ -43,13 +70,14 @@ jobs:
 
   golangci:
     name: golangci
+    needs: [changes]
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version: '1.27.5'
-          cache: false
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
@@ -66,12 +94,13 @@ jobs:
 
   govulncheck:
     name: govulncheck
+    needs: [changes]
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version: '1.27.5'
-          cache: false
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.4.0 ./...

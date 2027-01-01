@@ -39,7 +39,7 @@ func (printlnFunc) Create(io runtime.IO, _ messages.Msg) (func(ctx context.Conte
 			}
 
 			if _, err := fmt.Println(dataMsg); err != nil {
-				if !errOut.Send(ctx, errFromErr(err)) {
+				if !errOut.Send(ctx, errFromErr(err), dataMsg) {
 					return
 				}
 				continue

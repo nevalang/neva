@@ -19,7 +19,7 @@ func BenchmarkFileOpenHandle(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		if !(fileOpen{handles: store}).handleFileMessage(context.Background(), msg, resOut, errOut) {
+		if !(fileOpen{}).handleFileMessage(context.Background(), store, msg, resOut, errOut) {
 			b.Fatal("handleFileMessage() returned false")
 		}
 		handleID := receiveIntResOutput(b, outChans)

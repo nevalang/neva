@@ -8,9 +8,7 @@ import (
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
 
-type fileClose struct {
-	handles *runtime.FileHandles
-}
+type fileClose struct{}
 
 func (c fileClose) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Context), error) {
 	fileIn, err := rio.In.Single("file")
@@ -29,13 +27,14 @@ func (c fileClose) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Cont
 	}
 
 	return func(ctx context.Context) {
+		handles := runtime.FileHandlesFromContext(ctx)
 		for {
 			fileMsg, received := fileIn.Receive(ctx)
 			if !received {
 				return
 			}
 
-			if !c.handleFileMessage(ctx, fileMsg, resOut, errOut) {
+			if !c.handleFileMessage(ctx, handles, fileMsg, resOut, errOut) {
 				return
 			}
 		}
@@ -44,18 +43,19 @@ func (c fileClose) Create(rio runtime.IO, _ messages.Msg) (func(ctx context.Cont
 
 func (c fileClose) handleFileMessage(
 	ctx context.Context,
+	handles *runtime.FileHandles,
 	fileMsg runtime.OrderedMsg,
 	resOut runtime.SingleOutport,
 	errOut runtime.SingleOutport,
 ) bool {
 	handleID, err := parseFileHandleID(fileMsg.Msg)
 	if err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
-	if err := c.handles.Close(handleID); err != nil {
-		return errOut.Send(ctx, errFromErr(err))
+	if err := handles.Close(handleID); err != nil {
+		return errOut.Send(ctx, errFromErr(err), fileMsg)
 	}
 
-	return resOut.Send(ctx, emptyStruct())
+	return resOut.Send(ctx, emptyStruct(), fileMsg)
 }
