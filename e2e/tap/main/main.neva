@@ -1,0 +1,53 @@
+import {
+	dicts
+	fmt
+	runtime
+	time
+}
+
+const values dict<string> = { ok: 'side effect complete' }
+
+// Leave both output observers running briefly after completion so termination
+// does not hide an erroneous second output from Tap.
+const settle time.Duration = 50000000
+
+def Main(start any) (stop any) {
+	scanln fmt.Scanln
+	tap Tap<string>{
+		Handle
+	}
+	print_res fmt.Println<string>
+	print_err fmt.Println<string>
+	completed FanIn<any>
+	after time.After
+	panic runtime.Panic
+	---
+	:start -> scanln
+	scanln:res -> tap
+	tap:res -> print_res
+	tap:err -> .text -> print_err
+	print_res:res -> completed:data[0]
+	print_err:res -> completed:data[1]
+	completed -> $settle -> after -> :stop
+	[
+		scanln:err,
+		print_res:err,
+		print_err:err,
+	] -> panic
+}
+
+def Handle(data string) (res any, err error) {
+	get dicts.Get<string>
+	println fmt.Println<string>
+	---
+	:data -> [
+		get:key,
+		$values -> get:dict,
+	]
+	get:res -> println
+	println:res -> :res
+	[
+		get:err,
+		println:err,
+	] -> :err
+}
