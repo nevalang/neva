@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/gob"
 	"encoding/hex"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -23,54 +24,56 @@ import (
 	"github.com/nevalang/neva/pkg/core"
 )
 
-type Parser struct{}
+type Parser struct {
+	stdCache *stdParseCache
+}
 
-var (
-	stdParsedMu  sync.Mutex
-	stdParsedKey string
-	stdParsedMod src.Module
-)
+type stdParseCache struct {
+	packages map[string]src.Package
+	dir      string
+	key      string
+	mu       sync.Mutex
+}
+
+//nolint:gochecknoglobals // Compiler instances share the in-memory standard-library cache.
+var sharedStdParseCache stdParseCache
 
 func stdRawKey(modRef core.ModuleRef, raw compiler.RawModule) string {
-	h := sha256.New()
+	digest := sha256.New()
 	// bump if AST shape or parser logic changes
-	h.Write([]byte("std-parse-cache-v3"))
-	h.Write([]byte{0})
-	h.Write([]byte(modRef.Path))
-	h.Write([]byte{0})
-	h.Write([]byte(modRef.Version))
+	digest.Write([]byte("std-parse-cache-v3"))
+	digest.Write([]byte{0})
+	digest.Write([]byte(modRef.Path))
+	digest.Write([]byte{0})
+	digest.Write([]byte(modRef.Version))
 	for _, pkgName := range slices.Sorted(maps.Keys(raw.Packages)) {
-		h.Write([]byte{0})
-		h.Write([]byte(pkgName))
+		digest.Write([]byte{0})
+		digest.Write([]byte(pkgName))
 		files := raw.Packages[pkgName]
 		for _, fileName := range slices.Sorted(maps.Keys(files)) {
-			h.Write([]byte{0})
-			h.Write([]byte(fileName))
-			h.Write([]byte{0})
-			h.Write(files[fileName])
+			digest.Write([]byte{0})
+			digest.Write([]byte(fileName))
+			digest.Write([]byte{0})
+			digest.Write(files[fileName])
 		}
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	return hex.EncodeToString(digest.Sum(nil))
 }
 
-var stdCacheBaseDir = func() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(home, "neva", "cache"), nil
-}
-
-func stdParseCachePath(key string) (string, error) {
-	dir, err := stdCacheBaseDir()
-	if err != nil {
-		return "", err
+func (cache *stdParseCache) path(key string) (string, error) {
+	dir := cache.dir
+	if dir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", fmt.Errorf("get home directory: %w", err)
+		}
+		dir = filepath.Join(home, "neva", "cache")
 	}
 	return filepath.Join(dir, "std_parse_"+key+".gob"), nil
 }
 
-func loadStdParsedCache(key string) (src.Module, bool) {
-	path, err := stdParseCachePath(key)
+func (cache *stdParseCache) loadDisk(key string) (src.Module, bool) {
+	path, err := cache.path(key)
 	if err != nil {
 		return src.Module{}, false
 	}
@@ -78,18 +81,18 @@ func loadStdParsedCache(key string) (src.Module, bool) {
 	if err != nil {
 		return src.Module{}, false
 	}
-	var m src.Module
-	if err := gob.NewDecoder(bytes.NewReader(b)).Decode(&m); err != nil {
+	var module src.Module
+	if err := gob.NewDecoder(bytes.NewReader(b)).Decode(&module); err != nil {
 		return src.Module{}, false
 	}
-	if m.Packages == nil {
+	if module.Packages == nil {
 		return src.Module{}, false
 	}
-	return m, true
+	return module, true
 }
 
-func storeStdParsedCache(key string, m src.Module) {
-	path, err := stdParseCachePath(key)
+func (cache *stdParseCache) storeDisk(key string, module src.Module) {
+	path, err := cache.path(key)
 	if err != nil {
 		return
 	}
@@ -98,7 +101,7 @@ func storeStdParsedCache(key string, m src.Module) {
 		return
 	}
 	var buf bytes.Buffer
-	if err := gob.NewEncoder(&buf).Encode(m); err != nil {
+	if err := gob.NewEncoder(&buf).Encode(module); err != nil {
 		return
 	}
 	tmp, err := os.CreateTemp(dir, "std_parse_*.tmp")
@@ -120,9 +123,21 @@ func storeStdParsedCache(key string, m src.Module) {
 	}
 }
 
-func cloneModule(m src.Module) (src.Module, error) {
-	// shortcut: std AST is shared (no deep clone), safe while compiler stages treat std as read-only; add deep clone if a stage mutates std AST.
-	return m, nil
+// loadMemory returns shared packages. Compiler stages treat the parsed AST as read-only.
+func (cache *stdParseCache) loadMemory(key string) (map[string]src.Package, bool) {
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	if cache.key == key && cache.packages != nil {
+		return cache.packages, true
+	}
+	return nil, false
+}
+
+func (cache *stdParseCache) storeMemory(key string, packages map[string]src.Package) {
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	cache.key = key
+	cache.packages = packages
 }
 
 func (p Parser) ParseModules(
@@ -132,68 +147,39 @@ func (p Parser) ParseModules(
 
 	for _, modRef := range sortedModRefs(rawMods) {
 		rawMod := rawMods[modRef]
-		isStd := modRef.Path == "std" && modRef.Version == pkg.Version
-		var stdKey string
-		if isStd {
-			stdKey = stdRawKey(modRef, rawMod)
-			stdParsedMu.Lock()
-			if stdParsedKey == stdKey && stdParsedMod.Packages != nil {
-				cached, cloneErr := cloneModule(stdParsedMod)
-				stdParsedMu.Unlock()
-				if cloneErr != nil {
-					return nil, compiler.NewInternalError("clone cached std module: %v", cloneErr)
-				}
-				cached.Manifest = rawMod.Manifest
-				parsedMods[modRef] = cached
-				continue
-			}
-			stdParsedMu.Unlock()
-
-			if disk, ok := loadStdParsedCache(stdKey); ok {
-				stdParsedMu.Lock()
-				stdParsedKey = stdKey
-				stdParsedMod = disk
-				cached, cloneErr := cloneModule(stdParsedMod)
-				stdParsedMu.Unlock()
-				if cloneErr != nil {
-					return nil, compiler.NewInternalError("clone cached std module: %v", cloneErr)
-				}
-				cached.Manifest = rawMod.Manifest
-				parsedMods[modRef] = cached
-				continue
-			}
-		}
-
-		parsedPkgs, err := p.ParsePackages(modRef, rawMod.Packages)
+		packages, err := p.parseModulePackages(modRef, rawMod)
 		if err != nil {
 			return nil, err
 		}
-
-		parsedMod := src.Module{
-			Manifest: rawMod.Manifest,
-			Packages: parsedPkgs,
-		}
-
-		if isStd {
-			stdParsedMu.Lock()
-			if stdParsedKey != stdKey || stdParsedMod.Packages == nil {
-				if clone, cloneErr := cloneModule(parsedMod); cloneErr == nil {
-					stdParsedKey = stdKey
-					stdParsedMod = clone
-					stdParsedMu.Unlock()
-					storeStdParsedCache(stdKey, clone)
-				} else {
-					stdParsedMu.Unlock()
-				}
-			} else {
-				stdParsedMu.Unlock()
-			}
-		}
-
-		parsedMods[modRef] = parsedMod
+		parsedMods[modRef] = src.Module{Manifest: rawMod.Manifest, Packages: packages}
 	}
 
 	return parsedMods, nil
+}
+
+func (p Parser) parseModulePackages(
+	modRef core.ModuleRef,
+	rawMod compiler.RawModule,
+) (map[string]src.Package, *compiler.Error) {
+	if p.stdCache == nil || modRef.Path != "std" || modRef.Version != pkg.Version {
+		return p.ParsePackages(modRef, rawMod.Packages)
+	}
+
+	key := stdRawKey(modRef, rawMod)
+	if packages, ok := p.stdCache.loadMemory(key); ok {
+		return packages, nil
+	}
+	if module, ok := p.stdCache.loadDisk(key); ok {
+		p.stdCache.storeMemory(key, module.Packages)
+		return module.Packages, nil
+	}
+	packages, err := p.ParsePackages(modRef, rawMod.Packages)
+	if err != nil {
+		return nil, err
+	}
+	p.stdCache.storeMemory(key, packages)
+	p.stdCache.storeDisk(key, src.Module{Packages: packages})
+	return packages, nil
 }
 
 func (p Parser) ParsePackages(
@@ -291,7 +277,7 @@ func walkTree(listener antlr.ParseTreeListener, tree antlr.ParseTree) (err *comp
 }
 
 func New() Parser {
-	return Parser{}
+	return Parser{stdCache: &sharedStdParseCache}
 }
 
 // sortedModRefs orders modules by path, then version, so that the first parse error is deterministic.
