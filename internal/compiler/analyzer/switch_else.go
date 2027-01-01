@@ -158,7 +158,7 @@ func switchElseNotConnectedError(
 			Note: fmt.Sprintf(
 				"`Switch` drops messages that match no case, and cases over %#q can't list every value, "+
 					"so unlike other outports its `:else` must be connected.",
-				typeText(writtenArg),
+				writtenArg.String(),
 			),
 			Help: []string{connectHelp, dropHelp},
 			Meta: &node.Meta,
@@ -190,7 +190,7 @@ func unionTagText(unionType *ts.Expr, tag string) string {
 	if unionType.Inst == nil {
 		return tag
 	}
-	return instTypeText(unionType.Inst) + "::" + tag
+	return unionType.String() + "::" + tag
 }
 
 // joinOr joins quoted items as an English alternative: "a", "a or b", "a, b or c".
