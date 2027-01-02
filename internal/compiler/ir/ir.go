@@ -14,8 +14,10 @@ type Program struct {
 	// compiler-resolved std/reflect.Type wire message. Nil unless IR generation
 	// is configured to emit port types (NEVADEBUG=port_types=1).
 	PortTypes map[PortAddr]*Message `json:"-" yaml:"-"`
-	Comment   string                `json:"comment,omitempty" yaml:"comment,omitempty"`
-	Funcs     []FuncCall            `json:"funcs,omitempty" yaml:"funcs,omitempty"`
+	// StreamPorts marks declared stream boundaries before graph reduction.
+	StreamPorts map[PortAddr]struct{} `json:"-" yaml:"-"`
+	Comment     string                `json:"comment,omitempty" yaml:"comment,omitempty"`
+	Funcs       []FuncCall            `json:"funcs,omitempty" yaml:"funcs,omitempty"`
 }
 
 // MarshalJSON implements custom JSON marshaling for Program

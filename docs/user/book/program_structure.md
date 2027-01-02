@@ -359,3 +359,22 @@ Usage is direct, not transitive: if a private `a` is referenced only by a privat
 ## Entity Reference
 
 Entity references include an optional package name and the entity name. Package names can be omitted for entities in the same package or in `std/builtin`. Local entities with the same name as builtin entities shadow them.
+
+
+## Runtime sanitizers
+
+`neva run` enables runtime sanitizers by default. `neva build` leaves them off.
+Supply an explicit comma-separated selection to either command, or use
+`--sanitize=none` to disable all sanitizers.
+
+```sh
+neva build --sanitize=stream_protocol main
+neva run --sanitize=none main
+```
+
+`stream_protocol` checks the frames on ports declared as `stream<T>` or an
+alias for it. Each batch starts with `Open(maybe<int>)`, carries zero or more
+`Data` frames, and ends with `Close`. The sanitizer reports the receiving port
+and slot when a frame violates this sequence. A size hint is advisory, so the
+number of data items can differ from it. Generic ports used to assemble or
+route individual frames can carry those frames independently.

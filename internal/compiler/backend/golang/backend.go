@@ -58,8 +58,7 @@ var (
 
 func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error {
 	// graph must not contain intermediate connections to be supported by runtime
-	prog.Connections = ir.GraphReduction(prog.Connections)
-	ir.CollapseTrivialNodes(prog)
+	ir.PrepareRuntimeGraph(prog)
 
 	addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 	funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
@@ -78,7 +77,7 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 		},
 	}
 
-	tmpl, err := template.New("tpl.go").Funcs(funcmap).Parse(mainGoTemplate)
+	tmpl, err := template.New("tpl.go").Funcs(funcmap).Parse(mainGoTemplate + streamProtocolTemplate)
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return err
@@ -99,6 +98,7 @@ func (b Backend) EmitExecutable(dst string, prog *ir.Program, trace bool) error 
 		FuncCalls:          funcCalls,
 		PortTypeDefs:       portTypeDefs,
 		PortTypeEntries:    portTypeEntries,
+		StreamSlots:        buildStreamSlots(prog, ir.PortAddr{Path: "out", Port: "stop"}),
 		UsesConfigMessages: usesConfigMessages(funcCalls) || len(portTypeEntries) > 0,
 		Trace:              trace,
 		TraceComment:       prog.Comment,
@@ -143,8 +143,7 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for _, export := range exports {
 		prog := export.Program
-		prog.Connections = ir.GraphReduction(prog.Connections)
-		ir.CollapseTrivialNodes(prog)
+		ir.PrepareRuntimeGraph(prog)
 		addrToChanVar, chanVarNames := b.buildPortChanMap(prog.Connections, prog.Funcs)
 		funcCalls, err := b.buildFuncCalls(prog.Funcs, addrToChanVar)
 		if err != nil {
@@ -195,6 +194,7 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 			FuncCalls:       funcCalls,
 			PortTypeDefs:    portTypeDefs,
 			PortTypeEntries: portTypeEntries,
+			StreamSlots:     buildStreamSlots(prog, stopAddr),
 			Trace:           trace,
 			TraceComment:    prog.Comment,
 			StartPortChan:   startChan,
@@ -273,7 +273,7 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 		runtimeImportPath = filepath.Join(goModRootPath, "runtime")
 	}
 
-	tmpl, err := template.New("exports.go").Funcs(funcmap).Parse(libraryGoTemplate)
+	tmpl, err := template.New("exports.go").Funcs(funcmap).Parse(libraryGoTemplate + streamProtocolTemplate)
 	if err != nil {
 		//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 		return err

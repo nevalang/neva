@@ -44,7 +44,10 @@ normal unit tests retain the regression case.
 
 ## E2E and Examples
 
-Each `e2e/` package is an independent Neva module. Run focused e2e packages
+Each `e2e/` package is an independent Neva module. Language and example tests
+that execute `neva run` also use its default runtime sanitizers. CLI fixtures
+that specifically exercise `neva build` use that command's own flag defaults.
+Run focused e2e packages
 while iterating; use a broader e2e run when the change crosses module or
 standard-library boundaries.
 

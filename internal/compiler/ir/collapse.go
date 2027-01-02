@@ -19,7 +19,7 @@ func CollapseTrivialNodes(prog *Program) {
 
 	dead := make([]bool, len(prog.Funcs))
 
-	for collapseStep(prog.Funcs, prog.Connections, dead) {
+	for collapseStep(prog.Funcs, prog.Connections, prog.StreamPorts, dead) {
 	}
 
 	compacted := prog.Funcs[:0]
@@ -32,6 +32,7 @@ func CollapseTrivialNodes(prog *Program) {
 }
 
 type collapseIndex struct {
+	streamNodes  map[int]bool
 	inOwner      map[PortAddr]int
 	outOwner     map[PortAddr]int
 	inCount      map[PortAddr]int
@@ -66,11 +67,23 @@ func buildCollapseIndex(funcs []FuncCall, conns map[PortAddr]PortAddr, dead []bo
 	return idx
 }
 
-func collapseStep(funcs []FuncCall, conns map[PortAddr]PortAddr, dead []bool) bool {
+// collapseStep finds one rewrite that preserves all instrumented stream edges.
+func collapseStep(funcs []FuncCall, conns map[PortAddr]PortAddr, streamPorts map[PortAddr]struct{}, dead []bool) bool {
 	idx := buildCollapseIndex(funcs, conns, dead)
+	if len(streamPorts) > 0 {
+		idx.streamNodes = make(map[int]bool)
+		for receiver := range streamPorts {
+			if node, ok := idx.inOwner[receiver]; ok {
+				idx.streamNodes[node] = true
+			}
+			if node, ok := idx.outOwner[idx.singleSender[receiver]]; ok {
+				idx.streamNodes[node] = true
+			}
+		}
+	}
 
 	for funcIdx := range funcs {
-		if dead[funcIdx] {
+		if dead[funcIdx] || idx.streamNodes[funcIdx] {
 			continue
 		}
 		if collapseFunc(funcIdx, funcs, conns, dead, idx) {
@@ -255,7 +268,7 @@ func canFlattenFanOutChild(
 	dead []bool,
 	idx collapseIndex,
 ) bool {
-	if childIdx == parentIdx || dead[childIdx] || funcs[childIdx].Ref != "fan_out" {
+	if childIdx == parentIdx || dead[childIdx] || idx.streamNodes[childIdx] || funcs[childIdx].Ref != "fan_out" {
 		return false
 	}
 
@@ -341,7 +354,7 @@ func canFlattenFanInChild(
 	dead []bool,
 	idx collapseIndex,
 ) bool {
-	if childIdx == parentIdx || dead[childIdx] || funcs[childIdx].Ref != "fan_in" {
+	if childIdx == parentIdx || dead[childIdx] || idx.streamNodes[childIdx] || funcs[childIdx].Ref != "fan_in" {
 		return false
 	}
 

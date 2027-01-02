@@ -1,0 +1,11 @@
+type IntStream stream<int>
+
+def Main(start any) (stop any) {
+	broken Broken
+	---
+	:start -> broken -> :stop
+}
+
+def Broken(sig any) (res IntStream) {
+	:sig -> IntStream::Data(7) -> :res
+}

@@ -34,6 +34,7 @@ func newRunCmd(
 		Usage: "Build and run neva program from source code",
 		Args:  true,
 		Flags: []cli.Flag{
+			sanitizerFlag(runSanitizers),
 			&cli.BoolFlag{
 				Name:  "emit-trace",
 				Usage: "Write real-time trace to a file",
@@ -77,6 +78,10 @@ func newRunCmd(
 			if err != nil {
 				return err
 			}
+			options, err := sanitizerOptions(cliCtx.String(sanitizeFlagName), irgenOptionsFromNevaDebug(debug))
+			if err != nil {
+				return err
+			}
 
 			// we need to always set GOOS for compiler backend
 			prevGOOS := os.Getenv("GOOS")
@@ -108,7 +113,7 @@ func newRunCmd(
 				}
 				defer os.RemoveAll(tempExecDir)
 
-				irgen := irgen.WithOptions(irgenOptionsFromNevaDebug(debug))
+				irgen := irgen.WithOptions(options)
 
 				if emitIR {
 					irCompiler := compiler.New(
