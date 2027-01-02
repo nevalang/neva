@@ -43,6 +43,7 @@ type Irgen interface {
 	GenerateForComponent(build src.Build, pkgName, componentName string) (*ir.Program, error)
 }
 
+// Backend emits artifacts without modifying the IR supplied by the compiler.
 type Backend interface {
 	EmitExecutable(dst string, prog *ir.Program, trace bool) error
 	EmitLibrary(dst string, exports []LibraryExport, trace bool) error

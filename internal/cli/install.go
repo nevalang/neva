@@ -90,14 +90,12 @@ func newInstallCmd(
 				desugarer,
 				analyzer,
 				irgen.WithOptions(irgenOptionsFromNevaDebug(debug)),
-				backendgolang.NewBackend("", debug),
 			)
 
-			if _, err := compilerToGo.Compile(cliCtx.Context, compiler.CompilerInput{
-				MainPkgPath:   compilePkg,
-				OutputPath:    tempDir,
-				EmitTraceFile: false,
-				Mode:          compiler.ModeExecutable,
+			if err := compilerToGo.Compile(cliCtx.Context, compiler.CompilerInput{
+				Targets:     []compiler.Target{{Backend: backendgolang.NewBackend("", debug), Dir: tempDir}},
+				MainPkgPath: compilePkg,
+				Mode:        compiler.ModeExecutable,
 			}); err != nil {
 				//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 				return err
