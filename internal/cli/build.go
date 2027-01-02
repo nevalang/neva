@@ -173,15 +173,14 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				}
 			}()
 
-			var compilerToUse compiler.Compiler
-			var compilerMode compiler.Mode
+			var backend compiler.Backend
+			compilerMode := compiler.ModeExecutable
 
 			externalRuntimePath := cliCtx.String("target-go-runtime-path")
 			if externalRuntimePath != "" && !filepath.IsAbs(externalRuntimePath) {
 				externalRuntimePath = filepath.Join(workdir, externalRuntimePath)
 			}
 
-			irgen = irgen.WithOptions(irgenOptionsFromNevaDebug(debug))
 			golangBackend := golang.NewBackend(externalRuntimePath, debug)
 
 			switch target {
@@ -189,55 +188,24 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				goMode := cliCtx.String("target-go-mode")
 				switch goMode {
 				case "executable", "":
-					compilerMode = compiler.ModeExecutable
 				case "pkg":
 					compilerMode = compiler.ModeLibrary
 				default:
 					return fmt.Errorf("unknown target-go-mode: %s", goMode)
 				}
-				compilerToUse = compiler.New(
-					bldr,
-					parser,
-					desugarer,
-					analyzer,
-					irgen,
-					golangBackend,
-				)
+				backend = golangBackend
 			case "wasm":
-				compilerMode = compiler.ModeExecutable
-				compilerToUse = compiler.New(
-					bldr,
-					parser,
-					desugarer,
-					analyzer,
-					irgen,
-					wasm.NewBackend(golangBackend, pgoProfile),
-				)
+				backend = wasm.NewBackend(golangBackend, pgoProfile)
 			case "ir":
-				compilerMode = compiler.ModeExecutable
-				compilerToUse = compiler.New(
-					bldr,
-					parser,
-					desugarer,
-					analyzer,
-					irgen,
-					ir.NewBackend(irTargetFormat),
-				)
+				backend = ir.NewBackend(irTargetFormat)
 			case "native":
-				compilerMode = compiler.ModeExecutable
-				compilerToUse = compiler.New(
-					bldr,
-					parser,
-					desugarer,
-					analyzer,
-					irgen,
-					native.NewBackend(golangBackend, pgoProfile),
-				)
+				backend = native.NewBackend(golangBackend, pgoProfile)
 			}
 
-			if _, err := compilerToUse.Compile(cliCtx.Context, compiler.CompilerInput{
+			programCompiler := compiler.New(bldr, parser, desugarer, analyzer, irgen.WithOptions(irgenOptionsFromNevaDebug(debug)))
+			if err := programCompiler.Compile(cliCtx.Context, compiler.CompilerInput{
+				Targets:       []compiler.Target{{Backend: backend, Dir: outputDirPath}},
 				MainPkgPath:   mainPkgPath,
-				OutputPath:    outputDirPath,
 				EmitTraceFile: cliCtx.IsSet("emit-trace"),
 				Mode:          compilerMode,
 			}); err != nil {
