@@ -38,7 +38,7 @@ func (arrayPortToStream) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), items...) {
+			if !resOut.Send(ctx, messages.NewStreamOpenWithSizeHintMsg(int64(portLen)), items...) {
 				return
 			}
 

@@ -21,16 +21,22 @@ pub def Map<T, Y>(data stream<T>) (res stream<Y>) {
 	turn sync.Turn<stream<T>>
 	event_switch Switch<stream<T>>
 	handler IMapHandler<T, Y>
+	open_union Union<stream<Y>>
 	data_union Union<stream<Y>>
 	output FanIn<stream<Y>>
 	---
 	:data -> turn:data
 	turn -> [
 		event_switch:data,
-		stream<T>::Open -> event_switch:case[0] -> stream<Y>::Open -> output:data[0],
+		stream<T>::Open -> event_switch:case[0],
 		stream<T>::Data -> event_switch:case[1] -> handler,
 		stream<T>::Close -> event_switch:case[2] -> stream<Y>::Close -> output:data[2],
 	]
+	event_switch:case[0] -> [
+		open_union:data,
+		stream<Y>::Open -> open_union:tag,
+	]
+	open_union -> output:data[0]
 	handler -> [
 		data_union:data,
 		stream<Y>::Data -> data_union:tag,

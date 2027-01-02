@@ -2,6 +2,7 @@ package funcs
 
 import (
 	"context"
+	"unicode/utf8"
 
 	"github.com/nevalang/neva/internal/runtime"
 	"github.com/nevalang/neva/internal/runtime/messages"
@@ -34,12 +35,13 @@ func (stringToStream) Create(
 				return
 			}
 
+			str := dataMsg.Str()
 			// Ranging over a string splits it by Unicode code points (runes), not bytes.
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), dataMsg) {
+			if !resOut.Send(ctx, messages.NewStreamOpenWithSizeHintMsg(int64(utf8.RuneCountInString(str))), dataMsg) {
 				return
 			}
 
-			for _, runeValue := range dataMsg.Str() {
+			for _, runeValue := range str {
 				if !resOut.Send(ctx, messages.NewStreamDataMsg(messages.NewStringMsg(string(runeValue))), dataMsg) {
 					return
 				}

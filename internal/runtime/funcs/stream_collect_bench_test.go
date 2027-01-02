@@ -9,18 +9,22 @@ import (
 	"github.com/nevalang/neva/internal/runtime/messages"
 )
 
-// streamCollectBenchCases cover the capacity reuse question: repeated equal
-// batches, widely varying batches, and a cold collector with one batch.
+// streamCollectBenchCases cover hinted and unhinted batch collection:
+// repeated equal batches, widely varying batches, and a cold collector.
 var streamCollectBenchCases = []struct {
 	name string
 	// sizes lists the batch sizes one iteration sends, in order.
 	sizes []int
 	// fresh starts a new collector for every iteration, so no batch size is known.
 	fresh bool
+	// unhinted sends Open(None) instead of Open(Some(size)), matching Filter.
+	unhinted bool
 }{
 	{name: "equal_1024", sizes: []int{1024}},
 	{name: "alternating_1024_16", sizes: []int{1024, 16}},
 	{name: "single_1024", sizes: []int{1024}, fresh: true},
+	{name: "unhinted_equal_1024", sizes: []int{1024}, unhinted: true},
+	{name: "unhinted_alternating_1024_16", sizes: []int{1024, 16}, unhinted: true},
 }
 
 // BenchmarkStreamToList measures lists.FromStream batch materialization through ports.
@@ -55,7 +59,7 @@ func benchStreamCollector(b *testing.B, creator runtime.FuncCreator, frames []me
 				b.ReportAllocs()
 				for range b.N {
 					input, output, stop := startStreamCollector(b, creator)
-					sendStreamBatches(input, output, frames, benchCase.sizes)
+					sendStreamBatches(input, output, frames, benchCase.sizes, !benchCase.unhinted)
 					stop()
 				}
 				return
@@ -64,11 +68,11 @@ func benchStreamCollector(b *testing.B, creator runtime.FuncCreator, frames []me
 			input, output, stop := startStreamCollector(b, creator)
 			defer stop()
 			// Warm up so the timed loop starts in the steady state of the case.
-			sendStreamBatches(input, output, frames, benchCase.sizes)
+			sendStreamBatches(input, output, frames, benchCase.sizes, !benchCase.unhinted)
 			b.ReportAllocs()
 			b.ResetTimer()
 			for range b.N {
-				sendStreamBatches(input, output, frames, benchCase.sizes)
+				sendStreamBatches(input, output, frames, benchCase.sizes, !benchCase.unhinted)
 			}
 		})
 	}
@@ -96,9 +100,13 @@ func startStreamCollector(
 
 // sendStreamBatches sends one Open/Data.../Close batch per size and waits for
 // each collected result.
-func sendStreamBatches(input, output chan runtime.OrderedMsg, frames []messages.Msg, sizes []int) {
+func sendStreamBatches(input, output chan runtime.OrderedMsg, frames []messages.Msg, sizes []int, hinted bool) {
 	for _, size := range sizes {
-		input <- runtime.OrderedMsg{Msg: messages.NewStreamOpenMsg()}
+		openMsg := messages.NewStreamOpenMsg()
+		if hinted {
+			openMsg = messages.NewStreamOpenWithSizeHintMsg(int64(size))
+		}
+		input <- runtime.OrderedMsg{Msg: openMsg}
 		for _, frame := range frames[:size] {
 			input <- runtime.OrderedMsg{Msg: frame}
 		}

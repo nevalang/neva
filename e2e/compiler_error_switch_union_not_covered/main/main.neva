@@ -1,0 +1,30 @@
+// The cases cover only `Event::Created`. A case with a payload matches one
+// value, not the whole tag, so `Event::Renamed` is not covered either.
+import {
+	fmt
+	runtime
+}
+
+type Event union {
+	Created
+	Deleted
+	Renamed string
+}
+
+def Main(start any) (stop any) {
+	route Switch<Event>
+	println fmt.Println<any>
+	panic runtime.Panic
+	---
+	:start -> [
+		Event::Deleted -> route:data,
+		Event::Created -> route:case[0],
+		Event::Renamed('draft') -> route:case[1],
+	]
+	[
+		route:case[0],
+		route:case[1],
+	] -> println:data
+	println:res -> :stop
+	println:err -> panic
+}

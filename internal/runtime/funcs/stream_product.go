@@ -3,6 +3,7 @@ package funcs
 import (
 	"context"
 	"fmt"
+	"math"
 	"sync"
 
 	"github.com/nevalang/neva/internal/runtime"
@@ -38,8 +39,8 @@ func (streamProduct) Create(
 				firstOk, secondOk       bool
 				firstOpen, firstClose   runtime.OrderedMsg
 				secondOpen, secondClose runtime.OrderedMsg
-				firstData               = []runtime.OrderedMsg{}
-				secondData              = []runtime.OrderedMsg{}
+				firstData               []runtime.OrderedMsg
+				secondData              []runtime.OrderedMsg
 			)
 
 			var group sync.WaitGroup
@@ -49,6 +50,7 @@ func (streamProduct) Create(
 				if !firstOk {
 					return
 				}
+				firstData = make([]runtime.OrderedMsg, 0, streamOpenHintCapacity(firstOpen.Msg))
 			readFirst:
 				for {
 					firstOrdered, ok := firstIn.Receive(ctx)
@@ -72,6 +74,7 @@ func (streamProduct) Create(
 				if !secondOk {
 					return
 				}
+				secondData = make([]runtime.OrderedMsg, 0, streamOpenHintCapacity(secondOpen.Msg))
 			readSecond:
 				for {
 					secondOrdered, ok := secondIn.Receive(ctx)
@@ -96,7 +99,7 @@ func (streamProduct) Create(
 				return
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), firstOpen, secondOpen) {
+			if !resOut.Send(ctx, productOpenMsg(len(firstData), len(secondData)), firstOpen, secondOpen) {
 				return
 			}
 
@@ -122,4 +125,14 @@ func (streamProduct) Create(
 			}
 		}
 	}, nil
+}
+
+func productOpenMsg(firstLen, secondLen int) messages.UnionMsg {
+	if firstLen == 0 || secondLen == 0 {
+		return messages.NewStreamOpenWithSizeHintMsg(0)
+	}
+	if int64(firstLen) > math.MaxInt64/int64(secondLen) {
+		return messages.NewStreamOpenMsg()
+	}
+	return messages.NewStreamOpenWithSizeHintMsg(int64(firstLen) * int64(secondLen))
 }

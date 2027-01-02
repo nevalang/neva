@@ -69,6 +69,7 @@ def Emit<T>(data stream<T>, condition bool) (
 ) {
 	event_switch Switch<stream<T>>
 	route If<stream<T>>
+	open_union Union<stream<T>>
 	data_union Union<stream<T>>
 	then_output FanIn<stream<T>>
 	else_output FanIn<stream<T>>
@@ -82,6 +83,10 @@ def Emit<T>(data stream<T>, condition bool) (
 	]
 	:condition -> route:cond
 	event_switch:case[0] -> [
+		maybe<int>::None -> open_union:data,
+		stream<T>::Open -> open_union:tag,
+	]
+	open_union -> [
 		then_output:data[0],
 		else_output:data[0],
 		fan_in:data[0],
