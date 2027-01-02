@@ -191,7 +191,7 @@ func TestExpr_String(t *testing.T) {
 					Struct: map[string]ts.Expr{},
 				},
 			},
-			want: "{}",
+			want: "struct {}",
 		},
 		{
 			name: "lit_expr_struct_with_one_field",
@@ -206,7 +206,7 @@ func TestExpr_String(t *testing.T) {
 					},
 				},
 			},
-			want: "{ name string }",
+			want: "struct { name string }",
 		},
 		// union (tag-only)
 		{
@@ -252,6 +252,17 @@ func TestExpr_String(t *testing.T) {
 				},
 			},
 			want: "union { Int int }",
+		},
+		{
+			name: "lit expr union with payload spelled like tag",
+			expr: ts.Expr{
+				Lit: &ts.LitExpr{
+					Union: map[string]*ts.Expr{
+						"User": {Inst: &ts.InstExpr{Ref: core.EntityRef{Name: "User"}}},
+					},
+				},
+			},
+			want: "union { User User }",
 		},
 		{
 			name: "lit expr union with two el (tag-and-value)",

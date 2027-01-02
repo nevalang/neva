@@ -289,11 +289,16 @@ processors distinguish the sequence lifecycle from its values.
 
 ```neva
 pub type stream<T> union {
-    Open
+    Open maybe<int>
     Data T
     Close
 }
 ```
+
+`Open` carries an optional advisory size hint (`Some(n)` when the producer knows
+or estimates the element count, or `None` when unknown). Downstream collectors
+such as `lists.FromStream` and `dicts.FromStream` may use it to preallocate
+storage; an inaccurate hint never breaks correctness.
 
 `stream<T>` does not store an index on every data item. Use
 `streams.Enumerate` when a flow needs an explicit 0-based index; it produces
