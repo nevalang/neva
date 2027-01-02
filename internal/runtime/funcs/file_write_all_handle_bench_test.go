@@ -38,6 +38,6 @@ func BenchmarkFileWriteAllHandle(b *testing.B) {
 		if !(fileWriteAllHandle{}).handleFileMessage(context.Background(), store, fileMsg, dataMsg, resOut, errOut) {
 			b.Fatal("handleFileMessage() returned false")
 		}
-		assertBenchmarkOutput(b, outChans, "res")
+		assertBenchmarkOutput(b, outChans)
 	}
 }

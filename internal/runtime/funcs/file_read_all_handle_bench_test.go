@@ -14,9 +14,8 @@ func BenchmarkFileReadAllHandle(b *testing.B) {
 	handleID := store.Add(file)
 	defer mustCloseHandle(b, store, handleID)
 
-	_, _, outChans := newIO(nil, []string{"res", "handle", "err"})
+	_, _, outChans := newIO(nil, []string{"res", "err"})
 	resOut := mustSingleOutport(b, outChans, "res")
-	handleOut := mustSingleOutport(b, outChans, "handle")
 	errOut := mustSingleOutport(b, outChans, "err")
 	msg := runtime.OrderedMsg{Msg: messages.NewIntMsg(handleID)}
 
@@ -28,10 +27,9 @@ func BenchmarkFileReadAllHandle(b *testing.B) {
 		}
 		b.StartTimer()
 
-		if !(fileReadAllHandle{}).handleFileMessage(context.Background(), store, msg, resOut, handleOut, errOut) {
+		if !(fileReadAllHandle{}).handleFileMessage(context.Background(), store, msg, resOut, errOut) {
 			b.Fatal("handleFileMessage() returned false")
 		}
-		assertBenchmarkOutput(b, outChans, "res")
-		assertBenchmarkOutput(b, outChans, "handle")
+		assertBenchmarkOutput(b, outChans)
 	}
 }
