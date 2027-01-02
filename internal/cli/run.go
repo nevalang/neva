@@ -94,12 +94,8 @@ func newRunCmd(
 				return err
 			}
 
-			input := compiler.CompilerInput{
-				MainPkgPath:   mainPkg,
-				OutputPath:    workdir,
-				EmitTraceFile: cliCtx.IsSet("emit-trace"),
-				Mode:          compiler.ModeExecutable,
-			}
+			programCompiler := compiler.New(bldr, parser, desugarer, analyzer, irgen.WithOptions(irgenOptionsFromNevaDebug(debug)))
+			nativeBackend := native.NewBackend(golang.NewBackend("", debug), "")
 
 			runOnce := func(ctx context.Context) error {
 				tempExecDir, err := os.MkdirTemp("", "neva_run_")
@@ -108,39 +104,19 @@ func newRunCmd(
 				}
 				defer os.RemoveAll(tempExecDir)
 
-				irgen := irgen.WithOptions(irgenOptionsFromNevaDebug(debug))
-
+				targets := make([]compiler.Target, 0, 2)
 				if emitIR {
-					irCompiler := compiler.New(
-						bldr,
-						parser,
-						desugarer,
-						analyzer,
-						irgen,
-						ir_backend.NewBackend(emitIRFormat),
-					)
-					if _, err := irCompiler.Compile(ctx, input); err != nil {
-						//nolint:wrapcheck // Compiler diagnostics are complete messages.
-						return err
-					}
+					targets = append(targets, compiler.Target{Backend: ir_backend.NewBackend(emitIRFormat), Dir: workdir})
 				}
+				targets = append(targets, compiler.Target{Backend: nativeBackend, Dir: tempExecDir})
 
-				compilerToNative := compiler.New(
-					bldr,
-					parser,
-					desugarer,
-					analyzer,
-					irgen,
-					native.NewBackend(
-						golang.NewBackend("", debug),
-						"",
-					),
-				)
-
-				input.OutputPath = tempExecDir
-
-				if _, err := compilerToNative.Compile(ctx, input); err != nil {
-					//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
+				if err := programCompiler.Compile(ctx, compiler.CompilerInput{
+					Targets:       targets,
+					MainPkgPath:   mainPkg,
+					EmitTraceFile: cliCtx.IsSet("emit-trace"),
+					Mode:          compiler.ModeExecutable,
+				}); err != nil {
+					//nolint:wrapcheck // Compiler diagnostics are complete messages.
 					return err
 				}
 

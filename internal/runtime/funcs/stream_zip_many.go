@@ -52,13 +52,13 @@ func (streamZipMany) Create(
 				go func() {
 					defer group.Done()
 
-					collected := make([]runtime.OrderedMsg, 0)
-
 					openMsg, ok := waitStreamOpen(ctx, &dataInSlot{arr: dataIn, idx: idx})
 					if !ok {
 						aborted.Store(true)
 						return
 					}
+
+					collected := make([]runtime.OrderedMsg, 0, streamOpenHintCapacity(openMsg.Msg))
 
 					for {
 						msg, ok := dataIn.Receive(ctx, idx)
@@ -102,7 +102,7 @@ func (streamZipMany) Create(
 				closeCauses[streamIdx] = states[streamIdx].closeMsg
 			}
 
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), openCauses...) {
+			if !resOut.Send(ctx, messages.NewStreamOpenWithSizeHintMsg(int64(count)), openCauses...) {
 				return
 			}
 

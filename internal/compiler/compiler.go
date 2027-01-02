@@ -12,14 +12,19 @@ import (
 type Compiler struct {
 	fe Frontend
 	me Middleend
-	be Backend
 }
 
 type CompilerInput struct {
 	MainPkgPath   string
-	OutputPath    string
 	Mode          Mode
+	Targets       []Target
 	EmitTraceFile bool
+}
+
+// Target pairs an output backend with its destination directory.
+type Target struct {
+	Backend Backend
+	Dir     string
 }
 
 type Mode string
@@ -29,57 +34,49 @@ const (
 	ModeLibrary    Mode = "library"
 )
 
-// CompilerOutput contains results of compilation.
-// For now it only exposes frontend result, but can be extended.
-type CompilerOutput struct {
-	FrontEnd FrontendResult
-}
-
-//nolint:gocritic,nonamedreturns // gocritic: TODO(strict-lint phase 1). Named results let the deferred recover report a panic.
-func (c Compiler) Compile(ctx context.Context, input CompilerInput) (output *CompilerOutput, err error) {
+// Compile generates IR once and emits it to the requested targets in order.
+//
+//nolint:gocritic,nonamedreturns // Named error lets the deferred recover report a panic.
+func (c Compiler) Compile(ctx context.Context, input CompilerInput) (err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			output, err = nil, NewInternalErrorFromPanic(recovered)
+			err = NewInternalErrorFromPanic(recovered)
 		}
 	}()
 
 	feResult, feErr := c.fe.Process(ctx, input.MainPkgPath)
 	if feErr != nil {
-		return nil, feErr
+		return feErr
 	}
 
-	//nolint:nestif // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	if input.Mode == ModeLibrary {
-		exports, err := c.me.ProcessLibrary(feResult)
-		if err != nil {
-			return nil, err
-		}
-		if err := c.be.EmitLibrary(
-			input.OutputPath,
-			exports,
-			input.EmitTraceFile,
-		); err != nil {
-			//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			return nil, err
-		}
-	} else {
-		prog, err := c.me.ProcessExecutable(feResult)
-		if err != nil {
-			return nil, err
-		}
-		if err := c.be.EmitExecutable(
-			input.OutputPath,
-			prog,
-			input.EmitTraceFile,
-		); err != nil {
-			//nolint:wrapcheck // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-			return nil, err
-		}
+		return c.compileLibrary(feResult, input.Targets, input.EmitTraceFile)
 	}
 
-	return &CompilerOutput{
-		FrontEnd: feResult,
-	}, nil
+	prog, irErr := c.me.ProcessExecutable(feResult)
+	if irErr != nil {
+		return irErr
+	}
+	for _, target := range input.Targets {
+		if err := target.Backend.EmitExecutable(target.Dir, prog, input.EmitTraceFile); err != nil {
+			return fmt.Errorf("emit executable to %q: %w", target.Dir, err)
+		}
+	}
+	return nil
+}
+
+//nolint:gocritic // FrontendResult is passed by value throughout the compiler pipeline.
+func (c Compiler) compileLibrary(feResult FrontendResult, targets []Target, emitTrace bool) error {
+	exports, err := c.me.ProcessLibrary(feResult)
+	if err != nil {
+		return err
+	}
+	for _, target := range targets {
+		if err := target.Backend.EmitLibrary(target.Dir, exports, emitTrace); err != nil {
+			return fmt.Errorf("emit library to %q: %w", target.Dir, err)
+		}
+	}
+	return nil
 }
 
 type Frontend struct {
@@ -223,18 +220,13 @@ func New(
 	desugarer Desugarer,
 	analyzer Analyzer,
 	irgen Irgen,
-	backend Backend,
 ) Compiler {
 	return Compiler{
-		fe: Frontend{
-			builder: builder,
-			parser:  parser,
-		},
+		fe: NewFrontend(builder, parser),
 		me: Middleend{
 			desugarer: desugarer,
 			analyzer:  analyzer,
 			irgen:     irgen,
 		},
-		be: backend,
 	}
 }

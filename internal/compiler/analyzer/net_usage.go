@@ -116,7 +116,7 @@ func (p portsUsage) trackSlotUsage(addr *src.PortAddr, asSender bool) *compiler.
 }
 
 func portUsedTwiceError(addr *src.PortAddr, asSender bool) *compiler.Error {
-	text := portAddrText(addr)
+	text := addr.String()
 	help := fmt.Sprintf("receive from several senders in one connection: `[a, b] -> %s`", text)
 	if asSender {
 		help = fmt.Sprintf("send to several receivers in one connection: `%s -> [a, b]`", text)
@@ -141,4 +141,16 @@ func mixedBypassError(addr *src.PortAddr, asSender bool) *compiler.Error {
 			"use only slot indexes for this port",
 		},
 	}
+}
+
+// describePort names the kind of the port and quotes its address,
+// e.g. "outport `println:err`". Inside a network the inports of the component
+// itself are senders and its outports are receivers, but users know them
+// as inports and outports of the component.
+func describePort(addr *src.PortAddr, asSender bool) string {
+	kind := "inport"
+	if addr.Node == "out" || (addr.Node != "in" && asSender) {
+		kind = "outport"
+	}
+	return fmt.Sprintf("%s %#q", kind, addr.String())
 }
