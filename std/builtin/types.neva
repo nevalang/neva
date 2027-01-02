@@ -21,8 +21,9 @@ pub type error struct {
 }
 
 // stream represents an ordered Open, zero or more Data, then Close protocol.
+// Open carries an optional advisory size hint for downstream preallocation.
 pub type stream<T> union {
-	Open
+	Open maybe<int>
 	Data T
 	Close
 }

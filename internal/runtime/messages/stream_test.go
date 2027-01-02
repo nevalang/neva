@@ -22,6 +22,22 @@ func TestStreamMessageProtocol(t *testing.T) {
 	if got := StreamDataValue(item); !Equal(got, data) {
 		t.Fatalf("StreamDataValue() = %v, want %v", got, data)
 	}
+	if hint, ok := StreamOpenSizeHint(open); ok || hint != 0 {
+		t.Fatalf("StreamOpenSizeHint(Open(None)) = (%d, %v), want (0, false)", hint, ok)
+	}
+
+	hinted := NewStreamOpenWithSizeHintMsg(128)
+	if !IsStreamOpen(hinted) || IsStreamData(hinted) || IsStreamClose(hinted) {
+		t.Fatal("Open(Some) event was classified incorrectly")
+	}
+	if hint, ok := StreamOpenSizeHint(hinted); !ok || hint != 128 {
+		t.Fatalf("StreamOpenSizeHint(Open(Some(128))) = (%d, %v), want (128, true)", hint, ok)
+	}
+
+	emptyHinted := NewStreamOpenWithSizeHintMsg(0)
+	if hint, ok := StreamOpenSizeHint(emptyHinted); !ok || hint != 0 {
+		t.Fatalf("StreamOpenSizeHint(Open(Some(0))) = (%d, %v), want (0, true)", hint, ok)
+	}
 }
 
 func TestStreamDataValuePanicsForNonData(t *testing.T) {

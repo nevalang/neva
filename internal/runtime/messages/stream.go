@@ -4,11 +4,20 @@ const (
 	streamOpenTag  = "Open"
 	streamDataTag  = "Data"
 	streamCloseTag = "Close"
+
+	maybeSomeTag = "Some"
+	maybeNoneTag = "None"
 )
 
-// NewStreamOpenMsg creates the opening event for a stream batch.
+// NewStreamOpenMsg creates the opening event for a stream batch with an unknown size hint (None).
 func NewStreamOpenMsg() UnionMsg {
-	return NewUnionMsg(streamOpenTag, nil)
+	return NewUnionMsg(streamOpenTag, NewUnionMsg(maybeNoneTag, nil))
+}
+
+// NewStreamOpenWithSizeHintMsg creates the opening event for a stream batch
+// carrying an advisory size hint (Some(size)).
+func NewStreamOpenWithSizeHintMsg(size int64) UnionMsg {
+	return NewUnionMsg(streamOpenTag, NewUnionMsg(maybeSomeTag, NewIntMsg(size)))
 }
 
 // NewStreamDataMsg creates a stream event carrying data.
@@ -46,6 +55,25 @@ func StreamDataValue(msg Msg) Msg {
 		panic("messages: expected stream Data event with payload")
 	}
 	return unionMsg.Data()
+}
+
+// StreamOpenSizeHint returns the advisory size hint carried by an Open stream event.
+// It returns (size, true) when the Open payload is maybe<int>::Some(size),
+// and (0, false) for None or any non-hinted message.
+func StreamOpenSizeHint(msg Msg) (int64, bool) {
+	unionMsg, ok := AsUnion(msg)
+	if !ok || unionMsg.Tag() != streamOpenTag || unionMsg.Data() == nil {
+		return 0, false
+	}
+	hintMsg, ok := AsUnion(unionMsg.Data())
+	if !ok || hintMsg.Tag() != maybeSomeTag || hintMsg.Data() == nil {
+		return 0, false
+	}
+	intMsg, ok := hintMsg.Data().(IntMsg)
+	if !ok {
+		return 0, false
+	}
+	return intMsg.Int(), true
 }
 
 func hasStreamTag(msg Msg, tag string) bool {
