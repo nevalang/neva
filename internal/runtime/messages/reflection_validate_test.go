@@ -30,19 +30,27 @@ func errorReflectType() ReflectType {
 }
 
 // streamIntReflectType builds the stream<int> union ReflectType descriptor
-// (union{Close, Data int, Open}) for validation tests.
+// (union{Close, Data int, Open union{None, Some int}}) for validation tests.
 func streamIntReflectType() ReflectType {
 	intIdx := int64(1)
+	maybeIntIdx := int64(2)
 	return ReflectType{Nodes: []ReflectTypeNode{
 		{
 			Kind: ReflectTypeUnion,
 			Cases: []ReflectUnionCase{
 				{Tag: "Close"},
 				{Tag: "Data", Data: &intIdx},
-				{Tag: "Open"},
+				{Tag: "Open", Data: &maybeIntIdx},
 			},
 		},
 		{Kind: ReflectTypeInt},
+		{
+			Kind: ReflectTypeUnion,
+			Cases: []ReflectUnionCase{
+				{Tag: "None"},
+				{Tag: "Some", Data: &intIdx},
+			},
+		},
 	}}
 }
 
@@ -160,8 +168,13 @@ func TestReflectTypeValidateMsgValid(t *testing.T) {
 			expected: ReflectType{Nodes: []ReflectTypeNode{{Kind: ReflectTypeStruct}}},
 		},
 		{
-			name:     "stream Open",
+			name:     "stream Open None",
 			value:    NewStreamOpenMsg(),
+			expected: streamIntReflectType(),
+		},
+		{
+			name:     "stream Open Some",
+			value:    NewStreamOpenWithSizeHintMsg(10),
 			expected: streamIntReflectType(),
 		},
 		{

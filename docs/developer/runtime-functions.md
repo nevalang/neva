@@ -103,8 +103,11 @@ form. Generic operations over all messages are exempt from this convention.
 
 ## Streams
 
-`stream<T>` is a concrete union value protocol: `Open`, zero or more `Data T`,
-then `Close`. `messages` owns construction, classification, and payload
+`stream<T>` is a concrete union value protocol: `Open maybe<int>`, zero or more
+`Data T`, then `Close`. `Open` carries an optional advisory size hint (`None`
+when unknown, `Some(n)` when known); collectors clamp hints to a safe upper
+bound before preallocating and fall back to adaptive capacity on `None`.
+`messages` owns construction, classification, and payload
 decoding of those immutable union values. Use the stream helpers in
 `messages`; do not duplicate tag strings or union assertions in runtime
 functions.
