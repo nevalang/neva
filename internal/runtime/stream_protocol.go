@@ -6,6 +6,7 @@ package runtime
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"sync/atomic"
 
 	"github.com/nevalang/neva/internal/runtime/messages"
@@ -77,7 +78,7 @@ func (checker *StreamProtocol) check(addr PortSlotAddr, msg messages.Msg) string
 func checkStreamFrame(msg messages.Msg, open bool) (bool, string) {
 	frame, ok := messages.AsUnion(msg)
 	if !ok {
-		return open, fmt.Sprintf("expected a stream frame, got %T", msg)
+		return open, "expected a stream frame"
 	}
 
 	switch frame.Tag() {
@@ -106,7 +107,7 @@ func checkStreamFrame(msg messages.Msg, open bool) (bool, string) {
 		}
 		return false, ""
 	default:
-		return open, fmt.Sprintf("unexpected stream frame %q", frame.Tag())
+		return open, "unexpected stream frame " + strconv.Quote(frame.Tag())
 	}
 }
 
