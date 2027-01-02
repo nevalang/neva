@@ -22,6 +22,12 @@ func TestStreamMessageProtocol(t *testing.T) {
 	if got := StreamDataValue(item); !Equal(got, data) {
 		t.Fatalf("StreamDataValue() = %v, want %v", got, data)
 	}
+}
+
+func TestStreamOpenSizeHint(t *testing.T) {
+	t.Parallel()
+
+	open := NewStreamOpenMsg()
 	if hint, ok := StreamOpenSizeHint(open); ok || hint != 0 {
 		t.Fatalf("StreamOpenSizeHint(Open(None)) = (%d, %v), want (0, false)", hint, ok)
 	}

@@ -45,6 +45,40 @@ func streamOpenHintCapacity(msg messages.Msg) int {
 	return clampStreamHint(hint)
 }
 
+// batchCapacity tracks preallocation capacity for collectStream: an advisory
+// size hint from Open when present, falling back to the minimum of the last two
+// published batch sizes so one large batch cannot inflate later small ones.
+type batchCapacity struct {
+	hasHint      bool
+	hintCapacity int
+	adaptive     int
+	lastSize     int
+}
+
+func (c *batchCapacity) onOpen(msg messages.Msg) {
+	if hint, ok := messages.StreamOpenSizeHint(msg); ok {
+		c.hasHint = true
+		c.hintCapacity = clampStreamHint(hint)
+		return
+	}
+	c.hasHint = false
+	c.hintCapacity = 0
+}
+
+func (c *batchCapacity) initial() int {
+	if c.hasHint {
+		return c.hintCapacity
+	}
+	return c.adaptive
+}
+
+func (c *batchCapacity) onClose(size int) {
+	c.hasHint = false
+	c.hintCapacity = 0
+	c.adaptive = min(c.lastSize, size)
+	c.lastSize = size
+}
+
 // collectStream materializes every Open, Data*, Close batch of dataIn into one
 // res message. Every batch starts with new storage because a published list or
 // dict may retain it. Data without a preceding Open starts a new batch, and
@@ -59,17 +93,7 @@ func collectStream(
 	// Storage is allocated on the first Data or Close, never on Open, so the
 	// usual Close, Open sequence allocates once per batch.
 	started := false
-	// hasHint and hintCapacity record an advisory capacity from the current
-	// batch's Open frame; when absent, adaptiveCapacity is used instead.
-	hasHint := false
-	hintCapacity := 0
-	// adaptiveCapacity preallocates the next unhinted batch from the sizes of
-	// the last two published batches. Their minimum avoids repeated growth when
-	// batches keep one size, yet never reserves more than the smaller recent
-	// batch, so one large batch among small ones cannot inflate every following
-	// allocation.
-	adaptiveCapacity := 0
-	lastSize := 0
+	var capTracker batchCapacity
 
 	for {
 		msg, ok := dataIn.Receive(ctx)
@@ -80,20 +104,10 @@ func collectStream(
 		switch {
 		case messages.IsStreamOpen(msg.Msg):
 			started = false
-			if hint, ok := messages.StreamOpenSizeHint(msg.Msg); ok {
-				hasHint = true
-				hintCapacity = clampStreamHint(hint)
-			} else {
-				hasHint = false
-				hintCapacity = 0
-			}
+			capTracker.onOpen(msg.Msg)
 		case messages.IsStreamData(msg.Msg):
 			if !started {
-				initialCap := adaptiveCapacity
-				if hasHint {
-					initialCap = hintCapacity
-				}
-				batch.start(initialCap)
+				batch.start(capTracker.initial())
 				started = true
 			}
 			batch.add(messages.StreamDataValue(msg.Msg))
@@ -102,11 +116,8 @@ func collectStream(
 				batch.start(0)
 			}
 			started = false
-			hasHint = false
-			hintCapacity = 0
 			res, size := batch.publish()
-			adaptiveCapacity = min(lastSize, size)
-			lastSize = size
+			capTracker.onClose(size)
 			// The Close frame is the cause of the published collection: it
 			// triggers publication, and its trace leads back to the producer
 			// of the stream. Data frames are left out so that a trace through

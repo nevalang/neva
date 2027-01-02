@@ -61,16 +61,16 @@ func StreamDataValue(msg Msg) Msg {
 // It returns (size, true) when the Open payload is maybe<int>::Some(size),
 // and (0, false) for None or any non-hinted message.
 func StreamOpenSizeHint(msg Msg) (int64, bool) {
-	unionMsg, ok := AsUnion(msg)
-	if !ok || unionMsg.Tag() != streamOpenTag || unionMsg.Data() == nil {
+	unionMsg, isUnion := AsUnion(msg)
+	if !isUnion || unionMsg.Tag() != streamOpenTag || unionMsg.Data() == nil {
 		return 0, false
 	}
-	hintMsg, ok := AsUnion(unionMsg.Data())
-	if !ok || hintMsg.Tag() != maybeSomeTag || hintMsg.Data() == nil {
+	hintMsg, isMaybe := AsUnion(unionMsg.Data())
+	if !isMaybe || hintMsg.Tag() != maybeSomeTag || hintMsg.Data() == nil {
 		return 0, false
 	}
-	intMsg, ok := hintMsg.Data().(IntMsg)
-	if !ok {
+	intMsg, isInt := hintMsg.Data().(IntMsg)
+	if !isInt {
 		return 0, false
 	}
 	return intMsg.Int(), true

@@ -92,14 +92,13 @@ func sendDescendingIntRange(
 }
 
 func rangeOpenMsg(from, toValue int64) messages.UnionMsg {
-	var dist uint64
-	if from <= toValue {
-		dist = uint64(toValue) - uint64(from)
-	} else {
-		dist = uint64(from) - uint64(toValue)
+	low, high := from, toValue
+	if low > high {
+		low, high = high, low
 	}
-	if dist > math.MaxInt64 {
+	// Guard against signed int64 overflow in high - low when high >= 0 and low < 0.
+	if high >= 0 && low < high-math.MaxInt64 {
 		return messages.NewStreamOpenMsg()
 	}
-	return messages.NewStreamOpenWithSizeHintMsg(int64(dist))
+	return messages.NewStreamOpenWithSizeHintMsg(high - low)
 }
