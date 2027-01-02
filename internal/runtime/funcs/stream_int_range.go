@@ -2,6 +2,7 @@ package funcs
 
 import (
 	"context"
+	"math"
 
 	"github.com/nevalang/neva/internal/runtime"
 	"github.com/nevalang/neva/internal/runtime/messages"
@@ -46,7 +47,8 @@ func sendIntRange(
 	fromMsg, toMsg runtime.OrderedMsg,
 ) bool {
 	from, toValue := fromMsg.Int(), toMsg.Int()
-	if !resOut.Send(ctx, messages.NewStreamOpenMsg(), fromMsg, toMsg) {
+	openMsg := rangeOpenMsg(from, toValue)
+	if !resOut.Send(ctx, openMsg, fromMsg, toMsg) {
 		return false
 	}
 
@@ -87,4 +89,16 @@ func sendDescendingIntRange(
 	}
 
 	return resOut.Send(ctx, messages.NewStreamCloseMsg(), fromMsg, toMsg)
+}
+
+func rangeOpenMsg(from, toValue int64) messages.UnionMsg {
+	low, high := from, toValue
+	if low > high {
+		low, high = high, low
+	}
+	// Guard against signed int64 overflow in high - low when high >= 0 and low < 0.
+	if high >= 0 && low < high-math.MaxInt64 {
+		return messages.NewStreamOpenMsg()
+	}
+	return messages.NewStreamOpenWithSizeHintMsg(high - low)
 }

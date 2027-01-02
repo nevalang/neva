@@ -30,11 +30,12 @@ func (imageNew) Create(runtimeIO runtime.IO, _ messages.Msg) (func(ctx context.C
 
 	return func(ctx context.Context) {
 		for {
-			if _, ok := waitStreamOpen(ctx, pixelsIn); !ok {
+			openMsg, ok := waitStreamOpen(ctx, pixelsIn)
+			if !ok {
 				return
 			}
 
-			pixels := make(map[pixelMsg]struct{})
+			pixels := make(map[pixelMsg]struct{}, streamOpenHintCapacity(openMsg.Msg))
 			var (
 				width    int64
 				height   int64
