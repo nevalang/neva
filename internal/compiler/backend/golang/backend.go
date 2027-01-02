@@ -16,6 +16,7 @@ import (
 	"github.com/nevalang/neva/internal"
 	"github.com/nevalang/neva/internal/compiler"
 	"github.com/nevalang/neva/internal/compiler/ir"
+	ts "github.com/nevalang/neva/internal/compiler/typesystem"
 	"github.com/nevalang/neva/pkg"
 	"github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/golang"
@@ -149,8 +150,15 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 		}
 
 		// Map fields
-		inFields := b.mapFields(export.Component.IO.In)
-		outFields := b.mapFields(export.Component.IO.Out)
+		frame := export.Component.TypeParams.ToFrame()
+		inFields, err := b.mapFields(export.Component.IO.In, export.Scope, frame)
+		if err != nil {
+			return fmt.Errorf("map input fields for %s: %w", export.Name, err)
+		}
+		outFields, err := b.mapFields(export.Component.IO.Out, export.Scope, frame)
+		if err != nil {
+			return fmt.Errorf("map output fields for %s: %w", export.Name, err)
+		}
 
 		// Look up start/stop chans
 		var inPortName string
@@ -221,6 +229,8 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 				return fmt.Sprintf("messages.NewBoolMsg(%s.%s)", prefix, field)
 			case "float64":
 				return fmt.Sprintf("messages.NewFloatMsg(%s.%s)", prefix, field)
+			case "messages.StructMsg", "messages.UnionMsg":
+				return prefix + "." + field
 			default:
 				return fmt.Sprintf("%s.%s.(messages.Msg)", prefix, field)
 			}
@@ -246,6 +256,10 @@ func (b Backend) EmitLibrary(dst string, exports []compiler.LibraryExport, trace
 			case "float64":
 				//nolint:perfsprint // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 				return fmt.Sprintf("%s.Float()", msgVar)
+			case "messages.StructMsg":
+				return msgVar + ".Struct()"
+			case "messages.UnionMsg":
+				return msgVar + ".Union()"
 			default:
 				return msgVar
 			}
@@ -320,13 +334,19 @@ func optimizeProgram(prog *ir.Program) ir.Program {
 }
 
 //nolint:cyclop,gocyclo // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
-func (b Backend) mapFields(ports map[string]ast.Port) []fieldTemplateData {
+func (b Backend) mapFields(ports map[string]ast.Port, scope ts.Scope, frame map[string]ts.Def) ([]fieldTemplateData, error) {
 	fields := make([]fieldTemplateData, 0, len(ports))
+	terminator := ts.Terminator{}
+	resolver := ts.MustNewResolver(ts.Validator{}, ts.MustNewSubtypeChecker(terminator), terminator)
 	//nolint:gocritic // TODO(strict-lint phase 1): temporary suppression; remove after strict cleanup.
 	for name, port := range ports {
+		typeExpr, err := resolver.ResolveExprWithFrame(port.TypeExpr, frame, scope)
+		if err != nil {
+			return nil, fmt.Errorf("resolve type of port %s: %w", name, err)
+		}
 		goType := "messages.Msg" // Default to messages.Msg interface for complex types
-		if port.TypeExpr.Inst != nil {
-			switch port.TypeExpr.Inst.Ref.Name {
+		if typeExpr.Inst != nil {
+			switch typeExpr.Inst.Ref.Name {
 			case "int":
 				goType = "int"
 			case "string":
@@ -342,11 +362,11 @@ func (b Backend) mapFields(ports map[string]ast.Port) []fieldTemplateData {
 			case "dict":
 				goType = "map[string]messages.Msg"
 			}
-		} else if port.TypeExpr.Lit != nil {
+		} else if typeExpr.Lit != nil {
 			switch {
-			case port.TypeExpr.Lit.Struct != nil:
+			case typeExpr.Lit.Struct != nil:
 				goType = "messages.StructMsg"
-			case port.TypeExpr.Lit.Union != nil:
+			case typeExpr.Lit.Union != nil:
 				goType = "messages.UnionMsg"
 			}
 		}
@@ -360,7 +380,7 @@ func (b Backend) mapFields(ports map[string]ast.Port) []fieldTemplateData {
 	sort.Slice(fields, func(i, j int) bool {
 		return fields[i].Name < fields[j].Name
 	})
-	return fields
+	return fields, nil
 }
 
 // Title capitalizes the first letter of the string.

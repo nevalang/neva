@@ -52,5 +52,6 @@ type Backend interface {
 type LibraryExport struct {
 	Program   *ir.Program
 	Name      string
+	Scope     src.Scope // Lexical scope of the exported component's port types.
 	Component src.Component
 }
