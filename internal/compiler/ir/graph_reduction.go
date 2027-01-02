@@ -55,3 +55,18 @@ func getFinalReceiver(
 		current = next
 	}
 }
+
+// PrepareRuntimeGraph flattens the graph and moves stream contracts on composite
+// boundaries to the final receive slots. Optimizations preserve those slots.
+func PrepareRuntimeGraph(prog *Program) {
+	if len(prog.StreamPorts) > 0 {
+		receivers := make(map[PortAddr]struct{}, len(prog.StreamPorts))
+		for port := range prog.StreamPorts {
+			receiver, _ := getFinalReceiver(port, prog.Connections)
+			receivers[receiver] = struct{}{}
+		}
+		prog.StreamPorts = receivers
+	}
+	prog.Connections = GraphReduction(prog.Connections)
+	CollapseTrivialNodes(prog)
+}

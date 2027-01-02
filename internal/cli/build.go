@@ -35,6 +35,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 		Name:  "build",
 		Usage: "Build neva program",
 		Flags: []cli.Flag{
+			sanitizerFlag("none"),
 			&cli.StringFlag{
 				Name:  "output",
 				Usage: "Output directory",
@@ -148,6 +149,14 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 			if err != nil {
 				return err
 			}
+			options, err := sanitizerOptions(cliCtx.String(sanitizeFlagName), irgenOptionsFromNevaDebug(debug))
+			if err != nil {
+				return err
+			}
+
+			if target == "ir" && options.StreamProtocol {
+				return errors.New("--sanitize requires an executable or Go package target")
+			}
 
 			// we're going to change GOOS and GOARCH, so we need to restore them after compilation
 			prevGOOS := os.Getenv("GOOS")
@@ -181,7 +190,7 @@ func newBuildCmd( //nolint:cyclop,funlen,gocognit,maintidx // TODO(strict-lint p
 				externalRuntimePath = filepath.Join(workdir, externalRuntimePath)
 			}
 
-			irgen = irgen.WithOptions(irgenOptionsFromNevaDebug(debug))
+			irgen = irgen.WithOptions(options)
 			golangBackend := golang.NewBackend(externalRuntimePath, debug)
 
 			switch target {

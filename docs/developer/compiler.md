@@ -179,13 +179,15 @@ checking it costs:
    corruption: checked integer arithmetic, division by zero, out-of-range
    float-to-int conversions, bounds checks, panic traces, and run-owned file
    cleanup. These checks cannot be disabled.
-2. **User-facing runtime sanitizers (`--sanitize`, tracked in #1348).** Strictly
+2. **User-facing runtime sanitizers (`--sanitize`).** Strictly
    for ordinary Neva users checking their own graph behavior: heavier or
-   heuristic runtime detectors (`port_deadlock`, `stream_protocol`) for
-   mistakes user Neva code can make. They are off by default in production
-   builds to preserve performance and must be supported on both
-   `neva build --sanitize` and `neva run --sanitize`, so users can enable,
-   select, or disable sanitizers during `neva run`.
+   heuristic runtime detectors for mistakes user Neva code can make. `run`
+   enables them by default and `build` requires an explicit selection.
+   `--sanitize=none` disables the checks.
+   The IR generator records explicitly declared stream ports and aliases.
+   Graph reduction moves their checks to the actual receiving slots, and
+   fan-in/fan-out simplification preserves those connections. Generated Go
+   wraps the receive interceptor only when there are stream slots to check.
 3. **Tooling checks (`NEVADEBUG`).** Strictly for language, runtime, and `std`
    developers as well as authors of `unsafe` `Neva -> Go` FFI, who operate on
    the runtime side of the `unsafe` boundary (analogous to `GODEBUG`/`checkptr`

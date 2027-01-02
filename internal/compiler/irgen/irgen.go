@@ -11,9 +11,10 @@ import (
 )
 
 // Options configures IR generation. The zero value produces a normal IR program
-// without NEVADEBUG metadata.
+// without verification metadata.
 type Options struct {
-	PortTypes bool
+	PortTypes      bool
+	StreamProtocol bool
 }
 
 type Generator struct {
@@ -124,6 +125,9 @@ func (g Generator) GenerateForComponent(
 			pkgName,
 		),
 	}
+	if g.options.StreamProtocol {
+		result.StreamPorts = map[ir.PortAddr]struct{}{}
+	}
 	if g.options.PortTypes {
 		result.PortTypes = map[ir.PortAddr]*ir.Message{}
 		if err := g.collectRootInportTypes(version, rootTypeArgs, scope.Relocate(loc), result); err != nil {
@@ -136,6 +140,7 @@ func (g Generator) GenerateForComponent(
 	return &ir.Program{
 		Connections: result.Connections,
 		PortTypes:   result.PortTypes,
+		StreamPorts: result.StreamPorts,
 		Funcs:       result.Funcs,
 		Comment:     result.Comment,
 	}, nil
@@ -171,6 +176,11 @@ func (g Generator) processNode(
 	outportAddrs := g.insertAndReturnOutports(nodeCtx) //  for outports we use both parent context and component's interface
 
 	runtimeFuncRef, version := g.getFuncRef(components, nodeCtx.node)
+	if g.options.StreamProtocol {
+		componentScope := scope.Relocate(location)
+		collectStreamPorts(version.IO.In, componentScope, inportAddrs, result.StreamPorts)
+		collectStreamPorts(version.IO.Out, componentScope, outportAddrs, result.StreamPorts)
+	}
 
 	if runtimeFuncRef != "" {
 		g.emitFuncCall(
