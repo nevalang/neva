@@ -35,7 +35,7 @@ func (dictToStream) Create(
 			}
 
 			dict := messages.DictToMessageMap(dataMsg.Dict())
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), dataMsg) {
+			if !resOut.Send(ctx, messages.NewStreamOpenWithSizeHintMsg(int64(len(dict))), dataMsg) {
 				return
 			}
 			for key, valueMsg := range dict {

@@ -35,7 +35,7 @@ func (c listToStream) Create(
 			}
 
 			list := messages.ListToMessageSlice(data.List())
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), data) {
+			if !resOut.Send(ctx, messages.NewStreamOpenWithSizeHintMsg(int64(len(list))), data) {
 				return
 			}
 
