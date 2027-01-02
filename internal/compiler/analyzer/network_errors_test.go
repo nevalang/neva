@@ -133,8 +133,9 @@ func TestNodePortsUsage(t *testing.T) {
 	withErr := src.Interface{IO: src.IO{Out: map[string]src.Port{"err": {}}}}
 	withoutErr := src.Interface{}
 
+	var analyzer Analyzer
 	usage := map[string]netNodeUsage{}
-	err := checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes)
+	err := analyzer.checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes, nil)
 	requireError(t, err,
 		"node `println` is not connected",
 		"Every node must be used in the network.",
@@ -144,7 +145,7 @@ func TestNodePortsUsage(t *testing.T) {
 	require.Equal(t, 6, err.Meta.Start.Line)
 
 	usage["println"] = newNetNodeUsage()
-	err = checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes)
+	err = analyzer.checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes, nil)
 	requireError(t, err,
 		"inport `println:data` is not connected",
 		"Every inport of a node must receive messages from a sender.",
@@ -152,7 +153,7 @@ func TestNodePortsUsage(t *testing.T) {
 	)
 
 	usage["println"].In["data"] = nil
-	err = checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes)
+	err = analyzer.checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes, nil)
 	requireError(t, err,
 		"outport `println:err` is not connected",
 		"Neva doesn't allow dropping errors: every `:err` outport must be handled.",
@@ -161,11 +162,11 @@ func TestNodePortsUsage(t *testing.T) {
 	)
 
 	// The parent has no `:err`, so `?` is not a fix.
-	err = checkNodesPortsUsage(&withoutErr, nodesIfaces, usage, nodes)
+	err = analyzer.checkNodesPortsUsage(&withoutErr, nodesIfaces, usage, nodes, nil)
 	require.Equal(t, []string{"connect it: `println:err -> ...`"}, err.Help)
 
 	nodes["println"] = src.Node{Meta: metaAt(6), ErrGuard: true}
-	err = checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes)
+	err = analyzer.checkNodesPortsUsage(&withErr, nodesIfaces, usage, nodes, nil)
 	requireError(t, err,
 		"no outport of node `println` is connected",
 		"At least one outport of every node must be connected, otherwise its result is dropped.",

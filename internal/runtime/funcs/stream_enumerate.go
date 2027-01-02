@@ -47,6 +47,9 @@ func forwardEnumeratedMessage(
 	switch {
 	case messages.IsStreamOpen(msg):
 		*idx = 0
+		if hint, ok := messages.StreamOpenSizeHint(msg); ok {
+			return resOut.Send(ctx, messages.NewStreamOpenWithSizeHintMsg(hint), frame)
+		}
 		return resOut.Send(ctx, messages.NewStreamOpenMsg(), frame)
 	case messages.IsStreamData(msg):
 		// Enumerated<T> is the Data union payload, so encode it as a struct message first.
