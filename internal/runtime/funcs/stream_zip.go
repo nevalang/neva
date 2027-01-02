@@ -36,7 +36,7 @@ func (streamZip) Create(
 			if !ok {
 				return
 			}
-			if !resOut.Send(ctx, messages.NewStreamOpenMsg(), leftOpen, rightOpen) {
+			if !resOut.Send(ctx, zipOpenMsg(leftOpen.Msg, rightOpen.Msg), leftOpen, rightOpen) {
 				return
 			}
 
@@ -72,6 +72,18 @@ func (streamZip) Create(
 			}
 		}
 	}, nil
+}
+
+func zipOpenMsg(leftOpen, rightOpen messages.Msg) messages.UnionMsg {
+	leftHint, leftOK := messages.StreamOpenSizeHint(leftOpen)
+	rightHint, rightOK := messages.StreamOpenSizeHint(rightOpen)
+	if (leftOK && leftHint == 0) || (rightOK && rightHint == 0) {
+		return messages.NewStreamOpenWithSizeHintMsg(0)
+	}
+	if leftOK && rightOK {
+		return messages.NewStreamOpenWithSizeHintMsg(max(0, min(leftHint, rightHint)))
+	}
+	return messages.NewStreamOpenMsg()
 }
 
 type streamEvent struct {
