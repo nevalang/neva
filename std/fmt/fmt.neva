@@ -32,6 +32,9 @@ pub def Print<T>(data T) (res T, err error)
 pub def Printf(tpl string, [args] any) (sig any, err error)
 
 // Scanln reads one line from standard input.
+// It always consumes the entire line: if a line contains multiple whitespace-separated
+// tokens, Scanln reports an error and discards the rest of the line rather than leaving
+// it for the next Scanln.
 //
 // @inport sig Receives the signal that starts one line read.
 //
