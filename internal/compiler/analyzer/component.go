@@ -73,6 +73,7 @@ func (a Analyzer) analyzeComponent(
 		resolvedIface,
 		hasGuard,
 		resolvedNodes,
+		component.Nodes,
 		nodesIfaces,
 		scope,
 	)

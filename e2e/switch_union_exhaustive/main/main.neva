@@ -1,0 +1,29 @@
+// The cases cover every tag of `Event`, so `route:else` may stay unconnected.
+// A tag-only case covers a tag with a payload too.
+import {
+	fmt
+	runtime
+}
+
+type Event union {
+	Created
+	Renamed string
+}
+
+def Main(start any) (stop any) {
+	route Switch<Event>
+	println fmt.Println<any>
+	panic runtime.Panic
+	---
+	:start -> [
+		Event::Renamed('final') -> route:data,
+		Event::Created -> route:case[0],
+		Event::Renamed -> route:case[1],
+	]
+	[
+		route:case[0],
+		route:case[1],
+	] -> println:data
+	println:res -> :stop
+	println:err -> panic
+}
