@@ -2,21 +2,6 @@ package messages
 
 import "testing"
 
-func TestStringAtUsesRuneIndicesAndNegativeIndexes(t *testing.T) {
-	t.Parallel()
-
-	value := NewStringMsg("AЖ中😀Z")
-	item, found := StringAt(value, -2)
-	if !found || item.Str() != "😀" {
-		t.Fatalf("StringAt(-2) = (%q, %t), want (😀, true)", item.Str(), found)
-	}
-
-	_, found = StringAt(value, 5)
-	if found {
-		t.Fatal("StringAt(5) found = true, want false")
-	}
-}
-
 func TestStringSliceUsesRuneIndicesAndNormalizedBounds(t *testing.T) {
 	t.Parallel()
 

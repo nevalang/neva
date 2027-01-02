@@ -44,7 +44,7 @@ func (r regexpSubmatch) Create(io runtime.IO, _ messages.Msg) (func(ctx context.
 
 			result, err := messages.StringRegexpSubmatch(regexpMsg.Msg, dataMsg.Msg)
 			if err != nil {
-				if !errOut.Send(ctx, messages.NewStringMsg(err.Error()), regexpMsg, dataMsg) {
+				if !errOut.Send(ctx, errFromErr(err), regexpMsg, dataMsg) {
 					return
 				}
 				continue

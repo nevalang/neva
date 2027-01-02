@@ -46,6 +46,8 @@ func (c fileWriteAllHandle) Create(rio runtime.IO, _ messages.Msg) (func(ctx con
 	}, nil
 }
 
+// handleFileMessage writes one payload to one handle. It sends the handle on
+// success or only the error on failure.
 func (c fileWriteAllHandle) handleFileMessage(
 	ctx context.Context,
 	handles *runtime.FileHandles,
@@ -65,9 +67,6 @@ func (c fileWriteAllHandle) handleFileMessage(
 	}
 
 	if _, err := file.Write(dataMsg.Bytes()); err != nil {
-		if !resOut.Send(ctx, messages.NewIntMsg(handleID), fileMsg, dataMsg) {
-			return false
-		}
 		return errOut.Send(ctx, errFromErr(err), fileMsg, dataMsg)
 	}
 
